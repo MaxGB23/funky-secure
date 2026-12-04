@@ -44,7 +44,11 @@ export async function run({
   catalog = defaultCatalog,
   collector,
 }) {
-  const { ctx, policy, probes } = await collectScan({
+  // `probes` is the collector the scan ran with — the injected one when a caller passes it, otherwise the
+  // one `collectScan` built (`src/lib/scan.js`: `collector ?? createCollector(...)`). It is named here for
+  // what it is, so the next reader does not have to follow the alias to learn whether the caller's
+  // collector is honoured: it is, by identity (review R2-003).
+  const { ctx, policy, probes: scanCollector } = await collectScan({
     cwd,
     env,
     scope: 'all',
@@ -54,7 +58,7 @@ export async function run({
     collector,
   });
 
-  const { items, notes, pins } = await planPins({ ctx, collector: probes, rootOnly });
+  const { items, notes, pins } = await planPins({ ctx, collector: scanCollector, rootOnly });
   const writes = items.filter((item) => item.state === 'would-write');
 
   // With `--format json` stdout carries the plan document and nothing else: the ledger of writes would
@@ -105,5 +109,5 @@ pins
 
   if (!apply) return 0;
   if (writes.length === 0) return 0;
-  return applyPlan({ plan: items, allowDirty, cwd, collector: probes, stdout: ledger });
+  return applyPlan({ plan: items, allowDirty, cwd, collector: scanCollector, stdout: ledger });
 }

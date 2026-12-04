@@ -17,6 +17,8 @@
  *   gets the root manifest alone, and the plan still names the importers it did not write.
  */
 
+import { readFile } from 'node:fs/promises';
+
 import { planTarget } from './writers.js';
 import { parseLockfile, recordedVersion } from './lockfile.js';
 import { validateWriteTarget } from './paths.js';
@@ -200,6 +202,35 @@ async function readManifest({ ctx, collector, importer }) {
 }
 
 /**
+ * The manifests `pin` will write, in the order the plan visits them.
+ *
+ * `start` prints two steps from this one fact — the note that names the importers the pin step writes,
+ * and the commit that stages them — so the route cannot promise a file the command does not write, nor
+ * leave one it does write out of the commit (review R4-001, R4-002). It reads manifests and writes
+ * nothing.
+ *
+ * @param {{ ctx: object, collector?: object }} options
+ * @returns {Promise<{ manifests: string[], importers: string[] }>}
+ */
+export async function pinManifestPaths({ ctx, collector }) {
+  const lockfileText = ctx?.repo?.files?.lockfile?.text ?? null;
+  const parsed = typeof lockfileText === 'string' ? parseLockfile(lockfileText) : null;
+  const recorded = Object.keys(parsed?.importers ?? {});
+  const planned = [ROOT_IMPORTER, ...recorded.filter((key) => key !== ROOT_IMPORTER)];
+  const manifests = [];
+  const importers = [];
+  for (const importer of planned) {
+    const manifest = await readManifest({ ctx, collector, importer });
+    // A manifest this run cannot read is one `pin` reports and does not write, and one whose path
+    // `git add` would refuse for not being there: absent and unreadable both leave the set.
+    if (manifest.refused !== null || manifest.text === null) continue;
+    manifests.push(manifest.relative);
+    if (importer !== ROOT_IMPORTER) importers.push(importer);
+  }
+  return { manifests, importers };
+}
+
+/**
  * The plan `pin` prints and `--apply` performs, one item per manifest it writes.
  *
  * @param {{ ctx: object, collector?: object, rootOnly?: boolean }} options
@@ -208,7 +239,12 @@ async function readManifest({ ctx, collector, importer }) {
 export async function planPins({ ctx, collector, rootOnly = false }) {
   const lockfileText = ctx?.repo?.files?.lockfile?.text ?? null;
   const parsed = typeof lockfileText === 'string' ? parseLockfile(lockfileText) : null;
-  const recorded = parsed?.supported === true ? Object.keys(parsed.importers ?? {}) : [];
+  // The scope is the lockfile's own importer keys. The derivation is unconditional because the parser is
+  // what decides: it returns no `importers` at all for a shape it does not support (`supported: false`,
+  // reason `unsupported-lockfile-shape`), so there is nothing here for a predicate to filter. Review
+  // R3-001 read the old gate as dropping importers an unsupported file still carried; the measurement
+  // says it carries none, and the baseline derived the same empty list.
+  const recorded = Object.keys(parsed?.importers ?? {});
   const beyondRoot = recorded.filter((key) => key !== ROOT_IMPORTER);
   // The lockfile's importer keys are the scope, and the root is always in it: a lockfile that records no
   // importer but the root — or none at all — plans `package.json` exactly as before (11.7 step 8's
@@ -246,6 +282,11 @@ export async function planPins({ ctx, collector, rootOnly = false }) {
     });
 
     if (found.reason !== null) {
+      // The root is the boundary the single-manifest path always had: it returned no items on any
+      // reason, and a loop that keeps going writes a member while the manifest the run was asked about
+      // is unreadable. That partial write is the one thing widening the scope must not add (review
+      // R2-001, R3-002).
+      if (importer === ROOT_IMPORTER) return { items: [], notes: [found.reason], pins: [] };
       manifestReasons.push(found.reason);
       continue;
     }

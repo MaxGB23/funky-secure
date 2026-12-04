@@ -207,8 +207,10 @@ dirty — which is what the previous release did, while reporting green.
 The pin has a commit of its own. `pin --apply` rewrites `package.json`, so the tree stays dirty until
 the `pnpm install --lockfile-only` step and the commit printed right after it: that commit is what
 produces the clean tree the steps below it require, while the dirty window in between blocks nothing —
-`migrate` refuses only on the foreign lockfiles — and explains nothing. It stages `package.json` and
-nothing else, so a generated repository's untracked tool cache stays out of the commit, and its message
+`migrate` refuses only on the foreign lockfiles — and explains nothing. It stages the manifests the
+pin step writes — the root and every lockfile importer `pin` can read, plus a lockfile the tree already
+tracks — and no other path, so a generated repository's untracked tool cache stays out of the commit,
+and its message
 names the pin: months later, in `git log`, the commit that cleared the ranges is `chore: pin the ranges`
 and not a lockfile commit that happened to carry a manifest. For the same reason the closing commit
 stages the lockfile and the removed foreign lockfile, never `package.json`: the pin's own commit and

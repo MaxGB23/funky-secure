@@ -681,3 +681,72 @@ test('pin reads the pnpm 8 root record, so a lockfileVersion 6.0 repository is p
   const written = JSON.parse(readFileSync(join(applied.dir, 'package.json'), 'utf8'));
   assert.deepEqual(written.dependencies, { left: '1.3.0', right: '2.0.1' });
 });
+
+test('a root manifest that cannot be read writes no member, the way the single-manifest run never did', async (t) => {
+  // The loop that made the scope wider also made a partial write reachable: a member was planned and
+  // written while the root target was unreadable, where the root-only path returned no items on any
+  // reason and wrote nothing at all. A run that cannot read the manifest it was asked about is not a
+  // run that should touch its neighbours (review R2-001, R3-002).
+  const broken = '{ nope';
+  const member = MEMBER_MANIFEST({ left: '^1.3.0' });
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': broken,
+    'packages/a/package.json': member,
+    'pnpm-lock.yaml': WORKSPACE_LOCK,
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+  });
+
+  assert.equal(readFileSync(join(dir, 'package.json'), 'utf8'), broken, 'the unreadable root is not rewritten');
+  assert.equal(
+    readFileSync(join(dir, 'packages/a/package.json'), 'utf8'),
+    member,
+    'and no member is written while the root cannot be read',
+  );
+  assert.match(stdout, /package\.json is not valid JSON/, 'the reason is printed rather than swallowed');
+  assert.equal(code, 0, 'a plan with nothing it may write is still a plan');
+});
+
+test('a lockfile it cannot support records no importer, so pin does not invent one', async (t) => {
+  // Review R3-001 read the gated derivation of the scope as dropping importers an unsupported lockfile
+  // still carries. The measurement refutes the premise: `parseLockfile` returns no `importers` at all
+  // for a shape it does not support (`supported: false`, reason `unsupported-lockfile-shape`), so the
+  // baseline derived the identical empty list. The test pins the fact the finding assumed otherwise.
+  const unsupported = `lockfileVersion: '99.0'
+
+importers:
+
+  .:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+  packages/x:
+    dependencies:
+      right:
+        specifier: ^2.0.0
+        version: 2.0.1
+`;
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': MANIFEST(),
+    'packages/x/package.json': MEMBER_MANIFEST({ right: '^2.0.0' }),
+    'pnpm-lock.yaml': unsupported,
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+  });
+
+  assert.equal(code, 0);
+  assert.match(
+    stdout,
+    /left \(dependencies\) floats and the lockfile records no version, so it is not pinned/,
+    'the root range is named as unpinned instead of pinned to a version read from a file it cannot parse',
+  );
+  assert.equal(
+    stdout.includes('packages/x'),
+    false,
+    'and no importer is named: the parser returned none, so there is none for pin to visit',
+  );
+  assert.equal(
+    readFileSync(join(dir, 'packages/x/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ right: '^2.0.0' }),
+    'nothing is written from a lockfile whose format it cannot read',
+  );
+});

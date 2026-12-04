@@ -72,9 +72,10 @@ and `not pinned` with no write at all. Both end in one printed line and exit `0`
 
 ## What you will see
 
-Five runs. The first four are a single-package scratch repository in the system temp directory - a `package.json`
+Five runs. The first three are one single-package scratch repository in the system temp directory - a `package.json`
 declaring `left-pad@^1.3.0`, `is-odd@^3.0.1` and `typescript@~5.9.2`, a `pnpm-lock.yaml` recording all three, and one
-commit - and the fourth is the same repository with one dependency added to the manifest and no version recorded for
+commit - run as a plan, then with `--apply`, then with `--apply` again over the state the first write left. The fourth
+is a second scratch repository, identical except for one dependency added to the manifest with no version recorded for
 it. The fifth is a workspace. The plan, with nothing written (`git status --porcelain` printed nothing afterwards):
 
 ```
@@ -161,17 +162,18 @@ not pinned
 Exit `0`: three ranges it can write, one it cannot, and the sentence that says which is which.
 
 The fifth run is a workspace: a root manifest and two members, `packages/a` and `packages/b`, each declaring one
-range the lockfile records. With no flag, one `pin --apply` writes all three manifests:
+range the lockfile records. With no flag, one `pin --apply` writes all three manifests. Each path below is printed as
+`<scratch>` for the scratch directory the run used:
 
 ```
 funky-secure pin  ·  preset baseline  ·  applying the plan below
 
 would write
-  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\package.json
+  <scratch>\package.json
     set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
-  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\packages\a\package.json
+  <scratch>\packages\a\package.json
     set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
-  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\packages\b\package.json
+  <scratch>\packages\b\package.json
     set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
 
 summary  3 writes · 0 already at policy · 0 conflicts
@@ -186,9 +188,9 @@ pins
     dependencies.left  ^1.3.0 → 1.3.0
   packages/b/package.json
     dependencies.right  ^2.0.0 → 2.0.1
-write  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
-write  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\packages\a\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
-write  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\packages\b\package.json  set exact versions  f64a7c5ba75f5d99850f6e085b9e21076e74d649e323042cea7490468d6d5d22
+write  <scratch>\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
+write  <scratch>\packages\a\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
+write  <scratch>\packages\b\package.json  set exact versions  f64a7c5ba75f5d99850f6e085b9e21076e74d649e323042cea7490468d6d5d22
 ```
 
 Exit `0`, one `write` line per manifest, and the `pins` block grouped under the file each pin was written to: two
@@ -204,7 +206,7 @@ members are not, and the limit is named with its count instead of being left to 
 funky-secure pin  ·  preset baseline  ·  plan only (nothing has been written)
 
 would not write
-  C:\Users\cb147\AppData\Local\Temp\gpX53lCB\ga8uWcpJ\fs-0045-92PTaV\package.json
+  <scratch>\package.json
     keep exact versions   (1 specifier is already exact)
 
 summary  0 writes · 1 already at policy · 0 conflicts

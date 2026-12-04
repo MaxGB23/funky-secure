@@ -1469,3 +1469,105 @@ test('a member of a repository whose root carries the manifest is never named (#
     'and nothing is inserted between the header and the first numbered step',
   );
 });
+
+/** The lockfile a two-manifest workspace has: the root and one member, both with a recorded version. */
+const MEMBER_LOCK = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      next:
+        specifier: ^15.5.4
+        version: 15.5.4
+  packages/a:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+`;
+
+test('the pin commit stages every manifest the pin step writes', async (t) => {
+  // RFC 0045 made the pin step write one manifest per importer, and the commit that produces the clean
+  // tree kept staging the root alone: in a workspace with a floating member the path ended with
+  // ` M packages/a/package.json` in the tree it calls closed, and the next writer refuses that state.
+  // The step now stages the set the next step writes, read from the same fact (review R4-001).
+  const dir = scratch(t);
+  writeManifest(dir, true);
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
+  mkdirSync(join(dir, 'packages', 'a'), { recursive: true });
+  writeFileSync(
+    join(dir, 'packages', 'a', 'package.json'),
+    `${JSON.stringify({ name: 'a', private: true, dependencies: { left: '^1.3.0' } }, null, 2)}\n`,
+  );
+  writeFileSync(join(dir, 'pnpm-lock.yaml'), MEMBER_LOCK);
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
+
+  const { code, stdout } = await start(dir);
+
+  assert.equal(code, 0);
+  const steps = stepLines(stdout);
+  assert.equal(
+    steps.some((line) => line.includes(`git add package.json packages/a/package.json && git commit -m "${PIN_COMMIT}"`)),
+    true,
+    'the commit stages the member manifest the pin step writes, beside the root; the lockfile is left to the step that first records it',
+  );
+  // The note is one unnumbered line under the step, which `stepLines` cannot see by construction: it
+  // reads the numbered lines. The set the commit stages and the set the note names are read from the
+  // same plan, so both halves are asserted against the whole rendering.
+  assert.deepEqual(
+    stepAndNote(stdout, /pin --apply/).under,
+    ['     pin writes the lockfile importer packages/a'],
+    'and the note names it before the step runs, not after',
+  );
+});
+
+test('the pin note names only the importers pin will write', async (t) => {
+  // A lockfile key with no manifest on disk is a state `pin` handles by design: it declares no range,
+  // so there is nothing to pin and nothing to report. The note promised the importer anyway — `pin`
+  // neither wrote nor reported it — and the same set fed the commit, whose `git add` of a path that
+  // does not exist fails. The note and the commit now read the set the plan writes (review R4-002).
+  const dir = scratch(t);
+  writeManifest(dir, true);
+  writeFileSync(
+    join(dir, 'pnpm-lock.yaml'),
+    `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      next:
+        specifier: ^15.5.4
+        version: 15.5.4
+  packages/ghost:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+`,
+  );
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
+
+  const { code, stdout } = await start(dir);
+
+  assert.equal(code, 0);
+  const steps = stepLines(stdout);
+  assert.deepEqual(
+    stepAndNote(stdout, /pin --apply/).under,
+    [],
+    'an importer whose manifest is absent is not something the next step writes',
+  );
+  assert.equal(
+    steps.some((line) => line.includes('packages/ghost/package.json')),
+    false,
+    'and the commit does not name a path that would make `git add` fail',
+  );
+  assert.equal(
+    steps.some((line) => line.includes('funky-secure pin --apply')),
+    true,
+    'the pin step still prints: it has the root manifest to write',
+  );
+});
