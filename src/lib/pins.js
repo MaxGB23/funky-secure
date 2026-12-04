@@ -202,12 +202,12 @@ async function readManifest({ ctx, collector, importer }) {
 }
 
 /**
- * The manifests `pin` will write, in the order the plan visits them.
+ * The manifests `pin` will write, and the ones the resolve before it can make it write.
  *
  * `start` prints two steps from this one fact — the note that names the importers the pin step writes,
  * and the commit that stages them — so the route cannot promise a file the command does not write, nor
- * leave one it does write out of the commit (review R4-001, R4-002). It reads manifests and writes
- * nothing.
+ * leave one it does write out of the commit, and never one that carries nothing to write: those `pin`
+ * reports and leaves (review R2-001, R3-001, R4-001, R4-002). It reads manifests and writes nothing.
  *
  * @param {{ ctx: object, collector?: object }} options
  * @returns {Promise<{ manifests: string[], importers: string[] }>}
@@ -216,7 +216,14 @@ export async function pinManifestPaths({ ctx, collector }) {
   const lockfileText = ctx?.repo?.files?.lockfile?.text ?? null;
   const parsed = typeof lockfileText === 'string' ? parseLockfile(lockfileText) : null;
   const recorded = Object.keys(parsed?.importers ?? {});
+  // A member the lockfile has not recorded is still one `pin` writes: step 7's resolve records it (R4-001).
+  const declared = (Array.isArray(ctx?.repo?.importers) ? ctx.repo.importers : [])
+    .map((entry) => entry?.dir)
+    .filter((dir) => typeof dir === 'string' && dir !== '' && dir !== ROOT_IMPORTER);
   const planned = [ROOT_IMPORTER, ...recorded.filter((key) => key !== ROOT_IMPORTER)];
+  // Root, then the lockfile's order, then the declared members: the plan's order, so two runs agree.
+  for (const dir of declared) if (!planned.includes(dir)) planned.push(dir);
+
   const manifests = [];
   const importers = [];
   for (const importer of planned) {
@@ -224,6 +231,16 @@ export async function pinManifestPaths({ ctx, collector }) {
     // A manifest this run cannot read is one `pin` reports and does not write, and one whose path
     // `git add` would refuse for not being there: absent and unreadable both leave the set.
     if (manifest.refused !== null || manifest.text === null) continue;
+    const lock = parsed?.supported === true ? parsed.importers?.[importer] ?? null : null;
+    const found = collectManifestPins({ manifestText: manifest.text, lock, relative: manifest.relative });
+    // A manifest `pin` cannot parse is a reason it prints and a write it never builds.
+    if (found.reason !== null) continue;
+    // The write the plan can see: a pin to set. An all-exact and a catalogue-only manifest have none.
+    const writes = found.pins.length > 0;
+    // The write it cannot see yet: a declared member the resolve above records, counted apart from
+    // catalogue references so one never makes a member pinnable (0026).
+    const pending = !recorded.includes(importer) && found.unrecorded.length > 0;
+    if (!writes && !pending) continue;
     manifests.push(manifest.relative);
     if (importer !== ROOT_IMPORTER) importers.push(importer);
   }

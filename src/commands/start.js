@@ -99,8 +99,9 @@ const TRACK_MESSAGE = 'chore: track the lockfile';
  * the command that produces the clean tree the steps after it require. It stages the manifests step 8
  * writes and nothing else, for the reason 0016 gives: a generated repository's untracked tool cache
  * stays out. The list comes from `pinManifestPaths`, the same read the note above names, so the commit
- * covers every manifest the pin step writes — a workspace member included — and names none the command
- * skips, because `git add` refuses a path that is not there (review R4-001).
+ * covers every manifest the pin step writes — a workspace member included, and a member the resolve
+ * before it records — and names no manifest that carries nothing to write, because staging one would
+ * carry unrelated work in that file under this message (review R2-001, R3-001, R4-001, R4-002).
  */
 const PIN_MESSAGE = 'chore: pin the ranges';
 /** The importer `pnpm-lock.yaml` records for the repository root: one of the ones `pin` writes. */
@@ -183,16 +184,16 @@ const FEATURE_BRANCH = 'chore/supply-chain-bootstrap';
 const WHY_COMMIT_AFTER =
   'a writer refuses a tree with uncommitted work, so the commit after the writes is what lets the next one run';
 /**
- * The one line the pin step carries where the lockfile records importers beyond the root (11.7 row 8).
+ * The one line the pin step carries where the plan reaches importers beyond the root (11.7 row 8).
  *
  * `pin` writes them by default (RFC 0045), so the note names what the next step writes rather than what it
  * leaves: a reader learns the scope before it runs, not after. `pin` prints the same set when it runs,
- * from the same fact — `Object.keys(parsed.importers)` — and a reader who meets that sentence at the end
- * of the path instead of in its plan has been told the plan was complete when it was not. It names the
- * importers the plan will write and never what they hold: whether a named importer carries a range is
- * `exact-versions`' question. The set is the one `pinManifestPaths` reads — the lockfile's keys whose
- * manifest it can open — so an importer whose manifest is absent or unreadable is not named: the step
- * promises what the command does, and the baseline sentence was true in exactly that state (R4-002).
+ * and a reader who meets that sentence at the end of the path instead of in its plan has been told the
+ * plan was complete when it was not. It names the files and never what they hold: which specifier each
+ * one carries is `exact-versions`' question. The set is the one `pinManifestPaths` reads — the importers
+ * the command writes, plus the members the resolve before it records — so a manifest that carries
+ * nothing to write, or one it cannot read, is not named: the step promises what the command does, and
+ * the baseline sentence was true in exactly that state (review R2-001, R3-001, R4-001, R4-002).
  * It carries no count, for the reason the step names none — the number that matters is what the
  * write finds, which is a fact of the lockfile's contents and not of its keys (#473).
  *
@@ -365,7 +366,9 @@ async function pendingSteps({ repo, ctx = null, collector = undefined, writes, u
   // hold. A count here announced four pins over a manifest whose fourth range no lockfile resolved
   // (#473). The keys are what the note below is built from, and nothing else (#519, 0045).
   // The manifests the pin step writes, read once: the note names them and the commit stages them, and a
-  // second read could answer differently from the step it describes (review R4-001, R4-002).
+  // second read could answer differently from the step it describes (review R4-001, R4-002). The set is
+  // the command's own writes plus the declared members the resolve above records, so the commit covers
+  // the manifests that resolve grows the lockfile with and stages nothing that carries no pin.
   const pinTargets =
     pins > 0 ? await pinManifestPaths({ ctx, collector }) : { manifests: [], importers: [] };
   if (pins > 0) {

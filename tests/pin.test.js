@@ -750,3 +750,29 @@ importers:
     'nothing is written from a lockfile whose format it cannot read',
   );
 });
+
+test('a declared member the lockfile does not record is left to the resolve, not pinned', async (t) => {
+  // `start`'s note and commit include that member because the `pnpm install --lockfile-only` step before
+  // the pin is what records it (review R4-001). This is the boundary that keeps the promise a true one:
+  // `pin` writes the manifests the lockfile it reads records, and a member it does not record gives it no
+  // version to copy, so the command leaves the file alone and claims nothing about it.
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': MANIFEST(),
+    'packages/a/package.json': MEMBER_MANIFEST({ left: '^1.3.0' }),
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+    'pnpm-lock.yaml': LOCK,
+  });
+
+  assert.equal(code, 0);
+  assert.equal(
+    readFileSync(join(dir, 'packages/a/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ left: '^1.3.0' }),
+    'the member is untouched: no lockfile record means no version to write',
+  );
+  assert.equal(
+    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.left,
+    '1.3.0',
+    'and the root range is still written from the record it has',
+  );
+  assert.equal(stdout.includes('packages/a'), false, 'the plan claims no write it did not perform');
+});
