@@ -123,8 +123,7 @@ number keeps resolving.
 | 8 | [`0043`](../../rfcs/0043-the-printed-route-is-followable/rfc.md) | 8.2 R5: when the comparison did not run, no version was recorded, so the finding names the reason and the manifest edit and never a resolve step; 8.2 R9: the message states the rule and the remediation names the action in its own words, never the same sentence twice |
 | 11 | [`0043`](../../rfcs/0043-the-printed-route-is-followable/rfc.md) | 11.7: the path prints one line naming the directory it was asked from when that directory carries a manifest the workspace the plan creates does not cover, and prints no such line below a root that carries the manifest |
 | 8 | [`0044`](../../rfcs/0044-the-lockfile-that-carries-patches/rfc.md) | 8.2 R5: `patchedDependencies` is an ignored top-level section — validated as a map and read no further — because a patch changes the bytes of a resolved package and not the version an importer resolves to; the recorded version's patch suffix falls to the rule that drops a peer suffix |
-| 11 | [`0044`](../../rfcs/0044-the-lockfile-that-carries-patches/rfc.md) | 11.7: the plan names the importers the next step writes, and a `--root-only` run keeps the narrower note |
-| 11 | [`0045`](../../rfcs/0045-pin-reaches-every-importer/rfc.md) | 11.9: `pin` writes the root manifest and every importer the lockfile records, one write per manifest, with `--root-only` restoring the declared narrower scope |
+| 11 | [`0045`](../../rfcs/0045-pin-reaches-every-importer/rfc.md) | 11.9 and 11.7: `pin` writes the root manifest and every importer the lockfile records, one write per manifest, with `--root-only` restoring the declared narrower scope; the `start` note names the importers the next step writes |
 
 ## Changing the contract
 
