@@ -165,3 +165,25 @@ audited.
 
 The plan's `Commit` column above is a snapshot of the first draft and is superseded by this entry, which names
 the commits; the table is kept as written because a plan's history is the evidence of what it promised.
+
+**L11 — J2 adjudication, and the commits L10 left out.** Round J2 judged the three shipped pull-request bodies
+(`jd-judge-a` 10 rows, `jd-judge-b` 9, one question set of 11). What won, and the fact that decided it:
+
+- **The two new amendment rows do not create the drift exemption.** Both pages already carried one — page 8
+  through 0007's rows, page 11 through 0015 and 0016, and `amendedPages` reduces `11.7` to its integer part. What
+  a new row buys is a record that exists and is not a `draft` (`tests/drift.test.js:354-375`). RFC 0043 gains a
+  dated errata; `I-103` records it.
+- **The obligation that a `fail` finding carries a remediation is `docs/spec/report.md:226`, in §10.3.** I-100,
+  I-101 and 0043 cited §10.1, which is the Finding shape. Corrected by the same errata and row.
+- **L10 named T1–T5 and T7 and left out T6 and two more.** The commits this feature produced, complete: plan
+  `dde865a`; RFC 0043 `5886c75`; spec and amendments `46741ff`; finding A `638e408` (#601); finding B `8a6c20a`
+  (#602); finding C `1d30eb1` (#603); records `f331233`; T6, the `pin` page, `a8ca282`. Merged on `main` as
+  `f638e26`, `7c5bbf6` and `91b00ef`.
+- **Five files moved without a body naming them:** `src/lib/targets.js`, `docs/rules/exact-versions.md`,
+  `docs/rules/no-bot-auto-merge.md`, `rfcs/README.md` and `.gitignore`. The diff is 19 files and 706 insertions.
+- **The differential was run in temp directories that no longer exist.** It is not evidence a reader can re-run;
+  the durable evidence is the tests, and the claim is withdrawn to that.
+
+**Still open, and named here instead of left silent:** judge row JD-A-010 (the surviving defect rested on two
+`%TEMP%` runs the instrument could not reach), the owner's S6 exclusion (the portfolio's data file), and J3, the
+closing audit, which runs after this entry.

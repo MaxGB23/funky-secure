@@ -118,3 +118,24 @@ the root has no manifest.
   only says the silence is not acceptable.
 - Whether the lockfile reader should support `patchedDependencies`. The record keeps it outside the supported
   subset (`docs/spec/rules.md:201-203`); D1 makes the refusal honest instead of expanding it.
+
+## Errata
+
+**2026-12-04 — three sentences this body got wrong, found by round J2 of the judges over the pull-request bodies
+that shipped it.**
+
+1. **The two amendment rows do not create the drift exemption.** `docs/spec/rules.md` and
+   `docs/spec/commands.md` were already outside the verbatim comparison: page 8 through record 0007's two rows
+   and page 11 through 0015 and 0016, and `amendedPages` reduces a dotted section to its integer part, so
+   `11.7` already amended page 11. What the rows buy is the one thing the gate requires of a new amendment — a
+   record that exists and is not still a `draft` (`tests/drift.test.js:354-375`). The Context sentence is
+   withdrawn; the decision stands.
+2. **The obligation that a `fail` finding carries a remediation is `docs/spec/report.md:226`, in §10.3**, not
+   §10.1. §10.1 is the Finding shape; the sentence that decides is the one quoted, and the section number was
+   never read. D1 and D2 cite it correctly now.
+3. **"No version was recorded" is about the record, not about the finding's ability to carry an action.** A
+   refused comparison leaves the finding a `fail`, and a `fail` carries a remediation: D1 keeps `manual` and
+   prints the manifest edit. The sentence that reads as "the finding prints nothing" is the one this errata
+   replaces.
+
+The body above is frozen as it was accepted; these three sentences are what holds.
