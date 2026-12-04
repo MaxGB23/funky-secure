@@ -51,6 +51,7 @@ document that changes without a new record.
 | [0042](0042-the-command-speaks-both-shells/rfc.md) | The command speaks both shells | `accepted` | — | — | [`docs/spec/rules.md`](../docs/spec/rules.md) §8.2 R5 |
 | [0043](0043-the-printed-route-is-followable/rfc.md) | The printed route is followable | `accepted` | — | — | [`docs/spec/rules.md`](../docs/spec/rules.md) §8.2 R5, R9; [`docs/spec/commands.md`](../docs/spec/commands.md) §11.7 |
 | [0044](0044-the-lockfile-that-carries-patches/rfc.md) | The lockfile that carries patches is read | `accepted` | — | — | [`docs/spec/rules.md`](../docs/spec/rules.md) §8.2 R5 |
+| [0045](0045-pin-reaches-every-importer/rfc.md) | `pin` reaches every importer | `accepted` | — | — | [`docs/spec/commands.md`](../docs/spec/commands.md) §11.9, §11.7 |
 
 ## Layout
 
