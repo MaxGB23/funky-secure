@@ -9,7 +9,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { dirname, join, relative as relativePath, resolve } from 'node:path';
 
 import { currentBranch, ignoredPaths, trackedFiles } from './git.js';
-import { validateWriteTarget } from './paths.js';
+import { sameDirectory, validateWriteTarget } from './paths.js';
 
 export const TARGET_KINDS = ['machine', 'repo-root', 'importer', 'ci', 'editor'];
 
@@ -155,6 +155,37 @@ async function readJsonFile(collector, path) {
 async function readTextFile(collector, path) {
   const read = await collector.read(path);
   return read.ok ? { path, text: read.value } : null;
+}
+
+/**
+ * The directory this scan was asked from, when its own manifest is not one the plan reaches (0043 D3).
+ *
+ * `start` reads every fact at the repository root and `init --apply` writes there, so a plan asked from
+ * below the root describes the root's project. That is the reader's project when the root carries the
+ * manifest — the workspace's root importer — and it is another one when the root carries none: the plan
+ * runs `pnpm init` at the root, its own block makes that root the workspace, and the directory the
+ * reader stands in keeps a `package.json` that is never an importer, so `pin` never writes it and
+ * `exact-versions` never scans it. The closing `scan` then prints PASS over the project the reader
+ * asked about (issue 603).
+ *
+ * Both questions are asked of the directories themselves and of the importers this repository resolves,
+ * never of two strings: a Windows volume spells one directory two ways and a subtraction between the
+ * two spellings answers a path nobody can paste (issue 210). The importers are the workspace's members
+ * as the plan leaves them — the block this tool writes declares no `packages:` key, so a rootless plan
+ * adds the root and nothing else. Nothing inside the manifest is read: carrying one is the whole fact.
+ *
+ * @param {{ at: string, cwd: string, inGit: boolean, present: string[], importers: Array<{ dir: string }> }} facts
+ * @returns {Promise<{ dir: string, name: string } | null>} `name` is the directory, repository-relative
+ */
+async function askedFromNotCovered({ at, cwd, inGit, present, importers }) {
+  if (!inGit) return null;
+  if (typeof cwd !== 'string' || cwd === '' || sameDirectory(cwd, at)) return null;
+  // The root's own manifest is the workspace's root project, so a directory below a root that carries
+  // one is inside the plan's project however its own tree is declared, and the plan says nothing.
+  if (present.includes('package.json')) return null;
+  if (importers.some((importer) => sameDirectory(join(at, importer.dir), cwd))) return null;
+  if (!(await exists(join(cwd, 'package.json')))) return null;
+  return { dir: cwd, name: relativePath(at, cwd).split('\\').join('/') };
 }
 
 /**
@@ -437,6 +468,10 @@ export async function repoFacts({ collector, cwd, root = null }) {
     if (await exists(join(at, path))) editorFiles.push(path);
   }
 
+  // The one fact `start` prints a line from and no rule reads: a manifest the workspace this plan
+  // creates does not cover (0043 D3).
+  const uncoveredManifest = await askedFromNotCovered({ at, cwd, inGit, present, importers });
+
   const targets = [];
   if (inGit || packageJson !== null) targets.push({ kind: 'repo-root', path: '.' });
   targets.push(...importerTargets);
@@ -465,6 +500,9 @@ export async function repoFacts({ collector, cwd, root = null }) {
       tokenlessTracked: npmrcTokenlessTracked,
     },
     importers,
+    // The directory the scan was asked from when its own manifest is not one the plan reaches: `null`
+    // at the root, below a root that carries the manifest, and where the directory carries none (0043 D3).
+    uncoveredManifest,
     workflows: workflowFiles,
     actionFiles,
     botFiles,

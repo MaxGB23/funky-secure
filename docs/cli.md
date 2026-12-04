@@ -86,6 +86,33 @@ than measures. The commands inside the report body keep their
 repo-relative spelling, because a report that changed with the directory `scan` ran in would not be the
 same report about the same repository (10.1).
 
+One state is the exception to "the same project": a directory the plan was asked from whose own
+`package.json` the workspace this plan creates does not cover. A repository whose root carries no manifest
+is the shape — `start` from `project` plans the root, and the first two steps make the root the project:
+`pnpm init` writes the root's manifest there, and the block makes that root the workspace, so
+`project/package.json` is never an importer. Nothing writes its ranges and nothing scans them, and the
+closing scan passes over it. The plan says so in one line, before the numbered steps, and the steps
+themselves keep their bytes, their order and their numbering:
+
+```text
+funky-secure start  ·  guidance, nothing is written
+
+project/package.json is not covered by the workspace this plan creates at the repository root
+
+  1  pnpm -C .. init
+  2  funky-secure init --apply  plan the 2 writes
+  3  git add ../pnpm-workspace.yaml ../.gitignore && git commit -m "chore: apply funky-secure"
+  4  pnpm -C .. add <your first dependency>
+  5  git add ../package.json && git commit -m "chore: add the first dependency"
+  6  git add ../pnpm-lock.yaml && git commit -m "chore: track the lockfile"
+  7  funky-secure scan --preset starter
+```
+
+The line is a statement and not a step: it carries no number, it names the directory the way the
+repository names it, and the list below it is exactly the list the root prints. It is never printed
+below a root that carries the manifest — there the plan's project is the reader's, and every byte is
+what it was (RFC 0043 D3).
+
 A directory that is not a repository yet is the exception, and it is deliberate: the write plan is
 derived from facts only a repository can answer — the ignore rule asks `git check-ignore` and skips
 outside one, and the clean-tree question has no git to ask — so the first run prints only the steps that
