@@ -49,6 +49,7 @@ document that changes without a new record.
 | [0040](0040-the-rule-the-plan-states/rfc.md) | The rule the plan states | `accepted` | — | — | [`docs/spec/commands.md`](../docs/spec/commands.md) §11.7 |
 | [0041](0041-the-report-says-where-it-runs/rfc.md) | The report says where it runs | `accepted` | — | — | [`docs/spec/report.md`](../docs/spec/report.md) §10.1, §10.3 |
 | [0042](0042-the-command-speaks-both-shells/rfc.md) | The command speaks both shells | `accepted` | — | — | [`docs/spec/rules.md`](../docs/spec/rules.md) §8.2 R5 |
+| [0043](0043-the-printed-route-is-followable/rfc.md) | The printed route is followable | `accepted` | — | — | [`docs/spec/rules.md`](../docs/spec/rules.md) §8.2 R5, R9; [`docs/spec/commands.md`](../docs/spec/commands.md) §11.7 |
 
 ## Layout
 
