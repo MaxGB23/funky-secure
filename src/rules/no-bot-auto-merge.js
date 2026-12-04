@@ -40,7 +40,7 @@ const MERGE_RULE = 'an update is merged by a person after reading the diff and r
  * R9's Remediation says the message states the rule and the finding carries no automatic fix, so the
  * command names what a person does about a configured bot instead of repeating the message's tail: a
  * sentence printed under an arrow immediately below itself reads as a rendering defect, not as an
- * action. The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.1) and
+ * action. The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.3) and
  * `kind: 'manual'` — I-20 in `docs/decisions.md` reserves `{ kind: 'none' }` for `pass` and `skip`.
  */
 const REVIEW_ACTION = 'review each automated update before merging it: read the diff and run the gate';

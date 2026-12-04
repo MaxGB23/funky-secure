@@ -139,3 +139,9 @@ that shipped it.**
    replaces.
 
 The body above is frozen as it was accepted; these three sentences are what holds.
+
+**2026-12-04 (second) — the errata's own claim.** Its second sentence said "D1 and D2 cite it correctly now", and
+neither does: the frozen body keeps `§10.1` at line 37, D2 cites no section at all, and two code comments
+repeated the wrong number. The frozen body is not rewritten — this paragraph is the correction — and the two
+comments move to §10.3 in the same change. What a reader should take from the two paragraphs together: the
+obligation is `docs/spec/report.md:226`, and nothing in this body, frozen or otherwise, was edited to say so.

@@ -762,7 +762,7 @@ const RULE_SENTENCE = 'an update is merged by a person after reading the diff an
 test('the configuration finding never prints the rule sentence twice (#602)', async (t) => {
   // R9's Remediation says the message states the rule, and the finding also set `remediation.command`
   // to that same sentence, so the human rendering printed it twice (0043 D2, `docs/spec/rules.md`
-  // §8.2 R9). The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.1) and
+  // §8.2 R9). The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.3) and
   // `kind: 'manual'` — I-20 reserves `{ kind: 'none' }` for `pass` and `skip`.
   const [finding] = rule.detect(context({ botFiles: ['renovate.json'] }));
 

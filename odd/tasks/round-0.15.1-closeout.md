@@ -85,7 +85,7 @@ Every line was read or run for this document.
 | T7 | S3 S4 | inline | Records: `docs/decisions.md` entries, the partial retirement of the nested-`start` finding, and this document's commit column | The retirement quotes both runs and `start.js:320-323`; the surviving defect is the one T5 fixes; every commit named | — |
 | J1 | S2 | funky-judge `PAIR` | Blind round over this plan, `references/before-code.md`, two rounds in the cap | Two verdicts per round; adjudication below | round 1 done |
 | J2 | S2 | funky-judge `PAIR` | Blind round over each claim-bearing commit's message and PR body | Two verdicts per round; adjudication beside the claim | — |
-| J3 | S2 | funky-judge `SINGLE` | Closing audit of T1–T4 | One verdict; every S# accounted for | — |
+| J3 | S2 | funky-judge `SINGLE` (`jd-judge-a`, the instrument that row names) | Closing audit of T1–T7 | One verdict; every S# accounted for | — |
 
 ## Log
 
@@ -187,3 +187,38 @@ the commits; the table is kept as written because a plan's history is the eviden
 **Still open, and named here instead of left silent:** judge row JD-A-010 (the surviving defect rested on two
 `%TEMP%` runs the instrument could not reach), the owner's S6 exclusion (the portfolio's data file), and J3, the
 closing audit, which runs after this entry.
+
+**L12 — J3 adjudication (11 rows, one instrument).** What won, and the fact that decided it.
+
+- **Won, JD-A-001 — this Log is not append-only, and this is the document where it happened.** The second draft
+  replaced L3's wording and L6's premise text; `git diff a9cba66:odd/tasks/round-0.15.1-closeout.md
+dde865a:odd/tasks/round-0.15.1-closeout.md` shows both hunks. The repository's rule is that a Log only ever
+  appends. An edit cannot be unsaid, so the remedy is this entry, which names it instead of pretending.
+- **Won, JD-A-008 and JD-A-011 — the round freezes.** Round 2's artifact was `58e21fe`, blob
+  `2a50fa1ac9c0e37d99e4aab45a8ebaa5a30eeb7b`, sha256
+  `8260fad680ae016aa844679d8191b2c72f4fe15c4e479feca7f4cf66078215a8`, 111 lines — named here for the first time.
+  The round-1 freeze `a9cba66` is unreachable: `git merge-base --is-ancestor a9cba66 HEAD` exits `1`, the branch
+  was amended, and its 88-line artifact survives only as a loose object. Both digests stay as history; only the
+  second is checkable.
+- **Won, JD-A-002 — T5's acceptance over-promised.** It said the exact-`stepLines` assertion at `:1301-1320`
+  "moves with the new line". It did not move, because the line is not a numbered step: the shipped hunk starts at
+  `:1366`. The work was right and the acceptance sentence was wrong.
+- **Won, JD-A-003 — the insertion count.** `git diff --shortstat 237cb1f..503642b` is 19 files, **750**
+  insertions. 706 was true only of `237cb1f..91b00ef`: stale by the commit that carried it.
+- **Won, JD-A-004 — the audit's scope.** The table said T1–T4; this audit covered T1–T7. The row is corrected.
+- **Won, JD-A-005 — J2's scope moved.** It promised each claim-bearing commit's message *and* its body; it judged
+  the three shipped pull-request bodies. The seven commit messages are unjudged, and this entry is the record of
+  that.
+- **Won, JD-A-006 — the errata refuted itself.** It said D1 and D2 "cite it correctly now" while the frozen body
+  keeps `§10.1` at `:37`, D2 cites no section, and two code comments repeated `§10.1`. A second errata paragraph
+  corrects that sentence; the comments move to §10.3 in this change.
+- **Won, JD-A-007 — `40/40` needs its noun.** It is the runner's total for `node --test tests/drift.test.js
+tests/docs-contract.test.js tests/grammar-text.test.js`: the three files declare 37 top-level `test()` calls and
+  the runner reports 40 tests, which is the number quoted.
+- **Won, JD-A-010 — "complete" stops at its own commit.** The list omitted `9c93eac`, the commit carrying L11,
+  and `503642b`, the merge that brought it to `main`.
+- **Refuted, JD-A-009.** `funky-judge`'s own instrument table assigns one judge to `jd-judge-a`; the plan named
+  `SINGLE` and that is the instrument the row names, so no substitution happened. The cross-family arithmetic
+  note is fair and is taken: this is funky-judge's J3, not a judgment-day round.
+
+Round accounting for J3: 1 judged round, 1 run.
