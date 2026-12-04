@@ -372,6 +372,25 @@ export function pinCommand({ type, dependency, version, dir }) {
 }
 
 /**
+ * The manifest a prose route names: the `package.json` of the importer the finding is about, spelled
+ * from the directory the finding carries.
+ *
+ * The empty directory is the root importer, the same as `.` and `undefined`: no CLI invocation produces
+ * it — the root is pushed as `'.'` (`src/lib/targets.js`) — and a derivation that read it as a relative
+ * path would print `edit /package.json`, a file nobody has (`R4-004`).
+ *
+ * @param {string | undefined} dir
+ * @returns {string}
+ */
+function manifestFor(dir) {
+  return dir === undefined || dir === '' || dir === '.'
+    ? 'package.json'
+    : SHOWABLE.test(dir)
+      ? `${dir}/package.json`
+      : 'the package.json of the importer directory this finding names';
+}
+
+/**
  * The route where no command may be printed, for a value outside the grammar a shell can be told to
  * treat as data. It is the shape a declared `frozenLockfile` already produces — `manual`, with the edit
  * in the file the reader owns — and never a new one: the finding keeps naming the range, its kind and
@@ -385,20 +404,11 @@ export function pinCommand({ type, dependency, version, dir }) {
  * happens (`R2-002`). It also says the tool escapes, quotes and filters nothing, because that is the
  * choice this route is: no spelling is bent to fit, the value is refused (`R4-002`).
  *
- * The empty directory is the root importer, the same as `.` and `undefined`: no CLI invocation produces
- * it — the root is pushed as `'.'` (`src/lib/targets.js`) — and a derivation that read it as a relative
- * path would print `edit /package.json`, a file nobody has (`R4-004`).
- *
  * @param {{ type: string, dependency: string, version: string, dir?: string }} options
  * @returns {string}
  */
 function unsafeRoute({ type, dependency, version, dir }) {
-  const manifest =
-    dir === undefined || dir === '' || dir === '.'
-      ? 'package.json'
-      : SHOWABLE.test(dir)
-        ? `${dir}/package.json`
-        : 'the package.json of the importer directory this finding names';
+  const manifest = manifestFor(dir);
   // Both values are rendered only when they are inert. The route exists because one of them carries a
   // character a shell would act on, and a bare `$(…)` in a line a reader pastes is that character doing
   // its work: the entry's place is named by the type and the manifest, so the bytes can stay unnamed.
@@ -445,13 +455,8 @@ function frozenRoute({ type, dependency, version, specifier, dir }) {
       : typeof version === 'string' && version !== ''
         ? version
         : '<the version pnpm-lock.yaml records>';
-  // The empty directory is the root importer here too, for the reason `unsafeRoute` names (`R4-004`).
-  const manifest =
-    dir === undefined || dir === '' || dir === '.'
-      ? 'package.json'
-      : SHOWABLE.test(dir)
-        ? `${dir}/package.json`
-        : 'the package.json of the importer directory this finding names';
+  // The empty directory is the root importer here too, for the reason `manifestFor` names (`R4-004`).
+  const manifest = manifestFor(dir);
   // The single quotes below stop a shell expanding the values, and they do not survive a value carrying
   // one: a non-inert value is named, never repeated, exactly as in `unsafeRoute` (`R1-001`).
   const entry =
@@ -459,6 +464,29 @@ function frozenRoute({ type, dependency, version, specifier, dir }) {
       ? `'${type}["${dependency}"]=${target}'`
       : `the ${type} entry this finding names`;
   return `edit ${manifest} by hand: set ${entry} and move pnpm-lock.yaml in the same change — this repository declares frozenLockfile: true in pnpm-workspace.yaml, so the install refuses to move the lockfile itself (ERR_PNPM_OUTDATED_LOCKFILE)`;
+}
+
+/**
+ * The route when the comparison did not run, because the reader refused the lockfile's shape.
+ *
+ * R5's Remediation prints "the version the lockfile records" (S4), and a refused shape recorded none:
+ * no resolve step makes the reader read the file it refused, so the finding names the manifest edit
+ * instead and never a command that would leave the finding where it found it (0043 D1). The prose is
+ * the catalogue finding's — the file whose line holds the specifier, then the property path to set —
+ * and the value is "an exact version" because this rule resolves nothing (RFC 4.9): the version is not
+ * in the file the reader could not read.
+ *
+ * The line is one a reader pastes, so a name a shell would act on is never repeated in it (`R1-001`):
+ * the section and the manifest still say which entry to edit.
+ *
+ * @param {{ type: string, dependency: string, dir?: string }} options
+ * @returns {string}
+ */
+function unreadableRoute({ type, dependency, dir }) {
+  const where = SHOWABLE.test(dependency)
+    ? `${type}["${dependency}"]`
+    : `the ${type} entry this finding names`;
+  return `edit ${manifestFor(dir)} and set ${where} to an exact version`;
 }
 
 /**
@@ -475,10 +503,14 @@ function frozenRoute({ type, dependency, version, specifier, dir }) {
  * rather than a manifest, so it stays workspace-wide — and it is `LOCKFILE_ONLY_STEP`, imported, so the
  * probe that follows it measures the command this finding prints.
  *
- * @param {{ type: string, dependency: string, version: string | null, specifier?: unknown, dir?: string, frozen?: boolean }} options
+ * The exception is the lockfile the reader refused: there no version was recorded *and* no resolve can
+ * record one, because the file it would write is the file the reader will not read, so the finding
+ * names the manifest edit and prints no step that leaves it where it found it (0043 D1).
+ *
+ * @param {{ type: string, dependency: string, version: string | null, specifier?: unknown, dir?: string, frozen?: boolean, unread?: boolean }} options
  * @returns {{ kind: string, command: string }}
  */
-function floatingRemediation({ type, dependency, version, specifier, dir, frozen = false }) {
+function floatingRemediation({ type, dependency, version, specifier, dir, frozen = false, unread = false }) {
   // A declared freeze is the one configuration where no printed command clears the finding, so the
   // finding says what to edit instead of naming a route that refuses: `pnpm install` and
   // `pnpm install --lockfile-only` both exit 1 with ERR_PNPM_OUTDATED_LOCKFILE there, and the only
@@ -488,6 +520,9 @@ function floatingRemediation({ type, dependency, version, specifier, dir, frozen
   if (typeof specifier === 'string' && WORKSPACE_PROTOCOL.test(specifier.trim())) {
     return pinnedRoute({ type, dependency, version: 'workspace:*', dir });
   }
+  // The comparison was refused, so the resolve route is the dead one: it writes the lockfile the reader
+  // just refused to read, and the next scan prints the same finding (issue #601, 0043 D1).
+  if (unread) return { kind: 'manual', command: unreadableRoute({ type, dependency, dir }) };
   if (typeof version !== 'string' || version === '') {
     return {
       kind: 'manual',
@@ -549,7 +584,7 @@ export default {
     'Walk dependencies, devDependencies, optionalDependencies and peerDependencies of every importer. A specifier is floating when it starts with ^ ~ > < *, equals latest, contains an x/X version token, is a partial version, or is a git/tarball/URL specifier; exact means a literal version, npm:<pkg>@<version> or workspace:*. A catalog: or catalog:<name> specifier reads its range from the catalogue map pnpm-lock.yaml records: it is floating only when that entry holds a range, and the finding names pnpm-workspace.yaml, the file that holds it. Each floating specifier is one finding with its file:line. Every specifier is then compared with the lockfile record of the same dependency kind; a disagreement is one lockfile-desync finding, a record of another kind is not compared, and a specifier an override rewrote is never reported. An unsupported lockfile shape yields a skip that names pnpm-lock.yaml, never a guessed comparison, and an importer whose package.json cannot be interpreted is its own skip naming that file and what is wrong with it. A pnpm-workspace.yaml entry refused for resolving outside the repository root is a skip naming the file and the entry, so an importer never disappears without a word.',
   evidence:
     '{ specifier, dependency, type } for a floating range (plus catalog for a catalogue range; resolved is null when the lockfile has no record), { specifier, resolved } for a desync.',
-  remediation: `Manual: one command per finding, in one of two spellings chosen by the name and the version, both read identically by cmd, bash and sh. A name that is unscoped, carries no dot and does not start with a digit takes the quote-free dotted path — pnpm -C <importer dir> pkg set <section>.<name>=<version> && pnpm -C <importer dir> install — unless the version carries a *, which bash and sh would glob on that unquoted path; every other name, and every version carrying a star, takes the bracketed one, the whole argument double-quoted with its inner quotes escaped — pnpm -C <importer dir> pkg set "<section>[\\"<name>\\"]=<version>" && pnpm -C <importer dir> install — because cmd passes single quotes to pnpm literally, a dot path cannot carry a scoped name, it corrupts a name that carries a dot, and it is refused for a name that starts with a digit (0042). A dependency name outside npm's grammar — a $, a backtick, a quote, a backslash or a space — an importer directory whose characters are not all passed through untouched by cmd and bash, and a version pnpm-lock.yaml records that carries any character outside A-Za-z0-9._~:/@+- (plus the * of the workspace:* pin this rule prints) print no command at all: the route is the edit in the manifest instead, because none of the three is escaped, quoted or filtered into shape. The value may be one a shell expands or splits — quoting stops cmd splitting the argument and does not stop bash expanding $(…), \${…} or a backtick inside them, and a manifest or a lockfile can carry any string — or one outside its own grammar, which pnpm refuses where no shell would touch it at all (0042). Both pin the version pnpm-lock.yaml records in the manifest that declares it (the root importer keeps the bare form), because pnpm add --save-exact <name>@<range> is a measured no-op on pnpm 12.3.4 and keeps the range. A workspace: range is pinned to workspace:* instead, because the version the lockfile records for an internal package is a link: path and writing it takes the package out of the workspace. In a repository whose pnpm-workspace.yaml declares frozenLockfile: true the route is a hand edit instead — the manifest set and the lockfile moved in one change — because pnpm install and pnpm install --lockfile-only both refuse there with ERR_PNPM_OUTDATED_LOCKFILE, and the flag that would record it is the override R10 reports (373). A catalogue range is edited in pnpm-workspace.yaml, because the package.json line that refers to the catalogue cannot be made exact. With no recorded version the remediation resolves first: pnpm install --lockfile-only && funky-secure scan --only exact-versions. A desync is refreshed with pnpm install --lockfile-only. No auto fix, because rewriting a range without re-resolving is how a lockfile desync is created.`,
+  remediation: `Manual: one command per finding, in one of two spellings chosen by the name and the version, both read identically by cmd, bash and sh. A name that is unscoped, carries no dot and does not start with a digit takes the quote-free dotted path — pnpm -C <importer dir> pkg set <section>.<name>=<version> && pnpm -C <importer dir> install — unless the version carries a *, which bash and sh would glob on that unquoted path; every other name, and every version carrying a star, takes the bracketed one, the whole argument double-quoted with its inner quotes escaped — pnpm -C <importer dir> pkg set "<section>[\\"<name>\\"]=<version>" && pnpm -C <importer dir> install — because cmd passes single quotes to pnpm literally, a dot path cannot carry a scoped name, it corrupts a name that carries a dot, and it is refused for a name that starts with a digit (0042). A dependency name outside npm's grammar — a $, a backtick, a quote, a backslash or a space — an importer directory whose characters are not all passed through untouched by cmd and bash, and a version pnpm-lock.yaml records that carries any character outside A-Za-z0-9._~:/@+- (plus the * of the workspace:* pin this rule prints) print no command at all: the route is the edit in the manifest instead, because none of the three is escaped, quoted or filtered into shape. The value may be one a shell expands or splits — quoting stops cmd splitting the argument and does not stop bash expanding $(…), \${…} or a backtick inside them, and a manifest or a lockfile can carry any string — or one outside its own grammar, which pnpm refuses where no shell would touch it at all (0042). Both pin the version pnpm-lock.yaml records in the manifest that declares it (the root importer keeps the bare form), because pnpm add --save-exact <name>@<range> is a measured no-op on pnpm 12.3.4 and keeps the range. A workspace: range is pinned to workspace:* instead, because the version the lockfile records for an internal package is a link: path and writing it takes the package out of the workspace. In a repository whose pnpm-workspace.yaml declares frozenLockfile: true the route is a hand edit instead — the manifest set and the lockfile moved in one change — because pnpm install and pnpm install --lockfile-only both refuse there with ERR_PNPM_OUTDATED_LOCKFILE, and the flag that would record it is the override R10 reports (373). A catalogue range is edited in pnpm-workspace.yaml, because the package.json line that refers to the catalogue cannot be made exact. With no recorded version the remediation resolves first: pnpm install --lockfile-only && funky-secure scan --only exact-versions — except when the comparison did not run because the reader refused the lockfile's shape, where the finding names the manifest edit and prints no resolve step, because a resolve cannot make the reader read the file it refused. A desync is refreshed with pnpm install --lockfile-only. No auto fix, because rewriting a range without re-resolving is how a lockfile desync is created.`,
   limits:
     'The rule resolves nothing: the command names the current specifier and pnpm writes the exact version. A specifier shape this rule does not recognize is not reported. An unsupported lockfile shape (lockfileVersion other than 6.0 or 9.0, patchedDependencies, a catalogue entry that is not a {specifier, version} map) skips the comparison rather than guessing it. peerDependencies are compared only when the lockfile records that kind: an importer block records no peer dependency, so a peer specifier is not compared against another section record. The pin is written for cmd, bash and sh, and the two shells that lose a form are named rather than hidden: pwsh 7 splits the escaped bracketed argument into two, which pnpm answers with ERR_PNPM_PKG_SET_INVALID_ARG and a write of nothing, and Windows PowerShell 5.1 rejects && before it reads any quoting, so no spelling of this command runs there (0042). A -C directory is printed only when every character in it is one both shells pass through untouched, because double quotes stop cmd splitting a directory like packages/a b and do not stop %NAME% on cmd or a backtick and $pkg on bash and sh, so a directory outside that class takes the prose route with the manifest to edit, exactly as a dependency name outside npm\'s grammar and a recorded version outside its own class do, and none of them is a route a reader is left to guess (0042).',
   docs: DOC,
@@ -613,6 +648,10 @@ export default {
       }
     }
 
+    // The comparison was refused for the whole document: no importer's version was recorded, so every
+    // floating range of this run names that fact instead of a resolve step (0043 D1, issue #601).
+    const unread = skip !== null && skip.code === 'unsupported-lockfile-shape';
+
     for (const importer of importers) {
       const path = importerPath(importer);
 
@@ -664,7 +703,11 @@ export default {
             code: 'floating-range',
             path,
             line: line ?? undefined,
-            message: `${entry.dependency}@${shown} is a floating range`,
+            // The range stays, and the finding says why it carries no version: a reader who sees only
+            // "floating range" would paste the resolve step this route no longer prints.
+            message: unread
+              ? `${entry.dependency}@${shown} is a floating range, and the version to pin it to could not be read because ${LOCKFILE} was not compared`
+              : `${entry.dependency}@${shown} is a floating range`,
             evidence: {
               specifier: shown,
               dependency: entry.dependency,
@@ -680,6 +723,7 @@ export default {
               specifier: entry.specifier,
               dir: importer.dir,
               frozen,
+              unread,
             }),
           });
         }

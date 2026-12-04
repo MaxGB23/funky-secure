@@ -241,14 +241,35 @@ as a fallback: the finding prints no command, because quoting is exactly where t
 
 That version is the only one this rule may print for a registry dependency: it is read from the
 repository, and the tool resolves nothing (RFC 4.9). When the lockfile records no version for such a
-dependency — no lockfile, an unsupported shape, or the inline dependency form — the remediation
-resolves first and re-measures:
+dependency — no lockfile, or the inline dependency form — the remediation resolves first and
+re-measures:
 
 ```sh
 pnpm install --lockfile-only && funky-secure scan --only exact-versions
 ```
 
 That step writes the lockfile rather than a manifest, so it stays workspace-wide and carries no `-C`.
+
+**When the comparison did not run, the finding prints the manifest edit instead.** A shape the reader
+refuses — `patchedDependencies`, another `lockfileVersion`, a catalogue entry that is not a
+`{ specifier, version }` map — records no version and yields `skip: unsupported-lockfile-shape`, and
+the resolve step there writes a lockfile the reader still refuses: measured, the printed line left the
+same finding and an empty `git status` (#601, 0043 D1). The finding says so and stops naming a route
+somebody can paste. The message keeps the range and adds why no version was read, and the remediation
+is the prose the catalogue finding already prints — `manual`, and never a `pnpm install`:
+
+```text
+is-odd@^3.0.0 is a floating range, and the version to pin it to could not be read
+because pnpm-lock.yaml was not compared
+→ edit package.json and set dependencies["is-odd"] to an exact version
+```
+
+with the importer's own `package.json` — `packages/b/package.json` for a range declared in
+`packages/b` — the section the entry lives in, and the name as written. A name carrying a
+character a shell would act on is never repeated in that line; the entry is named by its section
+and the manifest instead. The value is "an exact version" and not a version, because the file
+that records one is the file the reader could not read, and inventing one would be the guessed
+resolution this rule never makes.
 
 **A catalogue range** is a `pnpm-workspace.yaml` edit, because the `package.json` that refers to the
 catalogue holds `catalog:app` and not a version:

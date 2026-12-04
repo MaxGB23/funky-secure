@@ -807,6 +807,71 @@ test('an unsupported lockfile shape is a skip and never a guessed comparison', (
   );
 });
 
+test('a floating range whose version could not be read names the reason and the manifest edit (#601)', () => {
+  // `patchedDependencies` is a refused section (`src/lib/lockfile.js`), so the comparison never ran and
+  // no version was recorded. The resolve route the finding used to print was measured to close nothing
+  // there: `pnpm install --lockfile-only` leaves the same finding and an empty `git status` (0043 D1,
+  // `docs/spec/rules.md` §8.2 R5: a resolve cannot make the reader read the file it refused).
+  const api = `{
+  "dependencies": {
+    "is-odd": "^3.0.0"
+  }
+}`;
+  const lockfile = [
+    "lockfileVersion: '9.0'",
+    '',
+    'patchedDependencies:',
+    '  is-odd@3.0.1:',
+    '    hash: abcdef',
+    '    path: patches/is-odd@3.0.1.patch',
+    '',
+    'importers:',
+    '',
+    '  .: {}',
+    '',
+    '  packages/b:',
+    '    dependencies:',
+    '      is-odd:',
+    '        specifier: ^3.0.0',
+    '        version: 3.0.1',
+    '',
+  ].join('\n');
+  const findings = rule.detect(
+    ctx({ importers: [importer('packages/b', api)], lockfile: { path: '/repo/pnpm-lock.yaml', text: lockfile } }),
+  );
+  const [finding] = findings.filter((entry) => entry.code === 'floating-range');
+
+  assert.equal(
+    finding?.message,
+    'is-odd@^3.0.0 is a floating range, and the version to pin it to could not be read because pnpm-lock.yaml was not compared',
+    'the message keeps the range and names why no version was read',
+  );
+  assert.deepEqual(finding.remediation, {
+    kind: 'manual',
+    command: 'edit packages/b/package.json and set dependencies["is-odd"] to an exact version',
+  });
+  assert.doesNotMatch(finding.remediation.command, /pnpm install/, 'a resolve step the reader cannot follow is not printed');
+
+  // The skip the message points at is in the same report, naming the file it refused (S6).
+  const [skip] = findings.filter((entry) => entry.code === 'unsupported-lockfile-shape');
+  assert.equal(skip.path, 'pnpm-lock.yaml');
+
+  // The prose line is pasteable, so a name a shell would act on is never repeated in it (R1-001):
+  // the editor still learns which entry to edit, from its section.
+  const hostile = rule.detect(
+    ctx({
+      importers: [importer('.', '{"dependencies":{"evil$(id)":"^1.3.0"}}')],
+      lockfile: { path: '/repo/pnpm-lock.yaml', text: lockfile },
+    }),
+  );
+  const [named] = hostile.filter((entry) => entry.code === 'floating-range');
+  assert.equal(
+    named.remediation.command,
+    'edit package.json and set the dependencies entry this finding names to an exact version',
+    'the root manifest keeps its bare spelling, and the bytes stay unnamed',
+  );
+});
+
 test('a lockfile skip names the file a reader can open, and keeps the line (S6)', () => {
   // `expected "key: value" at line 3` used to name no file: the skip carried no `path`, so a reader
   // could not tell which document the reader refused.
