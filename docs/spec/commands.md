@@ -318,6 +318,10 @@ from. At the repository root every row is printed exactly as the table states it
 directory is compared rather than subtracted and the names the catalog declared are printed unchanged
 (issue 210).
 
+When the directory the path was asked from carries a `package.json` that the workspace this plan creates does
+not cover, the path prints one line naming that directory before the numbered steps; nothing else in the plan
+changes, and a directory below a root that carries the manifest prints no such line (0043).
+
 A directory that is not a repository is the one state where this derivation does not exist to be made.
 R7 `sensitive-ignored` answers through `git check-ignore` and declares `outside git, skip` (§8.2), so its
 write is not planned until a repository exists, and the question in row 3 — whether the tree already

@@ -284,6 +284,10 @@ the pin alone is the declaration, and nothing about it is skipped.
   without re-resolving is how you desync a lockfile.
 - **Evidence:** `file:line` of each specifier, the range, the resolved version.
 
+When the comparison did not run, no version was recorded: the finding names that reason and the manifest edit,
+and never a resolve step, because a resolve cannot make the reader read the file it refused
+(`skip: unsupported-lockfile-shape`, 0043).
+
 #### R6 — `env-not-tracked` · friction 0 · sev `error`/`error` · fix `none`
 
 - **Question:** is any environment file committed?
@@ -392,6 +396,9 @@ the pin alone is the declaration, and nothing about it is skipped.
 - **Why it is free:** it costs nothing to not automate a merge, and it removes the only path by
   which a compromised upstream reaches `main` with no human in it. This is the encoded form of the
   author's position that "you can never know whether it is safe without auditing" (Appendix A).
+
+The message states the rule, and the remediation names the action in its own words: the same sentence is never
+printed twice (0043).
 
 #### R10 — `ci-no-safety-overrides` · friction 1 · sev `warn`/`error` · fix `manual`
 
