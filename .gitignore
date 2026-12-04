@@ -14,3 +14,6 @@ RELEASE_NOTES.md
 *.pem
 *.key
 .npmrc
+
+# judge working records (funky-judge rule 12): never committed
+.judge/
