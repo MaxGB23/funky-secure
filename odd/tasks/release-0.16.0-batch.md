@@ -60,7 +60,7 @@ rewritten; the T2 row names the commits that moved them, and RFC 0044 carries th
 | T2 | S1 S3 | worker | **Done.** U1: the reader accepts a lockfile carrying `patchedDependencies` | RFC 0044 `accepted`, `I-104`, the spec sentence and the amendment row, the key moved with its map check, the two tests flipped to the acceptance plus the case that pins the refusal that remains, and four pages corrected. `node --test` 1038/1037/0/1; PR #610, issue #609 | `ecf912c` · `2746b96` · `309e244` |
 | T3 | S1 S3 | worker | **Done.** U4: `pin` reaches every importer, not only the root | A design decision written before code (a flag, or the default, and why); R5 and §11.9 sentences; RED first in `tests/rules/*` and `tests/pin.test.js`; the root-only case keeps its current bytes | `c0e292a` (RFC 0045 + code), `a0c21ac` (the route stages what it writes), `29b9e8a` (the write set, 186 diff lines), `08e049b` (the three non-blocking findings), `1b4e9eb` (`I-105`), merged `3343fc5` · PR #612 · issue #611 |
 | T4 | S1 S3 | inline | **Done.** U2: every page that quotes a message this batch or 0.15.1 changed says the new one, and R12 gains the sentence that the **workflow-level** `workflow-permissions-missing` anchors at the file's first line — a job-level finding stays at its declaration's line | `docs/rules/workflow-permissions.md`, `docs/learn/commands/{scan,start,pin}.md`, `docs/cli.md` checked one by one against the printed output; suite green | no code: `docs/rules/workflow-permissions.md:36` and `:78-79` already carried the R12 sentence, and the pages the batch moved landed with `c0e292a` and `08e049b` |
-| T5 | S3 | owner's agent | **Reopened by J2.** U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | partial: node 24.16.0 · pnpm 12.3.4 · npm 12.2.3, npm 11/11 and pnpm 9/9 steps all exit 0, `scan --preset starter` PASS 0/0/6. **Owed by this row and not measured:** yarn's ten steps, the `patchedDependencies` fixture executed end to end, and the new reader on a real patched repository |
+| T5 | S3 | owner's agent | **Done.** U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | the round of `dc546fc`, `M:/pruebas/funky-secure-report/ronda-dc546fc.md`: the yarn flow printed 10 steps and 13 invocations, every one exit 0, tree clean, `yarn.lock` removed, `scan --preset starter` PASS 6/6; the `patchedDependencies` fixture end to end with a real patch (`patch_hash=4853fcdd…`), the route executed literally (`pkg_set_exit=0`, `install_exit=0`), the floating-range finding closed 2→1 and the hash unchanged; and the reader on `47ng/nuqs`, a real patched repository, with zero `could not be read because pnpm-lock.yaml was not compared` |
 | T6 | S2 S4 | owner | The release itself, including the label and the note `docs/delivery.md:158-159` requires | `.agents/skills/release/SKILL.md`, staged candidate, maintainer 2FA; the notes name 0.16.0, the four units, the repositories that gain findings, and **whether that transition carries `type:breaking-change` and a migration note** — a `skip` becoming a `fail` can break a gate, and that is a decision this row exists to take rather than leave | — |
 | J1 | S1 | funky-judge `PAIR` | Blind round over this plan, **run after the first source write**: T2 was merged at `309e244` before this checkpoint, and this row says so rather than pretending the order held | Two verdicts; adjudication below | — |
 | J2 | S1 | funky-judge `PAIR` | Blind round over each unit's claims | Two verdicts per round; adjudication beside the claim | — |
@@ -221,3 +221,27 @@ the durable record is this Log and the decisions page, not the store.
 **Kept as a nuance, not a defect.** `JD-A-009`: the one skip is `tests/skill.test.js` skipping on a host that
 cannot create a symbolic link, so "1 pre-existing skip" is this host's reading and a host that can symlink reads
 1054 pass. The bodies name the count, and the count is host-conditional.
+
+### L11 — T5 closed on its own row, with the field round of `dc546fc`
+
+J2 reopened T5 because it had been closed on npm's eleven steps and pnpm's nine where the row asks for three
+flows, the `patchedDependencies` fixture and the reader on a real patched repository. The round ran and the
+evidence lives in `M:/pruebas/funky-secure-report/ronda-dc546fc.md`, one block per claim with `cwd`, the literal
+command, the literal output and the exit.
+
+- **yarn**: `corepack yarn` resolves 1.22.22 on a host whose PATH has no `yarn`; the fixture with a real
+  `yarn.lock` printed **ten steps**, every invocation exited `0` (thirteen, because three steps are
+  `git add && commit`), the tree ended clean, `yarn.lock` was removed by the step that owns it, and
+  `scan --preset starter` read `0 errors · 0 warnings · 0 info · 6 passing`.
+- **the patch fixture**: a real patch over `is-odd@3.0.1` produced `version: 3.0.1(patch_hash=4853fcdd…)`, the
+  reader read it instead of the old `could not be read` refusal, the printed route ran literally with both exits
+  `0`, the finding closed and the hash did not move, and the patch is still applied in the store.
+- **a real patched repository**: `47ng/nuqs` declares `@vitest/browser-playwright` under `patchedDependencies`
+  and the scan emits **zero** occurrences of the refusal sentence. Read-only: nothing was installed.
+
+Two pieces of drift are recorded and not fixed, because the row does not own them: `yarn` is absent from the PATH
+(the flow went through corepack), and inside the fixture `pnpm patch-commit` reports `v12.23.0` while
+`pnpm --version` on the PATH says `12.3.4` — two binaries answer to one name depending on where it is invoked.
+
+With T5 closed, the only open row is **T6**, which is the owner's and deferred by their decision. **J3 fires when
+T6 closes, not before**: its trigger is every `T*` row done.
