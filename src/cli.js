@@ -75,6 +75,12 @@ export const FLAGS = Object.freeze([
   { name: '--verbose', key: 'verbose', commands: ['scan'], boolean: true },
   { name: '--apply', key: 'apply', commands: ['init', 'pin', 'migrate'], boolean: true },
   { name: '--allow-dirty', key: 'allowDirty', commands: ['init', 'pin', 'migrate'], boolean: true },
+  {
+    name: '--root-only',
+    key: 'rootOnly',
+    commands: ['pin'],
+    boolean: true,
+  },
   { name: '--from', key: 'from', commands: ['migrate'], values: ['npm', 'yarn', 'auto'] },
   { name: '--list', key: 'list', commands: ['explain'], boolean: true },
   { name: '--install', key: 'install', commands: ['skill'], boolean: true },

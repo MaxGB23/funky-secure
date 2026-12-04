@@ -99,11 +99,9 @@ const TRACK_MESSAGE = 'chore: track the lockfile';
  * nothing else, for the reason 0016 gives: a generated repository's untracked tool cache stays out.
  */
 const PIN_MESSAGE = 'chore: pin the ranges';
-/** The importer `pnpm-lock.yaml` records for the repository root: the one `pin` writes. */
+/** The importer `pnpm-lock.yaml` records for the repository root: one of the ones `pin` writes. */
 const ROOT_IMPORTER = '.';
 const PIN_STEP = 'funky-secure pin --apply  pin the ranges package.json declares';
-/** The scope the pin step's description gains where the lockfile records importers beyond the root. */
-const PIN_STEP_SCOPE = ', at the root importer';
 /**
  * The pin's own commit (0028).
  *
@@ -168,18 +166,18 @@ const FEATURE_BRANCH = 'chore/supply-chain-bootstrap';
 const WHY_COMMIT_AFTER =
   'a writer refuses a tree with uncommitted work, so the commit after the writes is what lets the next one run';
 /**
- * The lockfile importers `pin` leaves alone, read from the same fact it reads (#519).
+ * The lockfile importers beside the root: the ones the pin step writes by default (RFC 0045).
  *
- * `pin` derives its own sentence from `Object.keys(parsed.importers)` (`src/lib/pins.js`), so this
- * reads the lockfile's importer keys and not the workspace's members: the two sets differ in both
- * directions — `cli/template/base` is an importer and not a member — and naming membership is the
- * defect #331 removed from `pin`'s sentence. The keys keep the parser's order, so the two sentences
- * name the same importers in the same order.
+ * `pin` derives its own plan from `Object.keys(parsed.importers)` (`src/lib/pins.js`), so this reads the
+ * lockfile's importer keys and not the workspace's members: the two sets differ in both directions —
+ * `cli/template/base` is an importer and not a member — and naming membership is the defect #331 removed
+ * from `pin`'s sentence. The keys keep the parser's order, so the two sentences name the same importers
+ * in the same order.
  *
  * @param {object | null} repo
  * @returns {string[]}
  */
-function unwrittenImporters(repo) {
+function importersBeyondRoot(repo) {
   const text = repo?.files?.lockfile?.text;
   const parsed = typeof text === 'string' ? parseLockfile(text) : null;
   return Object.keys(parsed?.importers ?? {}).filter((key) => key !== ROOT_IMPORTER);
@@ -188,19 +186,20 @@ function unwrittenImporters(repo) {
 /**
  * The one line the pin step carries where the lockfile records importers beyond the root (11.7 row 8).
  *
- * `pin` prints the same set when it runs, and a reader who meets that sentence at the end of the path
- * instead of in its plan has been told the plan was complete when it was not. It names the importers
- * and never what they hold: whether a named importer carries a range is `exact-versions`' question. It
- * carries no count, for the reason the step names none — the number that matters is what the write
- * finds, which is a fact of the lockfile's contents and not of its keys (#473).
+ * `pin` writes them by default (RFC 0045), so the note names what the next step writes rather than what it
+ * leaves: a reader learns the scope before it runs, not after. `pin` prints the same set when it runs,
+ * from the same fact — `Object.keys(parsed.importers)` — and a reader who meets that sentence at the end
+ * of the path instead of in its plan has been told the plan was complete when it was not. It names the
+ * importers and never what they hold: whether a named importer carries a range is `exact-versions`'
+ * question. It carries no count, for the reason the step names none — the number that matters is what the
+ * write finds, which is a fact of the lockfile's contents and not of its keys (#473).
  *
  * @param {string[]} importers
  * @returns {string}
  */
 function pinNote(importers) {
   const noun = importers.length === 1 ? 'importer' : 'importers';
-  const verb = importers.length === 1 ? 'is' : 'are';
-  return `pin writes the root importer only: the lockfile ${noun} ${joinNames(importers)} ${verb} not written by it`;
+  return `pin writes the lockfile ${noun} ${joinNames(importers)}`;
 }
 
 /** `a`, `a and b`, `a, b and c`: the shape a sentence about a set of names is built from. */
@@ -362,13 +361,10 @@ function pendingSteps({ repo, writes, uncommitted = false, pins = 0, paths = [],
   // The step names the command and no count: how many ranges `pin` can write is a fact of what the
   // lockfile records, and `start` reads its presence and its importer keys and nothing those importers
   // hold. A count here announced four pins over a manifest whose fourth range no lockfile resolved
-  // (#473). The keys are what the scope and the note below are built from, and nothing else (#519).
+  // (#473). The keys are what the note below is built from, and nothing else (#519, 0045).
   if (pins > 0) {
-    const unwritten = unwrittenImporters(repo);
-    push(
-      unwritten.length > 0 ? `${PIN_STEP}${PIN_STEP_SCOPE}` : PIN_STEP,
-      unwritten.length > 0 ? pinNote(unwritten) : undefined,
-    );
+    const written = importersBeyondRoot(repo);
+    push(PIN_STEP, written.length > 0 ? pinNote(written) : undefined);
   }
   if (pins > 0) {
     push(resolveLockfileStep(repo, cwd));

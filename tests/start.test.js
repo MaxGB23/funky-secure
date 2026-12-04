@@ -1127,7 +1127,12 @@ packages:
   commitAll(dir, 'workspace');
 }
 
-/** The importers one `pin` run names as not pinned, in the order it prints them. @param {string} text */
+/**
+ * The importers one `pin --root-only` run names as not pinned, in the order it prints them. The narrow
+ * scope is the one that still prints the sentence: at the default scope `pin` writes those manifests, so
+ * its output names them as written files and not under `not pinned`.
+ * @param {string} text
+ */
 function importersNamedByPin(text) {
   const line = text.split('\n').find((candidate) => candidate.includes('not pinned ('));
   assert.ok(line, 'pin names the importers it does not write');
@@ -1148,15 +1153,13 @@ test('a lockfile with importers beyond the root names them under the pin step (i
   const pin = stepAndNote(stdout, /pin --apply/);
   assert.equal(
     pin.step,
-    '  4  funky-secure pin --apply  pin the ranges package.json declares, at the root importer',
-    'the step description carries its scope',
+    '  4  funky-secure pin --apply  pin the ranges package.json declares',
+    'the step description carries no scope: the default reaches every importer',
   );
   assert.deepEqual(
     pin.under,
-    [
-      '     pin writes the root importer only: the lockfile importers packages/a, packages/b and cli/template/base are not written by it',
-    ],
-    'and exactly one unnumbered line under it, the line `pin` would print at the end',
+    ['     pin writes the lockfile importers packages/a, packages/b and cli/template/base'],
+    'the note names the importers the next step writes',
   );
   assert.doesNotMatch(
     pin.under[0],
@@ -1174,15 +1177,19 @@ test('a lockfile with importers beyond the root names them under the pin step (i
     'and an importer that is not a member is named, because that is the fact the note reads',
   );
 
-  const pinned = await start(dir, { argv: ['pin'] });
-  assert.equal(pinned.code, 0, 'pin answers the same repository');
-  const named = /the lockfile importers? (.+?) (?:are|is) not written by it$/.exec(pin.under[0]);
-  assert.ok(named, 'the note names the importers it leaves alone');
+  const narrowed = await start(dir, { argv: ['pin', '--root-only'] });
+  assert.equal(narrowed.code, 0, 'the narrower scope answers the same repository');
+  const named = /pin writes the lockfile importers? (.+)$/.exec(pin.under[0]);
+  assert.ok(named, 'the note names the importers the next step writes');
   assert.deepEqual(
     named[1].split(/, | and /),
-    importersNamedByPin(pinned.stdout),
+    importersNamedByPin(narrowed.stdout),
     'the names agree by measurement: both sentences read the lockfile\'s importer keys',
   );
+
+  const pinned = await start(dir, { argv: ['pin'] });
+  assert.equal(pinned.code, 0, 'the default scope leaves no importer unpinned');
+  assert.equal(/not pinned \(/.test(pinned.stdout), false);
 });
 
 test('a single-package repository prints the pin step exactly as before', async (t) => {
@@ -1241,7 +1248,7 @@ test('one importer beyond the root is named in the singular', async (t) => {
   const pin = stepAndNote(stdout, /pin --apply/);
   assert.deepEqual(
     pin.under,
-    ['     pin writes the root importer only: the lockfile importer cli/template/base is not written by it'],
+    ['     pin writes the lockfile importer cli/template/base'],
   );
   assert.equal(stdout.includes('importers cli/template/base are'), false, 'one importer is not a list');
 });
