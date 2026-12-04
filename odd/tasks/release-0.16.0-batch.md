@@ -60,7 +60,7 @@ rewritten; the T2 row names the commits that moved them, and RFC 0044 carries th
 | T2 | S1 S3 | worker | **Done.** U1: the reader accepts a lockfile carrying `patchedDependencies` | RFC 0044 `accepted`, `I-104`, the spec sentence and the amendment row, the key moved with its map check, the two tests flipped to the acceptance plus the case that pins the refusal that remains, and four pages corrected. `node --test` 1038/1037/0/1; PR #610, issue #609 | `ecf912c` · `2746b96` · `309e244` |
 | T3 | S1 S3 | worker | **Done.** U4: `pin` reaches every importer, not only the root | A design decision written before code (a flag, or the default, and why); R5 and §11.9 sentences; RED first in `tests/rules/*` and `tests/pin.test.js`; the root-only case keeps its current bytes | `c0e292a` (RFC 0045 + code), `a0c21ac` (the route stages what it writes), `29b9e8a` (the write set, 186 diff lines), `08e049b` (the three non-blocking findings), `1b4e9eb` (`I-105`), merged `3343fc5` · PR #612 · issue #611 |
 | T4 | S1 S3 | inline | **Done.** U2: every page that quotes a message this batch or 0.15.1 changed says the new one, and R12 gains the sentence that the **workflow-level** `workflow-permissions-missing` anchors at the file's first line — a job-level finding stays at its declaration's line | `docs/rules/workflow-permissions.md`, `docs/learn/commands/{scan,start,pin}.md`, `docs/cli.md` checked one by one against the printed output; suite green | no code: `docs/rules/workflow-permissions.md:36` and `:78-79` already carried the R12 sentence, and the pages the batch moved landed with `c0e292a` and `08e049b` |
-| T5 | S3 | owner's agent | **Done.** U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | no code: node 24.16.0 · pnpm 12.3.4 · npm 12.2.3, npm 11 steps printed and 11 executed, pnpm 9 (the lockfile-less variant) printed and executed, every step exit 0, final `scan --preset starter` PASS 0/0/6 |
+| T5 | S3 | owner's agent | **Reopened by J2.** U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | partial: node 24.16.0 · pnpm 12.3.4 · npm 12.2.3, npm 11/11 and pnpm 9/9 steps all exit 0, `scan --preset starter` PASS 0/0/6. **Owed by this row and not measured:** yarn's ten steps, the `patchedDependencies` fixture executed end to end, and the new reader on a real patched repository |
 | T6 | S2 S4 | owner | The release itself, including the label and the note `docs/delivery.md:158-159` requires | `.agents/skills/release/SKILL.md`, staged candidate, maintainer 2FA; the notes name 0.16.0, the four units, the repositories that gain findings, and **whether that transition carries `type:breaking-change` and a migration note** — a `skip` becoming a `fail` can break a gate, and that is a decision this row exists to take rather than leave | — |
 | J1 | S1 | funky-judge `PAIR` | Blind round over this plan, **run after the first source write**: T2 was merged at `309e244` before this checkpoint, and this row says so rather than pretending the order held | Two verdicts; adjudication below | — |
 | J2 | S1 | funky-judge `PAIR` | Blind round over each unit's claims | Two verdicts per round; adjudication beside the claim | — |
@@ -182,3 +182,42 @@ an `## Errata` that cites the record inside it). `assess` on that commit: `revie
 merge: **1054 tests / 1053 pass / 0 fail / 1 skip**. T4 and T5 are closed by verification rather than by code,
 and the rows now say which evidence closed each one. T6 stays with the owner: the label decision and the
 second factor of the approval.
+
+### L10 — J2 adjudication: two blind instruments, sixteen rows, three real defects
+
+J2 was **not** launched before the batch merged; it ran after, over the two merged pull-request bodies frozen as
+`.judge/inputs/j2-0160/pr-612.md` (`sha256 112cd927…`) and `pr-613.md` (`sha256 4bd9b8b5…`), against
+`649c1ca`. `jd-judge-a` returned nine rows, `jd-judge-b` seven, and the parent verified each one against the tree.
+
+**Won — three, and each becomes work rather than a note.**
+
+- **The spec quoted a line the command never prints** (`JD-B-003`). Row 8 had
+  `pin writes the root importer only: the lockfile importers … are not written by it`; `src/lib/pins.js:371`
+  builds `2 lockfile importers not pinned (…): pin writes the root importer only`. Issue #614, fixed here.
+- **The learn page still carried five absolute Windows temp paths** (`JD-B-006`). The `R2-005` finding named
+  the workspace examples, the fix replaced those two blocks, and the `pin-a`/`pin-c` blocks kept the capture
+  directory — a page that defines `<scratch>` and contradicts it nine lines earlier. Issue #615, fixed here.
+- **T5 was marked done on evidence weaker than its own row** (`JD-A-005`, `JD-B-007`). The row asks for npm's
+  eleven steps, pnpm's seven and yarn's ten, the `patchedDependencies` fixture executed and the new reader on a
+  real patched repository; what was measured is npm's eleven and pnpm's nine, with no yarn and no patch fixture.
+  The row is reopened and names what is owed.
+
+**Won as claims about the record, corrected in the bodies rather than in code.** `JD-A-003`/`JD-B-002`: "eight
+checks across two runs" mixes a count with its unit — eight distinct checks per run, sixteen check runs across
+two runs. `JD-A-004`: `mergeStateStatus: CLEAN` was read before the merge and the API answers `UNKNOWN` after
+it, so it is a fact about a moment and not a reproducible record. `JD-B-001`: `186` is
+`git show --numstat 29b9e8a`, while the range `a0c21ac..29b9e8a` measures 222 — the body now names the recipe.
+`JD-A-001`/`JD-B-005`: the bodies' "what moves" omitted `docs/validation.md`, `docs/spec/README.md`,
+`rfcs/README.md`, `tests/pin.test.js` and `tests/start.test.js` of the fifteen files the range moves.
+`JD-A-006`: "the notes say which repositories those are" was present tense about release notes that do not
+exist, with T6 open.
+
+**Lost — three, with the fact that decided each.** `JD-A-002`/`JD-B-004` said the "9 failures at the first
+draft" is unverifiable, and that is true of the tree; it was a real observation of an uncommitted draft, so it
+leaves the record instead of becoming a claim. `JD-A-007`: the `PACKAGE_JSON` story is the same shape and stays
+as narrative, not evidence. `JD-A-008`: the review lineages live in `.git/gentle-ai`, which no clone carries;
+the durable record is this Log and the decisions page, not the store.
+
+**Kept as a nuance, not a defect.** `JD-A-009`: the one skip is `tests/skill.test.js` skipping on a host that
+cannot create a symbolic link, so "1 pre-existing skip" is this host's reading and a host that can symlink reads
+1054 pass. The bodies name the count, and the count is host-conditional.

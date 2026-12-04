@@ -82,7 +82,7 @@ it. The fifth is a workspace. The plan, with nothing written (`git status --porc
 funky-secure pin  ·  preset baseline  ·  plan only (nothing has been written)
 
 would write
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\pin-a\package.json
+  <scratch>\pin-a\package.json
     set exact versions   (pins 3 specifiers to the version pnpm-lock.yaml records)
 
 summary  1 write · 0 already at policy · 0 conflicts
@@ -102,7 +102,7 @@ Exit `0`. The same command with `--apply`, in the same folder:
 funky-secure pin  ·  preset baseline  ·  applying the plan below
 
 would write
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\pin-a\package.json
+  <scratch>\pin-a\package.json
     set exact versions   (pins 3 specifiers to the version pnpm-lock.yaml records)
 
 summary  1 write · 0 already at policy · 0 conflicts
@@ -114,7 +114,7 @@ pins
   dependencies.left-pad  ^1.3.0 → 1.3.0
   dependencies.is-odd  ^3.0.1 → 3.0.1
   devDependencies.typescript  ~5.9.2 → 5.9.2
-write  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\pin-a\package.json  set exact versions  23acc4591b730849925b7a0dd091130f3adbe7a9bc0a432e50681c55b22bca53
+write  <scratch>\pin-a\package.json  set exact versions  23acc4591b730849925b7a0dd091130f3adbe7a9bc0a432e50681c55b22bca53
 ```
 
 Exit `0`, and `git diff` in that folder showed three lines changed and nothing else: `"left-pad": "^1.3.0"` became
@@ -127,7 +127,7 @@ Running `--apply` a second time, on the state the first one produced:
 funky-secure pin  ·  preset baseline  ·  applying the plan below
 
 would not write
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\pin-a\package.json
+  <scratch>\pin-a\package.json
     keep exact versions   (3 specifiers are already exact)
 
 summary  0 writes · 1 already at policy · 0 conflicts
@@ -142,7 +142,7 @@ the lockfile never recorded:
 funky-secure pin  ·  preset baseline  ·  plan only (nothing has been written)
 
 would write
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\pin-c\package.json
+  <scratch>\pin-c\package.json
     set exact versions   (pins 3 specifiers to the version pnpm-lock.yaml records)
 
 summary  1 write · 0 already at policy · 0 conflicts
