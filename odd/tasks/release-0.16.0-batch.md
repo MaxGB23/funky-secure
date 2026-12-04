@@ -115,3 +115,39 @@ none of them was a matter of taste:
   break someone's gate, so the row now says T6 takes that decision instead of leaving it to the executor.
 - **The R12 sentence did not scope itself** (B-007): only the workflow-level finding anchors at line 1.
 - **T6's notes said "the three fixes" while the batch holds four units** (B-008). The row says four.
+
+### L7 — the native review of T3 escalated, and the fix is `a0c21ac`
+
+The first source commit (`c0e292a`) went to a native review (tier medium, lenses resilience, readability and
+reliability: 13 paths, 901 changed lines, lineage `review-106c77551b04a4ad`, 3 lens runs + 1 refuter). It did not
+close approved: it stopped at `escalated`, `cause: unknown_causality`, `finding_ids: ["R2-002"]`, with
+`provider_refuter` reporting R4-001 and R4-002 `corroborated` and its proof as `probe unavailable on pi`.
+
+Six findings, and the two critical ones are the gap `c0e292a` named in its own message and left open:
+
+- **R4-001** (critical, deterministic, introduced): the pin step writes every importer, and step 10 staged the root
+  manifest and the lockfile alone, so a workspace with a floating member ended with ` M packages/a/package.json`
+  in the tree the path calls closed.
+- **R4-002 = R2-002 = R3-003** (critical, seen by two lenses): the note said `pin writes` every importer beyond the
+  root while `planPins` skips one whose manifest is absent.
+- **R2-001 = R3-002** (warning): the loop turned an unreadable root manifest into a note and kept writing members.
+- **R2-003** (warning, readability): `collector: probes` was an unexplained binding.
+- **R2-004**, **R2-005** (suggestions): a contradiction at `docs/learn/commands/pin.md:75` and an absolute Windows
+  temp path in the workspace examples.
+
+**R3-001 is refuted, and this is the row that matters.** It read the gated derivation of the scope as dropping
+importers an unsupported lockfile still carries. Measured: `parseLockfile` on `lockfileVersion: '99.0'` returns
+`supported: false`, `importers: undefined`, reason `unsupported-lockfile-shape` — the keys are not there to drop, so
+baseline and candidate derived the same empty list. No code was restored; the comment says what the measurement
+says, and the test pins the parser's contract.
+
+The fix (`a0c21ac`) makes one fact feed the note and the commit: `pinManifestPaths` reads the lockfile's importer
+keys and the manifests it can open, `start` takes `importers` for the note and `manifests` for `git add`, and `pin`
+fails fast when the root manifest cannot be read. Found while landing it, and caught by the existing issue-603
+fixture: `PACKAGE_JSON` was referenced in `start.js` without a binding, so every pin step with an empty manifest set
+threw and exited `2`.
+
+Two assertions in the new tests were unobservable as written — `stepLines` filters numbered steps, and a note is an
+unnumbered line — so they now read the rendering through the file's own `stepAndNote` helper. The lockfile moved
+last in `pinStep`'s list, which leaves the single-manifest bytes unchanged (`tests/start.test.js:1019`).
+Suite after the fix: **1049 tests / 1048 pass / 0 fail / 1 skip**; self-scan `PASS`.
