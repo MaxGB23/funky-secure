@@ -322,7 +322,10 @@ test('reads an override selector as it is written, so the grammar stays in one p
   assert.deepEqual(result.overrides, ['react@^18.3.1>react-dom', '@scope/pkg@>=1']);
 });
 
-test('still refuses a patchedDependencies section, whose effect is not the importer subset', () => {
+test('reads a patchedDependencies section, whose effect is not the importer subset', () => {
+  // A patch changes the bytes of a resolved package, not the version an importer resolves to. Measured on
+  // pnpm 12.23.0: the recorded version gains a `(patch_hash=…)` suffix and the reader drops everything from
+  // the first `(`, exactly as it does for a peer suffix (`docs/spec/rules.md` §8.2 R5, 0044).
   const text = [
     "lockfileVersion: '9.0'",
     '',
@@ -337,10 +340,8 @@ test('still refuses a patchedDependencies section, whose effect is not the impor
 
   const result = parseLockfile(text);
 
-  assert.equal(result.supported, false);
-  assert.equal(result.reason, 'unsupported-lockfile-shape');
-  assert.match(result.detail, /"patchedDependencies"/);
-  assert.match(result.detail, /line 3/);
+  assert.equal(result.supported, true);
+  assert.deepEqual(Object.keys(result.importers), ['.']);
 });
 
 test('rejects an importer entry that is not a map', () => {

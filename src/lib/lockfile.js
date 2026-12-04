@@ -17,8 +17,9 @@
  * - `overrides` is read as the dependency names it can rewrite, because a rewritten specifier
  *   disagrees with the manifest by construction; the importer comparison must not report that as a
  *   desync. `packageExtensionsChecksum` is a scalar beside it and is accepted.
- * - `patchedDependencies` stays refused: a patch changes what a package contains, and this reader
- *   models neither the patch nor the record it produces.
+ * - `patchedDependencies` is read structurally and discarded: a patch changes what a package contains, not
+ *   the version an importer resolves to, and the version the lockfile records gains a `(patch_hash=…)`
+ *   suffix that falls to the rule dropping everything from the first `(` (0044).
  * - `packages`, `snapshots`, `settings` and `time` never change the importer specifier/version
  *   relation, so they are read structurally and discarded (the RFC asks for `skip` only on a
  *   `snapshots` layout the reader does not recognize, which here means a non-map section).
@@ -35,11 +36,9 @@ export const SUPPORTED_LOCKFILE_VERSIONS = ['6.0', '9.0'];
 
 const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 /** Top-level sections whose presence never changes an importer specifier or version. */
-const IGNORED_SECTIONS = ['packages', 'settings', 'snapshots', 'time'];
+const IGNORED_SECTIONS = ['packages', 'settings', 'snapshots', 'time', 'patchedDependencies'];
 /** Top-level keys that are a scalar record, not a section. */
 const IGNORED_SCALARS = ['packageExtensionsChecksum'];
-/** Top-level sections that would change what a specifier resolves to, so the comparison is unsound. */
-const REFUSED_SECTIONS = ['patchedDependencies'];
 /** The importer key `pnpm-lock.yaml` uses for the repository root. */
 const ROOT_IMPORTER = '.';
 
@@ -609,8 +608,6 @@ export function parseLockfile(text) {
           overrides = parseOverrides(entry, children);
         } else if (IGNORED_SCALARS.includes(entry.key)) {
           if (children.length > 0) fail(`top-level "${entry.key}" is a map where a scalar belongs (line ${entry.line})`);
-        } else if (REFUSED_SECTIONS.includes(entry.key)) {
-          fail(`top-level "${entry.key}" section is outside the supported importer subset (line ${entry.line})`);
         } else if (IGNORED_SECTIONS.includes(entry.key)) {
           if (entry.value !== '' && entry.value !== '{}') {
             fail(`top-level "${entry.key}" section is not a map (line ${entry.line})`);

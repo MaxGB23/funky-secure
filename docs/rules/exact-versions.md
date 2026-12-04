@@ -86,7 +86,7 @@ The comparison uses `src/lib/lockfile.js`, the bounded indent reader that needs 
 reads `lockfileVersion` `6.0` (the pnpm 8 shape, whose root importer is recorded in the top-level
 `dependencies`/`devDependencies` sections instead of under `importers`) and `9.0`, the `importers`
 map, the `catalogs` map, and the `overrides` selectors. A shape outside that subset — another
-`lockfileVersion`, `patchedDependencies`, a catalogue entry that is not a `{ specifier, version }`
+`lockfileVersion`, a catalogue entry that is not a `{ specifier, version }`
 map, a document that describes the root importer twice — is never compared: the rule reports the
 floating findings it did establish and adds one `skip: unsupported-lockfile-shape` for the
 comparison. That skip names `pnpm-lock.yaml` and keeps the line the reader stopped at
@@ -251,7 +251,7 @@ pnpm install --lockfile-only && funky-secure scan --only exact-versions
 That step writes the lockfile rather than a manifest, so it stays workspace-wide and carries no `-C`.
 
 **When the comparison did not run, the finding prints the manifest edit instead.** A shape the reader
-refuses — `patchedDependencies`, another `lockfileVersion`, a catalogue entry that is not a
+refuses — another `lockfileVersion`, a catalogue entry that is not a
 `{ specifier, version }` map — records no version and yields `skip: unsupported-lockfile-shape`, and
 the resolve step there writes a lockfile the reader still refuses: measured, the printed line left the
 same finding and an empty `git status` (#601, 0043 D1). The finding says so and stops naming a route

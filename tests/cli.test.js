@@ -565,8 +565,9 @@ function catalogsRepo(t) {
 }
 
 /**
- * A lockfile shape the reader still refuses by design (`patchedDependencies`), which is how a skip is
- * produced without inventing an unsupported shape.
+ * A lockfile shape the reader refuses by design: a `lockfileVersion` outside the supported pair. It used to be
+ * `patchedDependencies`, which 0044 made a readable section, so the skip is produced on the refusal that
+ * remains.
  * @param {object} t
  * @returns {string}
  */
@@ -576,12 +577,7 @@ function refusedShapeRepo(t) {
   writeFileSync(
     join(dir, 'pnpm-lock.yaml'),
     [
-      "lockfileVersion: '9.0'",
-      '',
-      'patchedDependencies:',
-      '  react@18.3.1:',
-      '    hash: abcdef',
-      '    path: patches/react.patch',
+      "lockfileVersion: '5.0'",
       '',
       'importers:',
       '',

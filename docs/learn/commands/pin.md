@@ -47,7 +47,7 @@ deliberately leaves alone, are in [`../../cli.md`](../../cli.md).
   record for it. `pin` pinned the other three, printed `lodash (dependencies) floats and the lockfile records no
   version, so it is not pinned`, and exited `0`. The route there is an install first, and it is the report's own
   line: `pnpm install --lockfile-only && funky-secure scan --only exact-versions`. That route needs a lockfile the
-  scan can read: when the reader refuses the file's shape — a top-level `patchedDependencies` section is one — the
+  scan can read: when the reader refuses the file's shape — an unsupported `lockfileVersion` is one — the
   install leaves you where you started, so the finding names the manifest edit instead of printing a step that
   cannot clear it (RFC 0043).
 - **Its exit code is not a check.** I never saw a `1` from it. The outcomes were `0` (a plan holding one write),

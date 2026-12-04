@@ -808,17 +808,18 @@ test('an unsupported lockfile shape is a skip and never a guessed comparison', (
 });
 
 test('a floating range whose version could not be read names the reason and the manifest edit (#601)', () => {
-  // `patchedDependencies` is a refused section (`src/lib/lockfile.js`), so the comparison never ran and
-  // no version was recorded. The resolve route the finding used to print was measured to close nothing
-  // there: `pnpm install --lockfile-only` leaves the same finding and an empty `git status` (0043 D1,
-  // `docs/spec/rules.md` §8.2 R5: a resolve cannot make the reader read the file it refused).
+  // The lockfile version is outside the supported pair, so the comparison never ran and no version was
+  // recorded. `patchedDependencies` used to be this test's reason; 0044 made it a readable section, so the
+  // case is pinned on the refusal that remains. The resolve route the finding used to print was measured to
+  // close nothing there: `pnpm install --lockfile-only` leaves the same finding and an empty `git status`
+  // (0043 D1, `docs/spec/rules.md` §8.2 R5: a resolve cannot make the reader read the file it refused).
   const api = `{
   "dependencies": {
     "is-odd": "^3.0.0"
   }
 }`;
   const lockfile = [
-    "lockfileVersion: '9.0'",
+    "lockfileVersion: '5.0'",
     '',
     'patchedDependencies:',
     '  is-odd@3.0.1:',

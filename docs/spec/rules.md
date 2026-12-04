@@ -198,7 +198,7 @@ the pin alone is the declaration, and nothing about it is skipped.
   recorded version is the bare version: pnpm appends a peer suffix (`9.39.5(jiti@2.7.0)`) that names the
   snapshot, not the version, so everything from the first `(` is dropped before the value is used as a
   remedy or compared with a specifier (0014). Anything
-  outside that subset — `patchedDependencies`, a second record of the root importer, a `snapshots`
+  outside that subset — a second record of the root importer, a `snapshots`
   layout it does not recognize — makes the comparison return `skip: unsupported-lockfile-shape`, never a
   guessed finding. That skip names `pnpm-lock.yaml` and keeps the line it stopped at, a document that
   ends inside a block it opened is one of those refused shapes rather than the part it managed to
@@ -212,11 +212,17 @@ the pin alone is the declaration, and nothing about it is skipped.
   `!**/test/**` (0036). One fixture per supported `lockfileVersion` (`6.0` and `9.0`)
   proves the reader, and
   a future major that moves the shape degrades to `skip`.
-  Ignored top-level sections — `packages`, `settings`, `snapshots`, `time` — are checked at their
+  Ignored top-level sections — `packages`, `settings`, `snapshots`, `time` and `patchedDependencies` — are
+  checked at their
   first level only: the section must be a map, and nothing inside it is read. A list as the value of
   a key inside one of them is legal and cannot affect a specifier: `bundledDependencies` in every
   `@next/swc-wasm-*` entry, `transitivePeerDependencies` in vitest's snapshot entries. Refusing those
-  made the comparison a `skip` on the common lockfile, not on an exotic one (0012).
+  made the comparison a `skip` on the common lockfile, not on an exotic one (0012). `patchedDependencies`
+  joined them on a measurement rather than on a reading: a patch changes the bytes of a package after it is
+  resolved, not the version an importer declares or the lockfile records, so the comparison runs and the
+  suffix that names the patch — `version: 3.0.1(patch_hash=…)` — falls to the rule above that drops a peer
+  suffix (0044). A repository that patches a dependency therefore gains the findings that section used to
+  hide, and that is a minor, not a patch.
 - **Severity:** `warn` in `baseline`, `error` in `strict` — the user's decision (Appendix A). A
   repository can also split it: `"exact-versions": { "dependencies": "error", "devDependencies": "warn" }`
   is **not** supported in v0.1; it is a v2 extension.
