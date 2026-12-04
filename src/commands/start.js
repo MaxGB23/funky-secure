@@ -288,8 +288,10 @@ function foreignLockfiles(repo) {
  * `init --apply` and `pin --apply` write, and the directory it acts from is the reader's. A path that
  * does not say so is one a reader below the root cannot paste (issue 535).
  *
- * @param {{ repo: object | null, writes: number, cwd?: string | null }} state
- * @returns {PlanStep[]}
+ * @param {{ repo: object | null, ctx?: object | null, collector?: object, writes: number, cwd?: string | null }} state
+ *   `ctx` and `collector` are what the pin step is read from: the manifests `pin` writes are read through
+ *   the same collector the scan used, so the note and the commit name one set.
+ * @returns {Promise<PlanStep[]>}
  */
 async function pendingSteps({ repo, ctx = null, collector = undefined, writes, uncommitted = false, pins = 0, paths = [], trackLockfile = false, cwd = null }) {
   const present = Array.isArray(repo?.present) ? repo.present : [];

@@ -59,3 +59,14 @@ that says so.
 - Whether the lockfile importers the workspace does not list should be written. `pin` reads the lockfile; the
   workspace's own `packages:` globs are the other source, and the two disagree in repositories this record has
   not measured. The lockfile is the fact the command already uses (`I-92`).
+
+## Errata
+
+**2026-12-04 — the evidence for the importer count cited a machine, not a record.**
+
+The Context paragraph cites `M:/pruebas/funky-secure-report/ronda-0.15.1.md` §4.1 for the measured
+`2 lockfile importers not pinned (packages/a, packages/b)`. That file lives outside this repository, so the
+citation cannot be reproduced by another maintainer and the context is not self-contained. The measurement
+is recorded inside the repository instead: `odd/tasks/release-0.16.0-batch.md` carries the sentence and the
+two-member fixture it was taken on, and `docs/learn/commands/pin.md` prints the same block. The finding of
+the native review that raised this (`R2-004`, lineage `review-d1cb85a09e782fd4`) stands; the citation moves.
