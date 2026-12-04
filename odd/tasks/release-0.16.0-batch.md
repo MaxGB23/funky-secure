@@ -151,3 +151,25 @@ Two assertions in the new tests were unobservable as written — `stepLines` fil
 unnumbered line — so they now read the rendering through the file's own `stepAndNote` helper. The lockfile moved
 last in `pinStep`'s list, which leaves the single-manifest bytes unchanged (`tests/start.test.js:1019`).
 Suite after the fix: **1049 tests / 1048 pass / 0 fail / 1 skip**; self-scan `PASS`.
+
+### L8 — second review round: one bounded correction, then approved
+
+The corrected candidate (`a0c21ac`) went to its own transaction (`review-d1cb85a09e782fd4`, 13 paths, 1218 lines,
+tier medium). Three lens runs, then a refuter that corroborated two findings, then `correction_required`.
+
+Four findings, one root: `pinManifestPaths` returned every *readable* manifest where `planPins` writes only a
+manifest that carries a pin. An exact-only, catalogue-only or unparseable member was named by the note and staged
+by the commit, so an unrelated edit in it would have ridden `chore: pin the ranges` (R2-001, R3-001, R4-002). And
+the set was read from the pre-resolve lockfile, while the `pnpm install --lockfile-only` printed before the pin can
+add importer keys (R4-001).
+
+The correction is one predicate: planned = root, then the lockfile's recorded keys, then the workspace-declared
+dirs; included when the manifest has a pin to write, or when it is declared-but-unrecorded and carries a floating
+specifier. Submitted as 186 diff lines under the 200-line slot — the first draft measured 261 and had to be
+compressed without dropping a finding's assertion. The targeted validator approved, the acknowledgement burned the
+authority (`sha256:2243da3b…`), and the approved tree is `sha256:1a82ce26…` at `29b9e8a`.
+
+Three non-blocking findings came back with the approval and are closed in `08e049b`: `pendingSteps` still declared
+a synchronous `PlanStep[]` with the old inputs (R2-002), row 8 attributed `--root-only` to a `start` that has no
+such flag (R2-003), and RFC 0045's importer-count evidence cited a path outside the repository (R2-004, closed by
+an `## Errata` that cites the record inside it). `assess` on that commit: `reviewDue: false`, `under_budget`.
