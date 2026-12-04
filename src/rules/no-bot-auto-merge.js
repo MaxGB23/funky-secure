@@ -35,6 +35,17 @@ const AUTOMERGE_ACTIONS = new Set([
 const MERGE_RULE = 'an update is merged by a person after reading the diff and running the gate';
 
 /**
+ * The action the configuration finding prints, in its own words (0043 D2).
+ *
+ * R9's Remediation says the message states the rule and the finding carries no automatic fix, so the
+ * command names what a person does about a configured bot instead of repeating the message's tail: a
+ * sentence printed under an arrow immediately below itself reads as a rendering defect, not as an
+ * action. The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.1) and
+ * `kind: 'manual'` — I-20 in `docs/decisions.md` reserves `{ kind: 'none' }` for `pass` and `skip`.
+ */
+const REVIEW_ACTION = 'review each automated update before merging it: read the diff and run the gate';
+
+/**
  * @param {string} code
  * @param {string} reason
  */
@@ -127,8 +138,10 @@ export default {
     'configuration signal: the bot files found. Every finding carries botConfig, which is the key ' +
     'the state table selects on.',
   remediation:
-    'None. There is nothing to write: removing an automation is a review decision. The message ' +
-    'states the rule — an update is merged by a person after reading the diff and running the gate.',
+    'None automatic. There is nothing to write: removing an automation is a review decision. The ' +
+    'message states the rule — an update is merged by a person after reading the diff and running the ' +
+    'gate — and the action names the review in its own words, so the same sentence is never printed ' +
+    'twice (0043).',
   limits:
     'Only the four listed automerge actions are recognized, and the bot condition is matched ' +
     'textually in the job if/name. Whether a human actually read the diff is not observable: the ' +
@@ -215,9 +228,9 @@ export default {
         message:
           `automated updates configured (${botFiles.join(', ')}); ${MERGE_RULE}`,
         evidence: { files: [...botFiles], botConfig: true },
-        // Nothing to write: the action is the rule itself, which the report prints so an `info`
-        // finding still tells a reader what to do about it.
-        remediation: { kind: 'manual', command: MERGE_RULE },
+        // Nothing to write: the action is the review the rule asks for, printed in its own words so an
+        // `info` finding still tells a reader what to do about it (0043 D2).
+        remediation: { kind: 'manual', command: REVIEW_ACTION },
       });
     } else if (findings.length === 0) {
       findings.push({

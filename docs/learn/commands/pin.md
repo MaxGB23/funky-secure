@@ -46,7 +46,10 @@ deliberately leaves alone, are in [`../../cli.md`](../../cli.md).
 - **A range the lockfile never recorded cannot be pinned.** I added `lodash@^4.17.21` to the manifest with no
   record for it. `pin` pinned the other three, printed `lodash (dependencies) floats and the lockfile records no
   version, so it is not pinned`, and exited `0`. The route there is an install first, and it is the report's own
-  line: `pnpm install --lockfile-only && funky-secure scan --only exact-versions`.
+  line: `pnpm install --lockfile-only && funky-secure scan --only exact-versions`. That route needs a lockfile the
+  scan can read: when the reader refuses the file's shape — a top-level `patchedDependencies` section is one — the
+  install leaves you where you started, so the finding names the manifest edit instead of printing a step that
+  cannot clear it (RFC 0043).
 - **Its exit code is not a check.** I never saw a `1` from it. The outcomes were `0` (a plan holding one write),
   `0` (the write, on a clean tree), `0` (nothing left to write) and `3` (refused) - so a pipeline that gated on
   `pin` would be green in every state, including the state where there was nothing to pin. The check is

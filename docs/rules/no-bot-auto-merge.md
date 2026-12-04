@@ -84,15 +84,17 @@ workflow, so printing one would be a claim the tool cannot keep.
   step`.
 - `automerge-for-bot` on an automerge action — `edit <workflow>:<line> and delete the automerge action
   step`.
-- `bot-config-present` — no edit: the action printed is the rule itself, "an update is merged by a
-  person after reading the diff and running the gate".
+- `bot-config-present` — no edit: the action names the review in its own words — `review each
+  automated update before merging it: read the diff and run the gate` — so the message's rule sentence
+  is never printed twice under its arrow (0043 D2).
 
 The line is the 1-based line where the step begins, so an editor opens at the place to edit. That
 is not always the line carrying the `run:` or the `uses:`: a step written as `- name: enable
 automerge` above `uses: pascalgn/automerge-action@v0.16.3` reports the `name:` line, one above the
 action, and the edit is the whole step rather than that one line. The rule does not edit workflows
 and does not rewrite one: removing an automation is a review decision. The message states the rule
-that replaces it — an update is merged by a person after reading the diff and running the gate.
+that replaces it — an update is merged by a person after reading the diff and running the gate — and
+the action names it in other words, so one sentence is never printed twice.
 
 ## Limits
 

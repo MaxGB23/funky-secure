@@ -417,11 +417,23 @@ async function hasUncommitted({ plan, ctx, collector }) {
 }
 
 /**
- * @param {{ off: string[], catalog: Array<object>, pending: PlanStep[], migrate: boolean, foreignPin?: string | null, boot?: boolean }} options
+ * @param {{ off: string[], catalog: Array<object>, pending: PlanStep[], migrate: boolean, foreignPin?: string | null, boot?: boolean, uncovered?: { dir: string, name: string } | null }} options
  * @returns {string}
  */
-function renderStart({ off, catalog, pending, migrate, foreignPin = null, boot = false }) {
+function renderStart({ off, catalog, pending, migrate, foreignPin = null, boot = false, uncovered = null }) {
   const lines = ['funky-secure start  ·  guidance, nothing is written', ''];
+
+  // The one statement the plan owes a reader whose own manifest its workspace does not reach (0043 D3).
+  // The numbered steps below are about the repository's project, and a reader who followed them would
+  // have audited neither: the directory was never an importer, so `pin` never wrote it and the closing
+  // scan passes over it. It is a line and not a step, so the numbering keeps its bytes and the reader
+  // learns which project is not the one being planned (issue 603).
+  if (uncovered !== null) {
+    lines.push(
+      `${uncovered.name}/package.json is not covered by the workspace this plan creates at the repository root`,
+      '',
+    );
+  }
 
   if (pending.length === 0) {
     lines.push(`the repository is past the start; the next step is ${SCAN_STEP}`);
@@ -566,6 +578,8 @@ export async function run({ cwd, env, stdout, preset, catalog = defaultCatalog, 
       pending,
       migrate,
       foreignPin: declaredForeignManager(declaredPackageManager(ctx.repo)),
+      // The manifest the plan does not reach, when the plan was asked from below it (0043 D3).
+      uncovered: ctx.repo?.uncoveredManifest ?? null,
     }),
   );
   return 0;

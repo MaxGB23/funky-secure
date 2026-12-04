@@ -759,6 +759,47 @@ test('obligation: both formats count, locate and word every finding the same way
 /** The sentence every configuration finding ends with, so a message is compared whole. */
 const RULE_SENTENCE = 'an update is merged by a person after reading the diff and running the gate';
 
+test('the configuration finding never prints the rule sentence twice (#602)', async (t) => {
+  // R9's Remediation says the message states the rule, and the finding also set `remediation.command`
+  // to that same sentence, so the human rendering printed it twice (0043 D2, `docs/spec/rules.md`
+  // §8.2 R9). The finding is a `fail`, so it keeps a remediation (`docs/spec/report.md` §10.1) and
+  // `kind: 'manual'` — I-20 reserves `{ kind: 'none' }` for `pass` and `skip`.
+  const [finding] = rule.detect(context({ botFiles: ['renovate.json'] }));
+
+  assert.equal(finding.status, 'fail');
+  assert.equal(finding.code, 'bot-config-present');
+  assert.equal(finding.remediation.kind, 'manual', 'a fail finding carries an action');
+  assert.equal(
+    finding.message,
+    `automated updates configured (renovate.json); ${RULE_SENTENCE}`,
+    'the message keeps the rule sentence the record asks for',
+  );
+  assert.equal(
+    finding.remediation.command,
+    'review each automated update before merging it: read the diff and run the gate',
+  );
+  assert.equal(
+    finding.remediation.command.includes(RULE_SENTENCE),
+    false,
+    'the command is the message tail, which is what the human rendering printed twice',
+  );
+
+  // What a reader sees: the rule sentence once, and the action under the arrow in its own words. The
+  // message wraps, so the count is taken on flattened output — that is where a sentence is contiguous.
+  const dir = checkout(t, { 'package.json': JSON.stringify({ name: 'root' }), 'renovate.json': '{}\n' });
+  const human = await scan(dir);
+  const flat = human.stdout.replace(/\s+/g, ' ');
+  assert.equal(
+    flat.split(RULE_SENTENCE).length - 1,
+    1,
+    `the human report prints the rule sentence more than once:\n${human.stdout}`,
+  );
+  assert.match(
+    human.stdout,
+    /^ {5}→ review each automated update before merging it: read the diff and run the gate$/m,
+  );
+});
+
 test('side two: a root renovate.json is the info finding the .github spelling gives (0039)', async (t) => {
   const dir = checkout(t, {
     'package.json': JSON.stringify({ name: 'root' }),

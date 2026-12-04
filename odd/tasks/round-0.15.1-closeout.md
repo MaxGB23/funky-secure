@@ -150,3 +150,18 @@ limit of the record: L8 carries the two observed lines, and T5's RED test re-der
 are those rows.
 
 Round accounting: 2 judged rounds, 4 runs, plus 2 faulted launches that spent nothing (rule 11).
+
+**L10 — the work landed, and the field finding is retired for the second time, on a run.** The commits, by unit:
+T1 `5886c75` (RFC 0043, `accepted`); T2 `46741ff` (the three spec sentences and the two amendment rows, drift and
+contract gates 40/40); T3 `638e408` (#601, finding A); T4 `8a6c20a` (#602, finding B); T5 `1d30eb1` (#603, finding
+C); T7 this entry. Decisions `I-100`, `I-101`, `I-102` in `docs/decisions.md`.
+
+The field finding of 2026-11-26 is retired **whole**, and the reason is a run, not a reading. Its three claims:
+the escalation is specified (`docs/spec/commands.md:300-320`); "steps 4–6 cannot run" is false, because step 1
+`pnpm -C .. init` creates the manifest they name (`src/commands/start.js:320-323`); and the `pin` refusal I first
+recorded was my own probe running `pin` before step 1. What survives is the one state T5 fixes, and it is a
+different claim from the one the session raised: the path runs, and it reports PASS over a manifest it never
+audited.
+
+The plan's `Commit` column above is a snapshot of the first draft and is superseded by this entry, which names
+the commits; the table is kept as written because a plan's history is the evidence of what it promised.

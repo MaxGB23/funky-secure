@@ -1366,3 +1366,99 @@ test('a plan printed below the root is pasted there: git resolves every path and
     'the tree the path calls closed is clean at the root, where every step wrote',
   );
 });
+
+/**
+ * The shape issue 603 measured: a git repository whose root carries no `package.json`, and one project
+ * one level down that does. `start` reads the root, so the plan it prints creates the root's workspace
+ * and never touches `project/package.json` — not an importer, so never pinned and never scanned, and
+ * the closing `scan` prints PASS over a directory the reader meant to audit.
+ *
+ * @param {import('node:test').TestContext} t
+ * @returns {{ root: string, project: string }}
+ */
+function manifestBelowRoot(t) {
+  const root = scratch(t);
+  const project = join(root, 'project');
+  mkdirSync(project, { recursive: true });
+  writeFileSync(
+    join(project, 'package.json'),
+    `${JSON.stringify({ name: 'project', private: true, dependencies: { 'is-number': '^7.0.0' } }, null, 2)}\n`,
+  );
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root });
+  commitAll(root, 'scaffold');
+  return { root, project };
+}
+
+/** The one line the plan owes a reader whose own manifest its workspace does not reach (0043 D3). */
+const UNCOVERED_LINE = 'project/package.json is not covered by the workspace this plan creates at the repository root';
+
+test('a plan asked from a directory its workspace does not cover says so in one line (issue 603)', async (t) => {
+  // The plan is right about the root and silent about the reader's project: it prints `pnpm -C .. init`
+  // first, `init --apply` writes the root's `pnpm-workspace.yaml` and `.gitignore`, and the manifest of
+  // the directory it was asked from never becomes an importer. The reader follows a green path over a
+  // directory nothing audited. The line is a statement and not a step, so the numbered plan keeps its
+  // bytes and its numbering.
+  const { root, project } = manifestBelowRoot(t);
+  const { code, stdout } = await start(project, { root, version: '12.3.4' });
+
+  assert.equal(code, 0);
+  assert.deepEqual(
+    stepLines(stdout),
+    [
+      '  1  pnpm -C .. init',
+      '  2  funky-secure init --apply  plan the 2 writes',
+      `  3  git add ../pnpm-workspace.yaml ../.gitignore && git commit -m "${APPLY_COMMIT}"`,
+      '  4  pnpm -C .. add <your first dependency>',
+      `  5  git add ../package.json && git commit -m "${ADD_MESSAGE}"`,
+      `  6  git add ../pnpm-lock.yaml && git commit -m "${TRACK_COMMIT}"`,
+      `  7  ${SCAN_STEP}`,
+    ],
+    'nothing else in the plan changes: same steps, same bytes, same order',
+  );
+
+  const lines = stdout.split('\n');
+  assert.equal(
+    lines.filter((line) => line === UNCOVERED_LINE).length,
+    1,
+    'one line names the directory the plan was asked from, unindented and unnumbered',
+  );
+  assert.ok(
+    lines.indexOf(UNCOVERED_LINE) < lines.findIndex((line) => /^ {2}1 {2}\S/.test(line)),
+    'it is read before the numbered steps it is about',
+  );
+  assert.equal(stdout.includes(root), false, 'the directory is named as the repository names it, never as this machine spells it');
+});
+
+test('a project the workspace does not cover is named, and one it does is silent (issue 603)', async (t) => {
+  // The condition is coverage and not depth: an existing `pnpm-workspace.yaml` that declares the
+  // directory makes it an importer, so `pin` writes it, `exact-versions` scans it and the plan is about
+  // the reader's project after all.
+  const { root, project } = manifestBelowRoot(t);
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - project\n');
+  commitAll(root, 'workspace');
+
+  const { code, stdout } = await start(project, { root, version: '12.3.4' });
+
+  assert.equal(code, 0);
+  assert.equal(
+    stdout.includes('is not covered by the workspace'),
+    false,
+    'the plan covers the directory it was asked from, so it has nothing to warn about',
+  );
+  assert.notEqual(stepLines(stdout).length, 0, 'and it still prints a plan');
+});
+
+test('a member of a repository whose root carries the manifest is never named (#535, issue 603)', async (t) => {
+  // The 0.15.1 round's `apps/web`: the root carries the manifest, so §11.7's "the plan describes the
+  // same project" holds and every printed byte stays what it was.
+  const { root, member } = workspacePrintedFromMember(t);
+  const { code, stdout } = await start(member, { root, version: '12.3.4' });
+
+  assert.equal(code, 0);
+  assert.equal(stdout.includes('is not covered by the workspace'), false, 'no line at all');
+  assert.match(
+    stdout.split('\n')[2],
+    /^ {2}1 {2}/,
+    'and nothing is inserted between the header and the first numbered step',
+  );
+});
