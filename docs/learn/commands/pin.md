@@ -13,24 +13,27 @@ Nothing here is judged: there is no verdict, no severity and no report.
 
 ## What it does
 
-With no flag it plans and stops. It reads the root `package.json` and `pnpm-lock.yaml` - the same two facts the
-`exact-versions` rule compares - and prints a plan whose title line says `plan only (nothing has been written)`.
-With `--apply` it rewrites the root manifest and prints the absolute path and the SHA-256 of the bytes it wrote,
-as `write  <path>  set exact versions  <digest>`. One write per file is the shape of the change: indentation, key
-order and line endings survive, and only the specifiers move. The plan's `next steps` is always
-`pnpm install --lockfile-only`, because an exact specifier leaves the lockfile recording the range it replaced,
-and the tool never runs an install itself. It refuses, exit `3`, writing nothing, when the target carries
-uncommitted changes, and when it cannot read the working tree at all - outside a git repository that refusal
-arrives with `pass --allow-dirty` as the action, and nothing is written either. Every flag, and the cases it
-deliberately leaves alone, are in [`../../cli.md`](../../cli.md).
+With no flag it plans and stops. It reads `pnpm-lock.yaml` and the `package.json` of every importer that lockfile records - the root and each member, which is the same set the `exact-versions` rule compares against - and prints a plan whose title line says `plan only (nothing has been written)`. With `--apply` it rewrites **every one of those manifests that declares a range**, one write per manifest, and prints the absolute path and the SHA-256
+of the bytes it wrote for each, as `write  <path>  set exact versions  <digest>`. One write per file is the shape of the
+change: indentation, key order and line endings survive, and only the specifiers move. The set of files is the
+lockfile's importer keys, never the workspace's members: a template's `cli/template/base` is an importer and not a
+member, and it is written or not written by the same rule as the rest. An importer with no `package.json` on disk
+declares no range, so it has nothing to write and nothing to report. `--root-only` is the narrower scope on purpose:
+the root manifest alone, and the importers it did not write named under `not pinned` with their count. The plan's
+`next steps` is always `pnpm install --lockfile-only`, because an exact specifier leaves the lockfile recording the
+range it replaced, and the tool never runs an install itself. It refuses, exit `3`, writing nothing, when **any** of
+the manifests it would write carries uncommitted changes - the check runs over the whole target set before the first
+byte, so a dirty second member stops the root's write too - and when it cannot read the working tree at all. Outside a
+git repository that refusal arrives with `pass --allow-dirty` as the action, and nothing is written either. Every
+flag, and the cases it deliberately leaves alone, are in [`../../cli.md`](../../cli.md).
 
 ## When you use it
 
 - When `start` prints it. In a folder with four floating ranges, step 4 of `start`'s plan was
   `funky-secure pin --apply  pin the ranges package.json declares`. In a workspace whose lockfile records
-  importers other than the root, that same step reads `funky-secure pin --apply  pin the ranges package.json
-  declares, at the root importer`, with one unnumbered line under it naming them: they are the importers this
-  page's `not pinned` block prints when `pin` runs, because `pin` writes the root importer and nothing else.
+  importers other than the root, that step is the same one, with an unnumbered line under it naming them:
+  `pin writes the lockfile importers packages/a and packages/b`. Those are the manifests the next step
+  writes - the root one and theirs - not a limit to read afterwards.
 - After a report shows `⚠  Dependency ranges`. The report prints one `→ pnpm pkg set ...` line per finding, and
   this is that change once, for all of them.
 - Before the commit, not after. The plan is the diff, so the moment to read it is before `--apply`, and the commit
@@ -59,7 +62,9 @@ deliberately leaves alone, are in [`../../cli.md`](../../cli.md).
   pnpm-lock.yaml` - and its `next` line was `pnpm install --lockfile-only`: the same string `pin`'s own
   `next steps` had just printed. `pin` removes the typing, not the step.
 - **A dirty target is a stop, not a wait.** `funky-secure: commit package.json or pass --allow-dirty, then re-run`
-  and `reason: refusing to write over uncommitted changes: package.json`, exit `3`, nothing written. Running it
+  and `reason: refusing to write over uncommitted changes: package.json`, exit `3`, nothing written. In a workspace
+  the refusal covers every manifest the plan would write, so a dirty `packages/b/package.json` prints
+  `commit packages/b/package.json or pass --allow-dirty, then re-run` and stops the root's write too. Running it
   again prints the same two lines; the cure is a commit, and the plan could not make that decision for you.
 
 So the command is superfluous in exactly the two states its own summary names: `0 writes · N already at policy`,
@@ -67,9 +72,11 @@ and `not pinned` with no write at all. Both end in one printed line and exit `0`
 
 ## What you will see
 
-Four runs. The first three are one scratch repository in the system temp directory - a `package.json` declaring
-`left-pad@^1.3.0`, `is-odd@^3.0.1` and `typescript@~5.9.2`, a `pnpm-lock.yaml` recording all three, and one
-commit. The plan, with nothing written (`git status --porcelain` printed nothing afterwards):
+Five runs. The first three are one single-package scratch repository in the system temp directory - a `package.json`
+declaring `left-pad@^1.3.0`, `is-odd@^3.0.1` and `typescript@~5.9.2`, a `pnpm-lock.yaml` recording all three, and one
+commit - run as a plan, then with `--apply`, then with `--apply` again over the state the first write left. The fourth
+is a second scratch repository, identical except for one dependency added to the manifest with no version recorded for
+it. The fifth is a workspace. The plan, with nothing written (`git status --porcelain` printed nothing afterwards):
 
 ```
 funky-secure pin  ·  preset baseline  ·  plan only (nothing has been written)
@@ -154,6 +161,64 @@ not pinned
 
 Exit `0`: three ranges it can write, one it cannot, and the sentence that says which is which.
 
+The fifth run is a workspace: a root manifest and two members, `packages/a` and `packages/b`, each declaring one
+range the lockfile records. With no flag, one `pin --apply` writes all three manifests. Each path below is printed as
+`<scratch>` for the scratch directory the run used:
+
+```
+funky-secure pin  ·  preset baseline  ·  applying the plan below
+
+would write
+  <scratch>\package.json
+    set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
+  <scratch>\packages\a\package.json
+    set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
+  <scratch>\packages\b\package.json
+    set exact versions   (pins 1 specifier to the version pnpm-lock.yaml records)
+
+summary  3 writes · 0 already at policy · 0 conflicts
+
+next steps
+  pnpm install --lockfile-only
+
+pins
+  package.json
+    dependencies.left  ^1.3.0 → 1.3.0
+  packages/a/package.json
+    dependencies.left  ^1.3.0 → 1.3.0
+  packages/b/package.json
+    dependencies.right  ^2.0.0 → 2.0.1
+write  <scratch>\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
+write  <scratch>\packages\a\package.json  set exact versions  f12d1341f372d9bb669977c80bd934c0f58715bfef4f8a46d4b2eecc042ac976
+write  <scratch>\packages\b\package.json  set exact versions  f64a7c5ba75f5d99850f6e085b9e21076e74d649e323042cea7490468d6d5d22
+```
+
+Exit `0`, one `write` line per manifest, and the `pins` block grouped under the file each pin was written to: two
+members can declare the same name with two recorded versions, so a flat list could not say which line belongs to
+which write. The root and `packages/a` carry the same digest because their bytes are identical. A second `--apply`
+over that state is the summary `0 writes · 3 already at policy · 0 conflicts`, one `keep exact versions` line per
+manifest - no writes and no `next steps`.
+
+`--root-only` is the narrower scope, for a repository that wants it on purpose: the root manifest is written, the
+members are not, and the limit is named with its count instead of being left to discover.
+
+```
+funky-secure pin  ·  preset baseline  ·  plan only (nothing has been written)
+
+would not write
+  <scratch>\package.json
+    keep exact versions   (1 specifier is already exact)
+
+summary  0 writes · 1 already at policy · 0 conflicts
+
+not pinned
+  2 lockfile importers not pinned (packages/a, packages/b): pin writes the root importer only
+```
+
+That run is the state after the workspace above was written, which is why it plans no write; on a floating tree the
+same flag prints the root manifest under `would write` and the same two importers under `not pinned`. The narrower
+scope is narrower and never quieter.
+
 ## What you do next
 
 Follow `next steps`, which is `pnpm install --lockfile-only`: between the write and that install,
@@ -164,8 +229,9 @@ that scan line is how you watch it happen. Commit with the line `start` prints f
 `not pinned`, the install comes first and the pin second, in that order.
 
 **Adds:** the moment the plan decides between a pin it will write and a range it cannot - three specifiers
-written, one left under `not pinned` with the reason, `--apply` twice with `0 writes` the second time - plus the
-exit codes that show `pin` is a repair and never a check.
+written, one left under `not pinned` with the reason, `--apply` twice with `0 writes` the second time - plus the exit
+codes that show `pin` is a repair and never a check, and the workspace run where one `--apply` writes three manifests
+and `--root-only` writes one and names the two it did not.
 
 ---
 

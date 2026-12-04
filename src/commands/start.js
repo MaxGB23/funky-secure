@@ -28,6 +28,7 @@ import {
 } from '../lib/foreign-pin.js';
 import { statusPorcelain } from '../lib/git.js';
 import { parseLockfile } from '../lib/lockfile.js';
+import { pinManifestPaths } from '../lib/pins.js';
 import { notRunLines, offByPolicy } from '../lib/render-human.js';
 import { resolvePolicy } from '../lib/policy.js';
 import { createCollector } from '../lib/probes.js';
@@ -95,15 +96,25 @@ const TRACK_MESSAGE = 'chore: track the lockfile';
  * The commit that names the pin, so `git log --grep` finds it months later (0028).
  *
  * `pin --apply` leaves the manifest dirty and the next writer refuses that state, so the path prints
- * the command that produces the clean tree the steps after it require. It stages the manifest and
- * nothing else, for the reason 0016 gives: a generated repository's untracked tool cache stays out.
+ * the command that produces the clean tree the steps after it require. It stages the manifests step 8
+ * writes and nothing else, for the reason 0016 gives: a generated repository's untracked tool cache
+ * stays out. The list comes from `pinManifestPaths`, the same read the note above names, so the commit
+ * covers every manifest the pin step writes — a workspace member included, and a member the resolve
+ * before it records — and names no manifest that carries nothing to write, because staging one would
+ * carry unrelated work in that file under this message (review R2-001, R3-001, R4-001, R4-002).
  */
 const PIN_MESSAGE = 'chore: pin the ranges';
-/** The importer `pnpm-lock.yaml` records for the repository root: the one `pin` writes. */
+/** The importer `pnpm-lock.yaml` records for the repository root: one of the ones `pin` writes. */
 const ROOT_IMPORTER = '.';
+/**
+ * The manifest every path writes, and the one a step names when the plan has no other to name.
+ *
+ * It is a fallback and not a default: `pinManifestPaths` returns no manifest when the root one cannot
+ * be read, and the pin step still prints — the commit it leaves for the reader then names the file the
+ * baseline named, instead of staging nothing.
+ */
+const PACKAGE_JSON = 'package.json';
 const PIN_STEP = 'funky-secure pin --apply  pin the ranges package.json declares';
-/** The scope the pin step's description gains where the lockfile records importers beyond the root. */
-const PIN_STEP_SCOPE = ', at the root importer';
 /**
  * The pin's own commit (0028).
  *
@@ -119,10 +130,15 @@ const PIN_STEP_SCOPE = ', at the root importer';
  *
  * @param {boolean} trackedLockfile
  * @param {(names: string[]) => string[]} spell the same list, spelled where the reader pastes it
+ * @param {string[]} [manifests] the manifests the pin step writes, root first
  * @returns {string}
  */
-function pinStep(trackedLockfile, spell) {
-  const stage = trackedLockfile ? ['package.json', 'pnpm-lock.yaml'] : ['package.json'];
+function pinStep(trackedLockfile, spell, manifests = [PACKAGE_JSON]) {
+  const stage = manifests.length > 0 ? [...manifests] : [PACKAGE_JSON];
+  // The manifests first, one path each, and the lockfile the resolve rewrites after them: a repository
+  // with a single manifest prints the line it always printed, and the wider scope names one more path
+  // instead of reordering the ones a reader already knows.
+  if (trackedLockfile && !stage.includes('pnpm-lock.yaml')) stage.push('pnpm-lock.yaml');
   return `git add ${spell(stage).join(' ')} && git commit -m "${PIN_MESSAGE}"`;
 }
 /**
@@ -168,39 +184,25 @@ const FEATURE_BRANCH = 'chore/supply-chain-bootstrap';
 const WHY_COMMIT_AFTER =
   'a writer refuses a tree with uncommitted work, so the commit after the writes is what lets the next one run';
 /**
- * The lockfile importers `pin` leaves alone, read from the same fact it reads (#519).
+ * The one line the pin step carries where the plan reaches importers beyond the root (11.7 row 8).
  *
- * `pin` derives its own sentence from `Object.keys(parsed.importers)` (`src/lib/pins.js`), so this
- * reads the lockfile's importer keys and not the workspace's members: the two sets differ in both
- * directions — `cli/template/base` is an importer and not a member — and naming membership is the
- * defect #331 removed from `pin`'s sentence. The keys keep the parser's order, so the two sentences
- * name the same importers in the same order.
- *
- * @param {object | null} repo
- * @returns {string[]}
- */
-function unwrittenImporters(repo) {
-  const text = repo?.files?.lockfile?.text;
-  const parsed = typeof text === 'string' ? parseLockfile(text) : null;
-  return Object.keys(parsed?.importers ?? {}).filter((key) => key !== ROOT_IMPORTER);
-}
-
-/**
- * The one line the pin step carries where the lockfile records importers beyond the root (11.7 row 8).
- *
- * `pin` prints the same set when it runs, and a reader who meets that sentence at the end of the path
- * instead of in its plan has been told the plan was complete when it was not. It names the importers
- * and never what they hold: whether a named importer carries a range is `exact-versions`' question. It
- * carries no count, for the reason the step names none — the number that matters is what the write
- * finds, which is a fact of the lockfile's contents and not of its keys (#473).
+ * `pin` writes them by default (RFC 0045), so the note names what the next step writes rather than what it
+ * leaves: a reader learns the scope before it runs, not after. `pin` prints the same set when it runs,
+ * and a reader who meets that sentence at the end of the path instead of in its plan has been told the
+ * plan was complete when it was not. It names the files and never what they hold: which specifier each
+ * one carries is `exact-versions`' question. The set is the one `pinManifestPaths` reads — the importers
+ * the command writes, plus the members the resolve before it records — so a manifest that carries
+ * nothing to write, or one it cannot read, is not named: the step promises what the command does, and
+ * the baseline sentence was true in exactly that state (review R2-001, R3-001, R4-001, R4-002).
+ * It carries no count, for the reason the step names none — the number that matters is what the
+ * write finds, which is a fact of the lockfile's contents and not of its keys (#473).
  *
  * @param {string[]} importers
  * @returns {string}
  */
 function pinNote(importers) {
   const noun = importers.length === 1 ? 'importer' : 'importers';
-  const verb = importers.length === 1 ? 'is' : 'are';
-  return `pin writes the root importer only: the lockfile ${noun} ${joinNames(importers)} ${verb} not written by it`;
+  return `pin writes the lockfile ${noun} ${joinNames(importers)}`;
 }
 
 /** `a`, `a and b`, `a, b and c`: the shape a sentence about a set of names is built from. */
@@ -286,10 +288,12 @@ function foreignLockfiles(repo) {
  * `init --apply` and `pin --apply` write, and the directory it acts from is the reader's. A path that
  * does not say so is one a reader below the root cannot paste (issue 535).
  *
- * @param {{ repo: object | null, writes: number, cwd?: string | null }} state
- * @returns {PlanStep[]}
+ * @param {{ repo: object | null, ctx?: object | null, collector?: object, writes: number, cwd?: string | null }} state
+ *   `ctx` and `collector` are what the pin step is read from: the manifests `pin` writes are read through
+ *   the same collector the scan used, so the note and the commit name one set.
+ * @returns {Promise<PlanStep[]>}
  */
-function pendingSteps({ repo, writes, uncommitted = false, pins = 0, paths = [], trackLockfile = false, cwd = null }) {
+async function pendingSteps({ repo, ctx = null, collector = undefined, writes, uncommitted = false, pins = 0, paths = [], trackLockfile = false, cwd = null }) {
   const present = Array.isArray(repo?.present) ? repo.present : [];
   const foreign = foreignLockfiles(repo);
   // A commit stages what git resolves from where the reader stands, so a name the repository declared
@@ -362,13 +366,15 @@ function pendingSteps({ repo, writes, uncommitted = false, pins = 0, paths = [],
   // The step names the command and no count: how many ranges `pin` can write is a fact of what the
   // lockfile records, and `start` reads its presence and its importer keys and nothing those importers
   // hold. A count here announced four pins over a manifest whose fourth range no lockfile resolved
-  // (#473). The keys are what the scope and the note below are built from, and nothing else (#519).
+  // (#473). The keys are what the note below is built from, and nothing else (#519, 0045).
+  // The manifests the pin step writes, read once: the note names them and the commit stages them, and a
+  // second read could answer differently from the step it describes (review R4-001, R4-002). The set is
+  // the command's own writes plus the declared members the resolve above records, so the commit covers
+  // the manifests that resolve grows the lockfile with and stages nothing that carries no pin.
+  const pinTargets =
+    pins > 0 ? await pinManifestPaths({ ctx, collector }) : { manifests: [], importers: [] };
   if (pins > 0) {
-    const unwritten = unwrittenImporters(repo);
-    push(
-      unwritten.length > 0 ? `${PIN_STEP}${PIN_STEP_SCOPE}` : PIN_STEP,
-      unwritten.length > 0 ? pinNote(unwritten) : undefined,
-    );
+    push(PIN_STEP, pinTargets.importers.length > 0 ? pinNote(pinTargets.importers) : undefined);
   }
   if (pins > 0) {
     push(resolveLockfileStep(repo, cwd));
@@ -378,7 +384,7 @@ function pendingSteps({ repo, writes, uncommitted = false, pins = 0, paths = [],
     // The step that tracks a lockfile prints for one that is not committed; a repository that
     // already tracks its own has no such step, so this commit is the only one that can carry the
     // resolve's rewrite of it.
-    push(pinStep(present.includes('pnpm-lock.yaml') && !trackLockfile, spell));
+    push(pinStep(present.includes('pnpm-lock.yaml') && !trackLockfile, spell, pinTargets.manifests));
   }
   if (foreign.length > 0) {
     push(`git switch -c ${FEATURE_BRANCH}`);
@@ -504,7 +510,7 @@ function renderStart({ off, catalog, pending, migrate, foreignPin = null, boot =
  * @returns {Promise<number>} exit code, always 0
  */
 export async function run({ cwd, env, stdout, preset, catalog = defaultCatalog, collector }) {
-  const { report, ctx, policy } = await collectScan({
+  const { report, ctx, policy, probes } = await collectScan({
     cwd,
     env,
     scope: 'all',
@@ -538,8 +544,10 @@ export async function run({ cwd, env, stdout, preset, catalog = defaultCatalog, 
     (item) => item.state === 'would-write',
   );
   const writes = plan.length;
-  // A real run has no injected collector: `start` now asks git one question, so it needs the probe.
-  const probe = collector ?? createCollector();
+  // A real run has no injected collector: `start` asks git one question and reads the manifests the pin
+  // step names, so it uses the collector the scan already built — the one with `read` — instead of a
+  // second one that would answer the same question differently (review R4-001).
+  const probe = probes ?? collector ?? createCollector();
   const uncommitted = writes > 0 && (await hasUncommitted({ plan, ctx, collector: probe }));
   // The ranges the manifest already carries: `start` is guidance, so it names the verb that clears them
   // instead of counting them again. A finding is enough — the count is what the step says.
@@ -549,8 +557,10 @@ export async function run({ cwd, env, stdout, preset, catalog = defaultCatalog, 
   // S4's last step runs `scan --preset starter`, so that is the coverage the reader will get.
   const starter = resolvePolicy({ catalog, presetFromFlag: START_PRESET, failOn: 'none' });
 
-  const pending = pendingSteps({
+  const pending = await pendingSteps({
     repo: ctx.repo,
+    ctx,
+    collector: probe,
     writes,
     uncommitted,
     pins: floating,

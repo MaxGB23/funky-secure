@@ -1085,6 +1085,9 @@ function stepAndNote(text, pattern) {
  * note that named membership would be wrong in both directions, which is the defect #331 removed from
  * `pin`'s own sentence.
  *
+ * A recorded importer declares a range and an unrecorded member declares none, so the note names a
+ * member only for the range it carries (review R2-001, R4-001).
+ *
  * @param {string} dir
  * @param {string[]} [importers] the lockfile's importers beside the root, in the order it records them
  */
@@ -1121,13 +1124,19 @@ packages:
   );
   for (const member of ['packages/a', 'packages/b', 'packages/c', 'cli/template/base']) {
     mkdirSync(join(dir, member), { recursive: true });
-    writeFileSync(join(dir, member, 'package.json'), `${JSON.stringify({ name: member }, null, 2)}\n`);
+    const dependencies = importers.includes(member) ? { 'left-pad': '^1.3.0' } : {};
+    writeFileSync(join(dir, member, 'package.json'), `${JSON.stringify({ name: member, dependencies }, null, 2)}\n`);
   }
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   commitAll(dir, 'workspace');
 }
 
-/** The importers one `pin` run names as not pinned, in the order it prints them. @param {string} text */
+/**
+ * The importers one `pin --root-only` run names as not pinned, in the order it prints them. The narrow
+ * scope is the one that still prints the sentence: at the default scope `pin` writes those manifests, so
+ * its output names them as written files and not under `not pinned`.
+ * @param {string} text
+ */
 function importersNamedByPin(text) {
   const line = text.split('\n').find((candidate) => candidate.includes('not pinned ('));
   assert.ok(line, 'pin names the importers it does not write');
@@ -1148,15 +1157,13 @@ test('a lockfile with importers beyond the root names them under the pin step (i
   const pin = stepAndNote(stdout, /pin --apply/);
   assert.equal(
     pin.step,
-    '  4  funky-secure pin --apply  pin the ranges package.json declares, at the root importer',
-    'the step description carries its scope',
+    '  4  funky-secure pin --apply  pin the ranges package.json declares',
+    'the step description carries no scope: the default reaches every importer',
   );
   assert.deepEqual(
     pin.under,
-    [
-      '     pin writes the root importer only: the lockfile importers packages/a, packages/b and cli/template/base are not written by it',
-    ],
-    'and exactly one unnumbered line under it, the line `pin` would print at the end',
+    ['     pin writes the lockfile importers packages/a, packages/b and cli/template/base'],
+    'the note names the importers the next step writes',
   );
   assert.doesNotMatch(
     pin.under[0],
@@ -1166,23 +1173,27 @@ test('a lockfile with importers beyond the root names them under the pin step (i
   assert.equal(
     pin.under[0].includes('packages/c'),
     false,
-    'a workspace member the lockfile does not record is not named: the note reads importers, never members',
+    'a member the lockfile does not record and that declares no range is not named: the resolve cannot make it pinnable',
   );
   assert.equal(
     pin.under[0].includes('cli/template/base'),
     true,
-    'and an importer that is not a member is named, because that is the fact the note reads',
+    'and an importer that is not a member is named, because the note reads what pin writes, not membership',
+  );
+
+  const narrowed = await start(dir, { argv: ['pin', '--root-only'] });
+  assert.equal(narrowed.code, 0, 'the narrower scope answers the same repository');
+  const named = /pin writes the lockfile importers? (.+)$/.exec(pin.under[0]);
+  assert.ok(named, 'the note names the importers the next step writes');
+  assert.deepEqual(
+    named[1].split(/, | and /),
+    importersNamedByPin(narrowed.stdout),
+    'the names agree by measurement: both sentences read the lockfile\'s importer keys',
   );
 
   const pinned = await start(dir, { argv: ['pin'] });
-  assert.equal(pinned.code, 0, 'pin answers the same repository');
-  const named = /the lockfile importers? (.+?) (?:are|is) not written by it$/.exec(pin.under[0]);
-  assert.ok(named, 'the note names the importers it leaves alone');
-  assert.deepEqual(
-    named[1].split(/, | and /),
-    importersNamedByPin(pinned.stdout),
-    'the names agree by measurement: both sentences read the lockfile\'s importer keys',
-  );
+  assert.equal(pinned.code, 0, 'the default scope leaves no importer unpinned');
+  assert.equal(/not pinned \(/.test(pinned.stdout), false);
 });
 
 test('a single-package repository prints the pin step exactly as before', async (t) => {
@@ -1230,8 +1241,8 @@ test('a lockfile that records only the root importer prints no note', async (t) 
 
 test('one importer beyond the root is named in the singular', async (t) => {
   // The condition has a boundary: the smallest set that satisfies it is one importer, and a sentence
-  // built for a list would print `importer ... are` there. The set is still the lockfile's keys, so the
-  // three members the workspace declares and this lockfile never records are not named.
+  // built for a list would print `importer ... are` there. The two members the workspace declares and
+  // this lockfile never records declare no range, so the resolve cannot make them pinnable either.
   const dir = scratch(t);
   workspaceImporters(dir, ['cli/template/base']);
 
@@ -1241,7 +1252,7 @@ test('one importer beyond the root is named in the singular', async (t) => {
   const pin = stepAndNote(stdout, /pin --apply/);
   assert.deepEqual(
     pin.under,
-    ['     pin writes the root importer only: the lockfile importer cli/template/base is not written by it'],
+    ['     pin writes the lockfile importer cli/template/base'],
   );
   assert.equal(stdout.includes('importers cli/template/base are'), false, 'one importer is not a list');
 });
@@ -1461,4 +1472,202 @@ test('a member of a repository whose root carries the manifest is never named (#
     /^ {2}1 {2}/,
     'and nothing is inserted between the header and the first numbered step',
   );
+});
+
+/** The lockfile a two-manifest workspace has: the root and one member, both with a recorded version. */
+const MEMBER_LOCK = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      next:
+        specifier: ^15.5.4
+        version: 15.5.4
+  packages/a:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+`;
+
+test('the pin commit stages every manifest the pin step writes', async (t) => {
+  // RFC 0045 made the pin step write one manifest per importer, and the commit that produces the clean
+  // tree kept staging the root alone: in a workspace with a floating member the path ended with
+  // ` M packages/a/package.json` in the tree it calls closed, and the next writer refuses that state.
+  // The step now stages the set the next step writes, read from the same fact (review R4-001).
+  const dir = scratch(t);
+  writeManifest(dir, true);
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
+  mkdirSync(join(dir, 'packages', 'a'), { recursive: true });
+  writeFileSync(
+    join(dir, 'packages', 'a', 'package.json'),
+    `${JSON.stringify({ name: 'a', private: true, dependencies: { left: '^1.3.0' } }, null, 2)}\n`,
+  );
+  writeFileSync(join(dir, 'pnpm-lock.yaml'), MEMBER_LOCK);
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
+
+  const { code, stdout } = await start(dir);
+
+  assert.equal(code, 0);
+  const steps = stepLines(stdout);
+  assert.equal(
+    steps.some((line) => line.includes(`git add package.json packages/a/package.json && git commit -m "${PIN_COMMIT}"`)),
+    true,
+    'the commit stages the member manifest the pin step writes, beside the root; the lockfile is left to the step that first records it',
+  );
+  // The note is one unnumbered line under the step, which `stepLines` cannot see by construction: it
+  // reads the numbered lines. The set the commit stages and the set the note names are read from the
+  // same plan, so both halves are asserted against the whole rendering.
+  assert.deepEqual(
+    stepAndNote(stdout, /pin --apply/).under,
+    ['     pin writes the lockfile importer packages/a'],
+    'and the note names it before the step runs, not after',
+  );
+});
+
+test('the pin note names only the importers pin will write', async (t) => {
+  // A lockfile key with no manifest on disk is a state `pin` handles by design: it declares no range,
+  // so there is nothing to pin and nothing to report. The note promised the importer anyway — `pin`
+  // neither wrote nor reported it — and the same set fed the commit, whose `git add` of a path that
+  // does not exist fails. The note and the commit now read the set the plan writes (review R4-002).
+  const dir = scratch(t);
+  writeManifest(dir, true);
+  writeFileSync(
+    join(dir, 'pnpm-lock.yaml'),
+    `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      next:
+        specifier: ^15.5.4
+        version: 15.5.4
+  packages/ghost:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+`,
+  );
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
+
+  const { code, stdout } = await start(dir);
+
+  assert.equal(code, 0);
+  const steps = stepLines(stdout);
+  assert.deepEqual(
+    stepAndNote(stdout, /pin --apply/).under,
+    [],
+    'an importer whose manifest is absent is not something the next step writes',
+  );
+  assert.equal(
+    steps.some((line) => line.includes('packages/ghost/package.json')),
+    false,
+    'and the commit does not name a path that would make `git add` fail',
+  );
+  assert.equal(
+    steps.some((line) => line.includes('funky-secure pin --apply')),
+    true,
+    'the pin step still prints: it has the root manifest to write',
+  );
+});
+
+/** The lockfile of a workspace: the root, and `packages/a` at `left` unless it is null. */
+const MEMBER_LOCK_AT = (left) => `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      next:
+        specifier: ^15.5.4
+        version: 15.5.4
+${left === null ? '' : `  packages/a:
+    dependencies:
+      left:
+        specifier: ${left}
+        version: 1.3.0
+`}`;
+
+/** The manifest `packages/a` carries, with the specifier the test hands it. */
+const memberManifest = (left) =>
+  `${JSON.stringify({ name: 'a', private: true, dependencies: { left } }, null, 2)}\n`;
+
+/**
+ * The fixture the four findings share: a one-member workspace whose lockfile records `packages/a` at
+ * `left`, or only the root when `left` is null — the difference between the write the plan can see and
+ * the one the resolve before the pin will make (review R4-001).
+ */
+function memberWorkspace(dir, left, member) {
+  writeManifest(dir, true);
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
+  mkdirSync(join(dir, 'packages', 'a'), { recursive: true });
+  writeFileSync(join(dir, 'packages', 'a', 'package.json'), member);
+  writeFileSync(join(dir, 'pnpm-lock.yaml'), MEMBER_LOCK_AT(left));
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
+  commitAll(dir, 'workspace');
+}
+
+/** A finding the plan reports and never writes may be named by neither the note nor the commit (R2-001). */
+function assertNeitherNamedNorStaged(stdout, finding) {
+  assert.deepEqual(stepAndNote(stdout, /pin --apply/).under, [], `not named: ${finding}`);
+  assert.equal(
+    stepLines(stdout).some((line) => line.includes('packages/a/package.json')),
+    false,
+    `not staged: ${finding}`,
+  );
+}
+
+test('a member with nothing to pin is neither named nor staged, so its own work stays out of the commit', async (t) => {
+  const dir = scratch(t);
+  memberWorkspace(dir, '1.3.0', memberManifest('1.3.0'));
+  writeFileSync(join(dir, 'packages', 'a', 'README.md'), 'unrelated work\n');
+
+  const { code, stdout } = await start(dir);
+  assert.equal(code, 0);
+  // R2-001: an all-exact member is reported and left alone, so naming it promised a write that never ran.
+  assertNeitherNamedNorStaged(stdout, 'an all-exact member carries no range to pin');
+  const root = `git add package.json && git commit -m "${PIN_COMMIT}"`;
+  assert.equal(stdout.includes(root), true, 'the root range keeps both steps it always had');
+});
+
+test('a member that holds only catalogue references is neither named nor staged', async (t) => {
+  const dir = scratch(t);
+  memberWorkspace(dir, 'catalog:', memberManifest('catalog:'));
+
+  const { code, stdout } = await start(dir);
+  assert.equal(code, 0);
+  // R4-002: the version lives in pnpm-workspace.yaml, so `pin` counts the reference and writes nothing.
+  assertNeitherNamedNorStaged(stdout, 'a catalogue reference is not a pin to write');
+});
+
+test('a declared member the lockfile does not record is named and staged: the resolve before the pin records it', async (t) => {
+  // R4-001: the resolve the path prints before the pin records that importer, so the pin writes this file.
+  const dir = scratch(t);
+  memberWorkspace(dir, null, memberManifest('^1.3.0'));
+
+  const { code, stdout } = await start(dir);
+  assert.equal(code, 0);
+  assert.deepEqual(
+    stepAndNote(stdout, /pin --apply/).under,
+    ['     pin writes the lockfile importer packages/a'],
+    'a member whose resolve records a range is named before the step runs',
+  );
+  const commit = `git add package.json packages/a/package.json && git commit -m "${PIN_COMMIT}"`;
+  assert.equal(stdout.includes(commit), true, 'and the commit stages the manifest the grown lockfile makes the pin write');
+});
+
+test('a member whose manifest is invalid JSON is neither named nor staged', async (t) => {
+  const dir = scratch(t);
+  memberWorkspace(dir, '^1.3.0', '{ nope');
+
+  const { code, stdout } = await start(dir);
+  assert.equal(code, 0);
+  // R2-001: an unparseable manifest is a reason `pin` prints and a write it never builds.
+  assertNeitherNamedNorStaged(stdout, 'a manifest the command cannot read is not written');
 });

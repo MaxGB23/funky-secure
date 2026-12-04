@@ -181,19 +181,20 @@ printed only when the report carries a floating range, so a repository already a
 never told to run a step that would change nothing.
 
 A repository whose lockfile records importers beyond the root gets one line more, under the pin step,
-because `pin` writes the root importer and nothing else:
+because that step writes them (RFC 0045):
 
 ```text
-  4  funky-secure pin --apply  pin the ranges package.json declares, at the root importer
-     pin writes the root importer only: the lockfile importers packages/a, packages/b and cli/template/base are not written by it
+  4  funky-secure pin --apply  pin the ranges package.json declares
+     pin writes the lockfile importers packages/a, packages/b and cli/template/base
 ```
 
-The names are the lockfile's importer keys, the same set `pin` prints under `not pinned` when it runs,
-so the plan and the command cannot disagree about what is left; `packages/c` is absent because it is a
-workspace member the lockfile never recorded, and `cli/template/base` is named because it is an
-importer that no workspace member covers. The line names importers and not what they hold — whether one
-of them carries a range is a question for `scan`'s range rule. A lockfile with no importer beyond the
-root, or none at all, prints the step exactly as the sample above does.
+The names are the lockfile's importer keys, the same set `pin` reads when it runs, so the plan and the
+command cannot disagree about the scope; `packages/c` is absent because it is a workspace member the
+lockfile never recorded, and `cli/template/base` is named because it is an importer that no workspace
+member covers. The line names importers and not what they hold — whether one of them carries a range is a
+question for `scan`'s range rule — and it carries no count, because how many ranges the write finds is a
+fact of the lockfile's contents. A lockfile with no importer beyond the root, or none at all, prints the
+step exactly as the sample above does.
 
 Three more exist because following the list as printed is the whole point. `pnpm install --lockfile-only`
 comes right after `pin`, because exact specifiers over a lockfile that recorded a range are a desync by
@@ -206,8 +207,10 @@ dirty — which is what the previous release did, while reporting green.
 The pin has a commit of its own. `pin --apply` rewrites `package.json`, so the tree stays dirty until
 the `pnpm install --lockfile-only` step and the commit printed right after it: that commit is what
 produces the clean tree the steps below it require, while the dirty window in between blocks nothing —
-`migrate` refuses only on the foreign lockfiles — and explains nothing. It stages `package.json` and
-nothing else, so a generated repository's untracked tool cache stays out of the commit, and its message
+`migrate` refuses only on the foreign lockfiles — and explains nothing. It stages the manifests the
+pin step writes — the root and every lockfile importer `pin` can read, plus a lockfile the tree already
+tracks — and no other path, so a generated repository's untracked tool cache stays out of the commit,
+and its message
 names the pin: months later, in `git log`, the commit that cleared the ranges is `chore: pin the ranges`
 and not a lockfile commit that happened to carry a manifest. For the same reason the closing commit
 stages the lockfile and the removed foreign lockfile, never `package.json`: the pin's own commit and
@@ -570,7 +573,7 @@ carries no prose at all.
 ### `pin`
 
 ```text
-funky-secure pin [--format human|json] [--apply] [--allow-dirty]
+funky-secure pin [--format human|json] [--apply] [--allow-dirty] [--root-only]
 ```
 
 The complement of `exact-versions`: it takes the specifiers that float and writes the version
@@ -578,7 +581,8 @@ The complement of `exact-versions`: it takes the specifiers that float and write
 anyone retyping `pnpm pkg set` once per finding. Running the command is the approval; the `--apply`
 split is the family convention, so nothing is written on the first invocation.
 
-Default is a plan: it names `package.json`, the number of specifiers and the line list, and exits `0`.
+Default is a plan: it names each manifest it would write, the number of specifiers and the line list,
+and exits `0`.
 
 ```text
 $ funky-secure pin
@@ -611,20 +615,42 @@ Three properties are the whole contract:
   resolution is listed under `not pinned` with its reason; the tool never guesses a version (RFC 4.9).
 - **One write per file**, because a plan item carries the whole rewritten manifest. Indentation, key
   order and line endings survive; nothing but the specifiers changes.
-- **Root `package.json` only.** The lockfile importers it does not write are named under `not pinned`
-  with their count and their paths, because `pin` resolves and writes the root importer alone; a
-  workspace package and an importer that is not one — a template's `cli/template/base` — are listed
-  alike, since the limit is the root importer and not membership of the workspace. `start` reads those
-  same keys, so its pin step names the identical set under one unnumbered line rather than leaving the
-  reader to meet this one at the end of the path.
+- **Every importer the lockfile records** (RFC 0045). The root `package.json` and each member whose
+  manifest declares a range are written, one write per manifest, because the manifest that declares the
+  range is the one to change. The paths come from `pnpm-lock.yaml`'s importer keys — the same fact
+  `start`'s pin step reads — and never from the workspace's members, which differ in both directions: a
+  template's `cli/template/base` is an importer and not a member. An importer with no manifest on disk
+  declares no range, so there is nothing to write there and nothing to report. `--root-only` is the
+  declared narrower scope: the root manifest alone, with the importers it did not write named under
+  `not pinned` with their count. `start` reads those same keys, so its pin step names the identical set
+  under one unnumbered line rather than leaving the reader to meet it at the end of the path.
+
+A plan over more than one manifest names the file each pin was written to, because two members can
+declare the same dependency with two recorded versions:
+
+```text
+pins
+  package.json
+    dependencies.left-pad  ^1.3.0 → 1.3.0
+  packages/a/package.json
+    dependencies.left-pad  ^1.3.0 → 1.3.0
+  packages/b/package.json
+    dependencies.is-odd  ^3.0.1 → 3.0.1
+```
+
+A plan over one manifest — the single-package repository, and `--root-only` — keeps the flat block
+above.
 
 A `catalog:` or `catalog:<name>` reference is left alone and counted apart. It is not floating, because
 it resolves to the one version the catalogue in `pnpm-workspace.yaml` holds, and it is not exact either:
 writing a version over it would delete the reference and freeze one dependency out of a catalogue its
 siblings still read (RFC 0026). The plan says how many it left alone.
 
-It refuses — exit `3`, writing nothing — on uncommitted changes to the target, unless `--allow-dirty` is
-passed, exactly as `init --apply` does. A second `--apply` over the same state performs zero writes.
+It refuses — exit `3`, writing nothing — on uncommitted changes to **any** of the manifests it would
+write, unless `--allow-dirty` is passed, exactly as `init --apply` does: the check runs over the plan's
+whole target set before the first byte, so a dirty second member stops the root's write too, and the
+reason names the file. A second `--apply` over the same state performs zero writes and still reports
+every manifest as already at policy with the number of specifiers that already are.
 
 Writing an exact specifier desyncs the lockfile on purpose: its `specifier` field still records the
 range. `pin` never runs an install (RFC 11.6), so the plan ends with the step that re-records it —
@@ -724,6 +750,7 @@ accept it is a usage error, never a silently ignored argument. Enumerated values
 | `--verbose` | `scan` | boolean | show rule ids, per-rule skip reasons and the machine binary path |
 | `--apply` | `init`, `pin`, `migrate` | boolean | perform the write plan instead of only printing it |
 | `--allow-dirty` | `init`, `pin`, `migrate` | boolean | allow writing over uncommitted target files |
+| `--root-only` | `pin` | boolean | write the root `package.json` alone, naming the lockfile importers not written (RFC 0045) |
 | `--from` | `migrate` | `npm`, `yarn`, `auto` | declared origin; default `auto` |
 | `--list` | `explain` | boolean | list the catalog instead of explaining one rule |
 | `--install` | `skill` | boolean | write the shipped skill instead of printing it |

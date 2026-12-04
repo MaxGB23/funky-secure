@@ -26,6 +26,7 @@ import { catalog as defaultCatalog } from '../rules/index.js';
  * @param {string} [options.format]
  * @param {boolean} [options.apply]
  * @param {boolean} [options.allowDirty]
+ * @param {boolean} [options.rootOnly]
  * @param {Array<object>} [options.catalog]
  * @param {object} [options.collector]
  * @returns {Promise<number>} exit code
@@ -39,10 +40,15 @@ export async function run({
   format = 'human',
   apply = false,
   allowDirty = false,
+  rootOnly = false,
   catalog = defaultCatalog,
   collector,
 }) {
-  const { ctx, policy, probes } = await collectScan({
+  // `probes` is the collector the scan ran with — the injected one when a caller passes it, otherwise the
+  // one `collectScan` built (`src/lib/scan.js`: `collector ?? createCollector(...)`). It is named here for
+  // what it is, so the next reader does not have to follow the alias to learn whether the caller's
+  // collector is honoured: it is, by identity (review R2-003).
+  const { ctx, policy, probes: scanCollector } = await collectScan({
     cwd,
     env,
     scope: 'all',
@@ -52,7 +58,7 @@ export async function run({
     collector,
   });
 
-  const { items, notes, pins } = planPins({ ctx });
+  const { items, notes, pins } = await planPins({ ctx, collector: scanCollector, rootOnly });
   const writes = items.filter((item) => item.state === 'would-write');
 
   // With `--format json` stdout carries the plan document and nothing else: the ledger of writes would
@@ -77,13 +83,21 @@ export async function run({
   // The plan names the file and the count; what a reviewer needs is the line list — which specifier
   // moves from which range to which exact version — so the human rendering adds it. The JSON document
   // stays the plan alone: its item carries the whole rewritten file, which is the diff.
+  //
+  // One write per manifest makes a flat list ambiguous — two members can declare the same name with two
+  // recorded versions — so a plan over more than one manifest groups the lines under the file they were
+  // written to (RFC 0045). A plan over one keeps the flat block it always printed.
   if (format !== 'json' && pins.length > 0) {
+    const manifests = [...new Set(pins.map((pin) => pin.relative))];
     stdout.write(`
 pins
 `);
-    for (const pin of pins) {
-      stdout.write(`  ${pin.section}.${pin.name}  ${pin.from} → ${pin.to}
-`);
+    for (const relative of manifests) {
+      if (manifests.length > 1) stdout.write(`  ${relative}\n`);
+      const indent = manifests.length > 1 ? '    ' : '  ';
+      for (const pin of pins.filter((candidate) => candidate.relative === relative)) {
+        stdout.write(`${indent}${pin.section}.${pin.name}  ${pin.from} → ${pin.to}\n`);
+      }
     }
   }
 
@@ -95,5 +109,5 @@ pins
 
   if (!apply) return 0;
   if (writes.length === 0) return 0;
-  return applyPlan({ plan: items, allowDirty, cwd, collector: probes, stdout: ledger });
+  return applyPlan({ plan: items, allowDirty, cwd, collector: scanCollector, stdout: ledger });
 }

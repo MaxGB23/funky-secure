@@ -102,7 +102,11 @@ function capture() {
 
 async function pin(t, argv, files, { dirty = [] } = {}) {
   const dir = scratch(t);
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) {
+    const target = join(dir, name);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
   const stdout = capture();
   const stderr = capture();
   const code = await run(argv, { cwd: dir, env: {}, stdout, stderr, collector: fakeCollector({ root: dir, dirty }) });
@@ -250,14 +254,17 @@ test('a floating range the lockfile never resolved is reported, never pinned', a
   assert.equal(written.dependencies.ghost, '^9.9.9', 'the tool invents nothing');
 });
 
-test('a non-root importer is named as not pinned, not silently skipped', async (t) => {
+test('a non-root importer is named as not pinned under --root-only, not silently skipped', async (t) => {
   const lock = `${LOCK}  packages/app:
     dependencies:
       left:
         specifier: ^1.3.0
         version: 1.3.0
 `;
-  const { code, stdout } = await pin(t, ['pin'], { 'package.json': MANIFEST(), 'pnpm-lock.yaml': lock });
+  const { code, stdout } = await pin(t, ['pin', '--root-only'], {
+    'package.json': MANIFEST(),
+    'pnpm-lock.yaml': lock,
+  });
 
   assert.equal(code, 0);
   assert.match(stdout, /1 lockfile importer not pinned \(packages\/app\): pin writes the root importer only/);
@@ -294,7 +301,7 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0
 `;
-  const { code, stdout, dir } = await pin(t, ['pin'], {
+  const { code, stdout, dir } = await pin(t, ['pin', '--root-only'], {
     'package.json': MANIFEST(),
     'pnpm-lock.yaml': lock,
     'pnpm-workspace.yaml': 'packages:\n  - cli\n  - www\n',
@@ -308,6 +315,226 @@ importers:
   assert.doesNotMatch(stdout, /outside the files the scan collects/, 'the scan does collect those manifests');
   assert.doesNotMatch(stdout, /workspace importer/, 'cli/template/base is not a workspace member');
   assert.equal(readFileSync(join(dir, 'package.json'), 'utf8'), MANIFEST(), 'a plan writes nothing');
+});
+
+/**
+ * A two-member workspace: the root importer and two members, each declaring one range the lockfile
+ * resolved. It is the shape RFC 0045 was written about — the round of `bb870dd` measured
+ * `2 lockfile importers not pinned (packages/a, packages/b)` on exactly this fixture — and the smallest
+ * one in which "one write per manifest" is more than a phrase.
+ */
+const MEMBER_MANIFEST = (dependencies) =>
+  `${JSON.stringify({ name: 'member', private: true, dependencies }, null, 2)}\n`;
+
+const WORKSPACE_LOCK = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+  packages/a:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+  packages/b:
+    dependencies:
+      right:
+        specifier: ^2.0.0
+        version: 2.0.1
+`;
+
+const WORKSPACE = {
+  'package.json': MANIFEST(),
+  'packages/a/package.json': MEMBER_MANIFEST({ left: '^1.3.0' }),
+  'packages/b/package.json': MEMBER_MANIFEST({ right: '^2.0.0' }),
+  'pnpm-lock.yaml': WORKSPACE_LOCK,
+};
+
+test('the default writes every importer the lockfile records, one write per manifest (0045)', async (t) => {
+  // Before RFC 0045 the plan named the root manifest and counted the members under `not pinned`: a
+  // command whose whole purpose is to make ranges exact left every member floating and said so in a
+  // footnote. The write it performs for a member is the command R5 already prints for that finding,
+  // `pnpm -C packages/a pkg set dependencies.left=1.3.0`, one writer per manifest.
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], WORKSPACE);
+
+  assert.equal(code, 0);
+  assert.match(stdout, /3 writes · 0 already at policy · 0 conflicts/);
+  assert.deepEqual(
+    ['package.json', 'packages/a/package.json', 'packages/b/package.json'].map((name) =>
+      JSON.parse(readFileSync(join(dir, name), 'utf8')).dependencies,
+    ),
+    [{ left: '1.3.0' }, { left: '1.3.0' }, { right: '2.0.1' }],
+    'every manifest the lockfile records declares its recorded version, and no range survives',
+  );
+  assert.equal(stdout.includes('not pinned'), false, 'nothing is left unpinned, so nothing says it is');
+});
+
+test('the pins block names the manifest each pin was written to', async (t) => {
+  // One write per manifest makes the flat `section.name  from → to` list ambiguous: two members can
+  // declare the same name with two recorded versions, and a list that names neither file cannot say
+  // which line belongs to which write (RFC 0045, Consequences).
+  const { code, stdout } = await pin(t, ['pin'], WORKSPACE);
+
+  assert.equal(code, 0);
+  assert.equal(
+    stdout.slice(stdout.indexOf('\npins\n')),
+    `
+pins
+  package.json
+    dependencies.left  ^1.3.0 → 1.3.0
+  packages/a/package.json
+    dependencies.left  ^1.3.0 → 1.3.0
+  packages/b/package.json
+    dependencies.right  ^2.0.0 → 2.0.1
+`,
+    'each pin sits under the manifest it belongs to',
+  );
+});
+
+test('--root-only restores the narrower scope, and its bytes are the ones it always printed', async (t) => {
+  // The flag is the old contract, kept for a repository that wants the old scope on purpose: the root
+  // manifest is written, the members are untouched, and the note names them with the count (RFC 0045).
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply', '--root-only'], WORKSPACE);
+
+  assert.equal(code, 0);
+  assert.equal(
+    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.left,
+    '1.3.0',
+    'the root manifest is still written',
+  );
+  assert.equal(
+    readFileSync(join(dir, 'packages/a/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ left: '^1.3.0' }),
+    'a member the flag excludes is untouched',
+  );
+  assert.equal(
+    readFileSync(join(dir, 'packages/b/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ right: '^2.0.0' }),
+    'and so is the second one',
+  );
+  assert.match(
+    stdout,
+    /2 lockfile importers not pinned \(packages\/a, packages\/b\): pin writes the root importer only/,
+    'the declared limit is still named, with its count',
+  );
+  assert.equal(
+    stdout.includes('packages/a/package.json'),
+    false,
+    'the plan names only the manifest it writes',
+  );
+});
+
+test('an uncommitted member refuses the whole run and leaves every manifest untouched', async (t) => {
+  // One `pin --apply` can now touch several manifests at once, and the refusal is what bounds it: the
+  // dirty check runs over the plan's whole target set before the first byte is written, so a dirty
+  // second member stops the root's write too — which is the property RFC 0045 asks the tests to prove
+  // ("not only the first").
+  const { code, stderr, dir } = await pin(t, ['pin', '--apply'], WORKSPACE, {
+    dirty: ['packages/b/package.json'],
+  });
+
+  assert.equal(code, 3, 'a refusal is its own code');
+  assert.match(
+    stderr,
+    /^funky-secure: commit packages\/b\/package\.json or pass --allow-dirty, then re-run$/m,
+    'the reason names the file that stopped the run',
+  );
+  for (const [name, text] of Object.entries(WORKSPACE)) {
+    if (name === 'pnpm-lock.yaml') continue;
+    assert.equal(
+      readFileSync(join(dir, name), 'utf8'),
+      text,
+      `${name} is untouched: the refusal covers every target, not only the first`,
+    );
+  }
+});
+
+test('a catalogue reference is left alone and counted apart in every importer', async (t) => {
+  // The catalogue holds the version and the manifest line cannot be made exact, so the reference is
+  // neither floating nor exact — in the root and in a member alike (RFC 0026, 0045).
+  const files = {
+    'package.json': MANIFEST({ left: 'catalog:', floating: '^1.3.0' }),
+    'packages/a/package.json': MEMBER_MANIFEST({ left: 'catalog:frontend', floating: '^1.3.0' }),
+    'pnpm-lock.yaml': `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      left:
+        specifier: catalog:
+        version: 1.3.0
+      floating:
+        specifier: ^1.3.0
+        version: 1.3.0
+  packages/a:
+    dependencies:
+      left:
+        specifier: catalog:frontend
+        version: 1.3.0
+      floating:
+        specifier: ^1.3.0
+        version: 1.3.0
+`,
+  };
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], files);
+
+  assert.equal(code, 0);
+  assert.match(stdout, /2 catalogue references left alone/, 'both importers are counted together');
+  assert.equal(
+    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.left,
+    'catalog:',
+    'the root reference survives',
+  );
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(dir, 'packages/a/package.json'), 'utf8')).dependencies,
+    { left: 'catalog:frontend', floating: '1.3.0' },
+    'the member reference survives and its floating sibling is pinned',
+  );
+});
+
+test('a second --apply over every importer performs no write and still reports them at policy', async (t) => {
+  // Idempotence is the contract, and it now covers the plan's whole target set: each manifest keeps its
+  // own `would-skip` item, so the summary says three files are already at policy instead of claiming
+  // zero of both (0013).
+  const first = await pin(t, ['pin', '--apply'], WORKSPACE);
+  assert.equal(first.code, 0);
+
+  const stdout = capture();
+  const code = await run(['pin', '--apply'], {
+    cwd: first.dir,
+    env: {},
+    stdout,
+    stderr: capture(),
+    collector: fakeCollector({ root: first.dir }),
+  });
+
+  assert.equal(code, 0);
+  assert.equal(stdout.text.includes('would write'), false, 'nothing is left to write');
+  assert.match(stdout.text, /0 writes · 3 already at policy · 0 conflicts/);
+  assert.equal(stdout.text.includes('write  '), false, 'the ledger of writes is empty');
+});
+
+test('--root-only is registered for pin and for no other command', async (t) => {
+  // A flag is part of the closed surface (RFC 11): `--help` renders it, and a command outside its list
+  // rejects it as a usage error instead of ignoring it.
+  const help = capture();
+  assert.equal(await run(['--help'], { stdout: help, stderr: capture(), env: {} }), 0);
+  assert.match(help.text, /^ {2}--root-only +pin$/m, 'the flag is rendered under pin and only pin');
+
+  const accepted = await pin(t, ['pin', '--root-only'], {
+    'package.json': MANIFEST(),
+    'pnpm-lock.yaml': LOCK,
+  });
+  assert.equal(accepted.code, 0, 'pin accepts it');
+
+  const rejected = await pin(t, ['scan', '--root-only'], { 'package.json': MANIFEST() });
+  assert.equal(rejected.code, 2, 'another command rejects it');
+  assert.match(rejected.stderr, /--root-only is not accepted by scan/);
 });
 
 test('an uncommitted manifest is refused with exit 3 and the action that lifts it', async (t) => {
@@ -453,4 +680,99 @@ test('pin reads the pnpm 8 root record, so a lockfileVersion 6.0 repository is p
   assert.equal(applied.code, 0);
   const written = JSON.parse(readFileSync(join(applied.dir, 'package.json'), 'utf8'));
   assert.deepEqual(written.dependencies, { left: '1.3.0', right: '2.0.1' });
+});
+
+test('a root manifest that cannot be read writes no member, the way the single-manifest run never did', async (t) => {
+  // The loop that made the scope wider also made a partial write reachable: a member was planned and
+  // written while the root target was unreadable, where the root-only path returned no items on any
+  // reason and wrote nothing at all. A run that cannot read the manifest it was asked about is not a
+  // run that should touch its neighbours (review R2-001, R3-002).
+  const broken = '{ nope';
+  const member = MEMBER_MANIFEST({ left: '^1.3.0' });
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': broken,
+    'packages/a/package.json': member,
+    'pnpm-lock.yaml': WORKSPACE_LOCK,
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+  });
+
+  assert.equal(readFileSync(join(dir, 'package.json'), 'utf8'), broken, 'the unreadable root is not rewritten');
+  assert.equal(
+    readFileSync(join(dir, 'packages/a/package.json'), 'utf8'),
+    member,
+    'and no member is written while the root cannot be read',
+  );
+  assert.match(stdout, /package\.json is not valid JSON/, 'the reason is printed rather than swallowed');
+  assert.equal(code, 0, 'a plan with nothing it may write is still a plan');
+});
+
+test('a lockfile it cannot support records no importer, so pin does not invent one', async (t) => {
+  // Review R3-001 read the gated derivation of the scope as dropping importers an unsupported lockfile
+  // still carries. The measurement refutes the premise: `parseLockfile` returns no `importers` at all
+  // for a shape it does not support (`supported: false`, reason `unsupported-lockfile-shape`), so the
+  // baseline derived the identical empty list. The test pins the fact the finding assumed otherwise.
+  const unsupported = `lockfileVersion: '99.0'
+
+importers:
+
+  .:
+    dependencies:
+      left:
+        specifier: ^1.3.0
+        version: 1.3.0
+  packages/x:
+    dependencies:
+      right:
+        specifier: ^2.0.0
+        version: 2.0.1
+`;
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': MANIFEST(),
+    'packages/x/package.json': MEMBER_MANIFEST({ right: '^2.0.0' }),
+    'pnpm-lock.yaml': unsupported,
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+  });
+
+  assert.equal(code, 0);
+  assert.match(
+    stdout,
+    /left \(dependencies\) floats and the lockfile records no version, so it is not pinned/,
+    'the root range is named as unpinned instead of pinned to a version read from a file it cannot parse',
+  );
+  assert.equal(
+    stdout.includes('packages/x'),
+    false,
+    'and no importer is named: the parser returned none, so there is none for pin to visit',
+  );
+  assert.equal(
+    readFileSync(join(dir, 'packages/x/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ right: '^2.0.0' }),
+    'nothing is written from a lockfile whose format it cannot read',
+  );
+});
+
+test('a declared member the lockfile does not record is left to the resolve, not pinned', async (t) => {
+  // `start`'s note and commit include that member because the `pnpm install --lockfile-only` step before
+  // the pin is what records it (review R4-001). This is the boundary that keeps the promise a true one:
+  // `pin` writes the manifests the lockfile it reads records, and a member it does not record gives it no
+  // version to copy, so the command leaves the file alone and claims nothing about it.
+  const { code, stdout, dir } = await pin(t, ['pin', '--apply'], {
+    'package.json': MANIFEST(),
+    'packages/a/package.json': MEMBER_MANIFEST({ left: '^1.3.0' }),
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+    'pnpm-lock.yaml': LOCK,
+  });
+
+  assert.equal(code, 0);
+  assert.equal(
+    readFileSync(join(dir, 'packages/a/package.json'), 'utf8'),
+    MEMBER_MANIFEST({ left: '^1.3.0' }),
+    'the member is untouched: no lockfile record means no version to write',
+  );
+  assert.equal(
+    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.left,
+    '1.3.0',
+    'and the root range is still written from the record it has',
+  );
+  assert.equal(stdout.includes('packages/a'), false, 'the plan claims no write it did not perform');
 });

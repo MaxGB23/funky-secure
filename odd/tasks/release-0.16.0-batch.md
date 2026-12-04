@@ -21,6 +21,10 @@ minor, not a patch: 0.16.0, and the notes say which repositories gain findings a
 
 ## Premises measured before this plan
 
+**These premises were read at `bb870dd`, before T2 landed.** T2 moved the very lines they cite — the reader's
+lists, the spec's paragraph and the two tests — so they are kept as the plan's own snapshot instead of being
+rewritten; the T2 row names the commits that moved them, and RFC 0044 carries the current text.
+
 - **The refusal.** `src/lib/lockfile.js:38-42` carries two lists, and `patchedDependencies` is the only entry in
   `REFUSED_SECTIONS`, with this reason in the file: "Top-level sections that would change what a specifier
   resolves to, so the comparison is unsound". The refused branch is `:612-613`; the ignored branch it would join
@@ -30,29 +34,35 @@ minor, not a patch: 0.16.0, and the notes say which repositories gain findings a
   safe: "A list as the value of a key inside one of them is legal and cannot affect a specifier".
 - **The suffix already handled.** `docs/spec/rules.md:198-200`: a recorded version drops everything from the
   first `(`, because pnpm appends a peer suffix that names the snapshot. A patch hash is the same shape.
-- **The tests that pin the refusal.** `tests/lockfile.test.js:325-342` and `tests/rules/exact-versions.test.js:811-823`.
+- **The tests that pin the refusal, cited by name.** `still refuses a patchedDependencies section` in
+  `tests/lockfile.test.js` and `a floating range whose version could not be read names the reason and the manifest
+  edit (#601)` in `tests/rules/exact-versions.test.js` — line ranges move under a change like T2's, a test name
+  does not.
 - **The declared limit this batch also closes.** `docs/spec/rules.md` R5's Remediation and `pin`'s own output say
-  `pin` writes the root importer only; the 0.15.1 round measured `2 lockfile importers not pinned (packages/a, packages/b)`.
+  `pin` writes the root importer only, and the round of `bb870dd` measured the consequence once:
+  `2 lockfile importers not pinned (packages/a, packages/b)`
+  (`M:/pruebas/funky-secure-report/ronda-0.15.1.md` §4.1, the only place that number is recorded; the two-name
+  string in `docs/spec/commands.md:290` is the spec's illustrative message, not a reading).
 - **The hypothesis, measured on 2026-12-04 — and corrected by the measurement.** A patch does **not** leave the
   importer block identical: the recorded version gains a suffix, `version: 3.0.1(patch_hash=37944a5d…)`. What
   makes the change sound is the rule the reader already carries — everything from the first `(` is dropped
   (`docs/spec/rules.md:198-200`), the same rule that handles pnpm's peer suffix. Measured with the section
   ignored: the finding's remediation prints `pnpm -C packages/a pkg set dependencies.is-odd=3.0.1 && pnpm -C
   packages/a install`, both commands exit `0`, the lockfile keeps its `patch_hash`, and the rescan is
-  `{"error":0,"warn":0,"pass":1,"skip":0}`. The code's stated reason for refusing — "would change what a
+  `{"error":0,"warn":0,"info":0,"pass":1,"skip":0}` — five keys, the width RFC 0044 quotes. The code's stated reason for refusing — "would change what a
   specifier resolves to" — is refuted: the specifier is untouched and the version denotes the same release.
 
 ## Tasks
 
 | ID | S# | Route | Work | Acceptance | Commit |
 |---|---|---|---|---|---|
-| T1 | S3 | inline | Measure whether a patch changes resolution: one monorepo installed twice, with and without `patchedDependencies`, comparing the `importers:` blocks byte for byte and the recorded versions per importer | The diff is written verbatim; if the importer blocks differ in any specifier or version, U1 is retired here with the difference quoted and the batch becomes three units | — |
-| T2 | S1 S3 | worker | U1: the reader accepts a lockfile carrying `patchedDependencies` (only if T1 holds) | Record (RFC 0044) + spec sentence + the key moved to `IGNORED_SECTIONS` with its map check + the two tests that pin the refusal flipped to pin the acceptance + a suite green; a patched real repository gains `exact-versions` findings where it used to get a `skip`, and the release notes say so | — |
+| T1 | S3 | inline | **Done.** Measure whether a patch changes resolution: one monorepo installed twice, with and without `patchedDependencies`, comparing the recorded version per importer | Written in L5: the blocks differ by the patch suffix and not by the resolution, the reader strips it, and the printed route closes the finding. U1 holds on the corrected premise; the first three measurements were empty patches and are recorded as mine | `3258fc4` |
+| T2 | S1 S3 | worker | **Done.** U1: the reader accepts a lockfile carrying `patchedDependencies` | RFC 0044 `accepted`, `I-104`, the spec sentence and the amendment row, the key moved with its map check, the two tests flipped to the acceptance plus the case that pins the refusal that remains, and four pages corrected. `node --test` 1038/1037/0/1; PR #610, issue #609 | `ecf912c` · `2746b96` · `309e244` |
 | T3 | S1 S3 | worker | U4: `pin` reaches every importer, not only the root | A design decision written before code (a flag, or the default, and why); R5 and §11.9 sentences; RED first in `tests/rules/*` and `tests/pin.test.js`; the root-only case keeps its current bytes | — |
-| T4 | S1 S3 | inline | U2: every page that quotes a message this batch or 0.15.1 changed says the new one, and R12 gains the sentence that `workflow-permissions-missing` anchors at the file's first line | `docs/rules/workflow-permissions.md`, `docs/learn/commands/{scan,start,pin}.md`, `docs/cli.md` checked one by one against the printed output; suite green | — |
-| T5 | S3 | owner's agent | U3: the verification round before the release — the three flows on pnpm 12.3.4 / npm 12.2.3, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the numbers land in `docs/validation.md` only where a measured number moved | — |
-| T6 | S2 S4 | owner | The release itself | `.agents/skills/release/SKILL.md`, staged candidate, maintainer 2FA; notes name 0.16.0, the three fixes, and the repositories that gain findings | — |
-| J1 | S1 | funky-judge `PAIR` | Blind round over this plan before the first source write | Two verdicts; adjudication below | — |
+| T4 | S1 S3 | inline | U2: every page that quotes a message this batch or 0.15.1 changed says the new one, and R12 gains the sentence that the **workflow-level** `workflow-permissions-missing` anchors at the file's first line — a job-level finding stays at its declaration's line | `docs/rules/workflow-permissions.md`, `docs/learn/commands/{scan,start,pin}.md`, `docs/cli.md` checked one by one against the printed output; suite green | — |
+| T5 | S3 | owner's agent | U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | — |
+| T6 | S2 S4 | owner | The release itself, including the label and the note `docs/delivery.md:158-159` requires | `.agents/skills/release/SKILL.md`, staged candidate, maintainer 2FA; the notes name 0.16.0, the four units, the repositories that gain findings, and **whether that transition carries `type:breaking-change` and a migration note** — a `skip` becoming a `fail` can break a gate, and that is a decision this row exists to take rather than leave | — |
+| J1 | S1 | funky-judge `PAIR` | Blind round over this plan, **run after the first source write**: T2 was merged at `309e244` before this checkpoint, and this row says so rather than pretending the order held | Two verdicts; adjudication below | — |
 | J2 | S1 | funky-judge `PAIR` | Blind round over each unit's claims | Two verdicts per round; adjudication beside the claim | — |
 | J3 | S1 | funky-judge `SINGLE` | Closing audit before the release | One verdict; every S# accounted for | — |
 
@@ -84,3 +94,82 @@ captured instead of masked by a pipe:
 **T1 verdict: the unit holds, on a corrected premise.** What is identical is not the block but the version the
 block denotes; the suffix is data about the patched content, not about the resolution. U1 stays, and its spec
 sentence says that, not "the blocks are identical".
+
+**L6 — J1 adjudication (15 rows: 7 and 8, two instruments), run after T2 had already landed.** Every row won, and
+none of them was a matter of taste:
+
+- **The premises were written in the present tense and T2 moved the lines they cite** (A-001, B-001, B-002, B-003).
+  The premise block now says it was read at `bb870dd` before T2, and points at the T2 row and RFC 0044 for the
+  current text.
+- **The importer count had no record in this repository** (A-002). It is cited to the round of `bb870dd`,
+  `ronda-0.15.1.md` §4.1, and the plan says the two-name string in the spec is illustrative.
+- **Two quotations of one measurement disagreed on a key** (A-004, B-004). The rescan is five keys wide, as RFC
+  0044 has it.
+- **The test citations were fragments of the tests they named** (A-005). Both are cited by name now, because a
+  line range moves and a test name does not.
+- **T2's commit cell omitted the commit that moved the key** (A-006). `2746b96` is the code commit; the cell now
+  carries the record, the code and the merge.
+- **T5 pinned an npm version no record in this repository carries** (A-007, B-006) and never enumerated the flows
+  (B-005). It now names the three flows by their step counts and asks the run to state the versions it measured on.
+- **T6 left the label `docs/delivery.md:158-159` requires undecided** (A-003). A `skip` that becomes a `fail` can
+  break someone's gate, so the row now says T6 takes that decision instead of leaving it to the executor.
+- **The R12 sentence did not scope itself** (B-007): only the workflow-level finding anchors at line 1.
+- **T6's notes said "the three fixes" while the batch holds four units** (B-008). The row says four.
+
+### L7 — the native review of T3 escalated, and the fix is `a0c21ac`
+
+The first source commit (`c0e292a`) went to a native review (tier medium, lenses resilience, readability and
+reliability: 13 paths, 901 changed lines, lineage `review-106c77551b04a4ad`, 3 lens runs + 1 refuter). It did not
+close approved: it stopped at `escalated`, `cause: unknown_causality`, `finding_ids: ["R2-002"]`, with
+`provider_refuter` reporting R4-001 and R4-002 `corroborated` and its proof as `probe unavailable on pi`.
+
+Six findings, and the two critical ones are the gap `c0e292a` named in its own message and left open:
+
+- **R4-001** (critical, deterministic, introduced): the pin step writes every importer, and step 10 staged the root
+  manifest and the lockfile alone, so a workspace with a floating member ended with ` M packages/a/package.json`
+  in the tree the path calls closed.
+- **R4-002 = R2-002 = R3-003** (critical, seen by two lenses): the note said `pin writes` every importer beyond the
+  root while `planPins` skips one whose manifest is absent.
+- **R2-001 = R3-002** (warning): the loop turned an unreadable root manifest into a note and kept writing members.
+- **R2-003** (warning, readability): `collector: probes` was an unexplained binding.
+- **R2-004**, **R2-005** (suggestions): a contradiction at `docs/learn/commands/pin.md:75` and an absolute Windows
+  temp path in the workspace examples.
+
+**R3-001 is refuted, and this is the row that matters.** It read the gated derivation of the scope as dropping
+importers an unsupported lockfile still carries. Measured: `parseLockfile` on `lockfileVersion: '99.0'` returns
+`supported: false`, `importers: undefined`, reason `unsupported-lockfile-shape` — the keys are not there to drop, so
+baseline and candidate derived the same empty list. No code was restored; the comment says what the measurement
+says, and the test pins the parser's contract.
+
+The fix (`a0c21ac`) makes one fact feed the note and the commit: `pinManifestPaths` reads the lockfile's importer
+keys and the manifests it can open, `start` takes `importers` for the note and `manifests` for `git add`, and `pin`
+fails fast when the root manifest cannot be read. Found while landing it, and caught by the existing issue-603
+fixture: `PACKAGE_JSON` was referenced in `start.js` without a binding, so every pin step with an empty manifest set
+threw and exited `2`.
+
+Two assertions in the new tests were unobservable as written — `stepLines` filters numbered steps, and a note is an
+unnumbered line — so they now read the rendering through the file's own `stepAndNote` helper. The lockfile moved
+last in `pinStep`'s list, which leaves the single-manifest bytes unchanged (`tests/start.test.js:1019`).
+Suite after the fix: **1049 tests / 1048 pass / 0 fail / 1 skip**; self-scan `PASS`.
+
+### L8 — second review round: one bounded correction, then approved
+
+The corrected candidate (`a0c21ac`) went to its own transaction (`review-d1cb85a09e782fd4`, 13 paths, 1218 lines,
+tier medium). Three lens runs, then a refuter that corroborated two findings, then `correction_required`.
+
+Four findings, one root: `pinManifestPaths` returned every *readable* manifest where `planPins` writes only a
+manifest that carries a pin. An exact-only, catalogue-only or unparseable member was named by the note and staged
+by the commit, so an unrelated edit in it would have ridden `chore: pin the ranges` (R2-001, R3-001, R4-002). And
+the set was read from the pre-resolve lockfile, while the `pnpm install --lockfile-only` printed before the pin can
+add importer keys (R4-001).
+
+The correction is one predicate: planned = root, then the lockfile's recorded keys, then the workspace-declared
+dirs; included when the manifest has a pin to write, or when it is declared-but-unrecorded and carries a floating
+specifier. Submitted as 186 diff lines under the 200-line slot — the first draft measured 261 and had to be
+compressed without dropping a finding's assertion. The targeted validator approved, the acknowledgement burned the
+authority (`sha256:2243da3b…`), and the approved tree is `sha256:1a82ce26…` at `29b9e8a`.
+
+Three non-blocking findings came back with the approval and are closed in `08e049b`: `pendingSteps` still declared
+a synchronous `PlanStep[]` with the old inputs (R2-002), row 8 attributed `--root-only` to a `start` that has no
+such flag (R2-003), and RFC 0045's importer-count evidence cited a path outside the repository (R2-004, closed by
+an `## Errata` that cites the record inside it). `assess` on that commit: `reviewDue: false`, `under_budget`.
