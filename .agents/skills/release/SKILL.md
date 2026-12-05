@@ -13,6 +13,11 @@ Stage it, review it, approve it, then publish the notes. This file is the order 
 Runs when the owner says a version ships. It never decides that a version ships, never approves a
 candidate and never runs `npm publish`.
 
+**A visible row is not the trigger.** A `T6` in a feature document, a `todo` item, a checkpoint named
+"publish" and a finished batch are states, not permissions: a week of green gates produces the same state,
+and none of them is the owner saying a version ships. Meeting one of those rows means stop and ask, with the
+version, the label decision and the outline of the notes in hand — never start the ritual to find out.
+
 ## Who runs what
 
 The owner performs **two steps and only two**: `npm login`, because the session is the credential, and

@@ -81,6 +81,11 @@ issue reference, exactly one checked type, the evidence of what you ran, and the
       `^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)/[a-z0-9._-]+$`.
 - [ ] The body closes the issue (`Closes #N`, `Fixes #N` or `Resolves #N`) and the issue carries
       `status:approved`.
+- [ ] The body states the blind round that judged its claims, as one line: `Judged-J2: <round>`, or
+      `Judged-J2: not-applicable: <why>`. The field is required because a checkpoint nobody names is a
+      checkpoint nobody runs: the 0.16.0 batch merged two claim-bearing pull requests while J2 had never
+      run, and the three defects it later found had already shipped. An empty value counts as absent, and
+      `scripts/check-pr-policy.js` refuses the pull request without it.
 - [ ] Exactly one `type:*` label is applied, matching the commits.
 - [ ] Every commit message is conventional (`type(scope): description`) and the history is a
       sequence of reviewable work units, not one commit per file.
