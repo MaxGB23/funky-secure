@@ -44,9 +44,8 @@ settled; the present is edited freely, in its own pull request.
 - **A `pr-policy` failure is read before it is re-run.** `gh run rerun --failed` replays the event
   payload, so a label missing from that snapshot stays missing, and the cure is a fresh event. A body
   that links no issue, or a branch outside `type/description`, is cured by no retry.
-- **Publishing is a human decision with a mechanical precondition, and always the last step.** CI stages
-  and a maintainer approves with 2FA ([`release/SKILL.md`](.agents/skills/release/SKILL.md)). A plan row, a
-  todo item or a finished batch that names a version is a state, never permission: stop and ask.
+- **Publishing needs a maintainer's approval and is always the last step.** A plan row, a todo item or a
+  finished batch is not that approval: stop and ask.
 
 ## Commands
 
