@@ -5,6 +5,11 @@ description: Ship a funky-secure version through a staged candidate, a human app
 
 # Release
 
+> **Ask for the approval message before anything else.** This file begins with the owner's explicit message
+> that a version ships, and with nothing else. If you are reading it because a `todo` item, a plan row or a
+> finished batch says "release", that is the moment to **ask for that message** — not to open the ritual.
+> No tag, no staged candidate, no notes while the message is missing, and no "let's see if it is time".
+
 Stage it, review it, approve it, then publish the notes. This file is the order a maintainer runs;
 [`docs/delivery.md`](../../../docs/delivery.md) §17 is the contract it owes.
 
@@ -12,11 +17,6 @@ Stage it, review it, approve it, then publish the notes. This file is the order 
 
 Runs when the owner says a version ships. It never decides that a version ships, never approves a
 candidate and never runs `npm publish`.
-
-**A visible row is not the trigger.** A `T6` in a feature document, a `todo` item, a checkpoint named
-"publish" and a finished batch are states, not permissions: a week of green gates produces the same state,
-and none of them is the owner saying a version ships. Meeting one of those rows means stop and ask, with the
-version, the label decision and the outline of the notes in hand — never start the ritual to find out.
 
 ## Who runs what
 
