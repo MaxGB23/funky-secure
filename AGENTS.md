@@ -21,12 +21,6 @@ settled; the present is edited freely, in its own pull request.
 
 ## Working rules
 
-- **A release is a stop, never a task.** Publishing, tagging and the release ritual
-  ([`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md)) need the owner's explicit approval in
-  the conversation, every time. A row in a task list — an ODD `T6`, a `todo` item, a checkpoint that says
-  "publish" — is **not** that approval and must never be executed from it: stop and ask. A green gate, a
-  finished batch and a passing suite authorize nothing either. The release is always the last row of a batch,
-  after every other row is closed and its evidence exists.
 - **A behaviour change starts in `docs/spec/`**, in its own pull request. Behaviour the record never
   decided starts with the next numbered RFC under `rfcs/`, opened as `draft`.
 - **The record is append-only.** A settled RFC is corrected by a dated `## Errata` or the next record;
@@ -50,9 +44,9 @@ settled; the present is edited freely, in its own pull request.
 - **A `pr-policy` failure is read before it is re-run.** `gh run rerun --failed` replays the event
   payload, so a label missing from that snapshot stays missing, and the cure is a fresh event. A body
   that links no issue, or a branch outside `type/description`, is cured by no retry.
-- **Publishing is a human decision with a mechanical precondition.** CI stages and a maintainer approves
-  with 2FA; the order and its preconditions are in
-  [`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md).
+- **Publishing is a human decision with a mechanical precondition, and always the last step.** CI stages
+  and a maintainer approves with 2FA ([`release/SKILL.md`](.agents/skills/release/SKILL.md)). A plan row, a
+  todo item or a finished batch that names a version is a state, never permission: stop and ask.
 
 ## Commands
 
