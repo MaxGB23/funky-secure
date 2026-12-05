@@ -127,8 +127,7 @@ function bodyFile(t, text) {
   return path;
 }
 
-const BODY =
-  'Closes #7\n\nJudged-J2: not-applicable: the fixture states the field\n\n## Summary\n- the ritual in one command\n';
+const BODY = 'Closes #7\n\n## Summary\n- the ritual in one command\n';
 
 function argvFor(path, timeout = 30) {
   return [
