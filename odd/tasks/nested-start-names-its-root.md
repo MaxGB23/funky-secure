@@ -37,7 +37,7 @@ repository roots its plan at the repository's root, prints paths carrying `../`,
 rebase in words — rows 5, 10, 14 and 15 rebase every `git add` path, rows 2, 6, 7, 9 and 13 carry
 `-C <the repository root, from here>` — and says of rows 1, 3, 4, 8, 11, 12 and 16 — including row 3 — that
 they «print the same bytes wherever they are asked from», because «row 3 stages the whole tree». The
-"cwd-scoped" step is therefore recorded as conforming, not as mixed scope. (b) `rfcs/0043/rfc.md:90-97`
+"cwd-scoped" step is therefore recorded as conforming, not as mixed scope. (b) `rfcs/0043-the-printed-route-is-followable/rfc.md:90-97`
 measured this exact run: «A git repository at the ancestor with zero commits and one manifest one level
 down. `start` from the child printed seven steps rooted at the ancestor, the first being `pnpm -C .. init`.
 All seven were executed where a reader pastes them … each exited `0`». (c) `src/commands/start.js:324`
@@ -107,7 +107,7 @@ The parent verified each decisive point against the code before accepting it:
 2. **S5's fourth claim is refuted by `commands.md:313-315`**: row 3 «stages the whole tree» and rows 1, 3,
    4, 8, 11, 12 and 16 «print the same bytes wherever they are asked from». The "cwd-scoped step" is
    recorded as conforming.
-3. **S5's "only record is Engram 1859" is false**: `rfcs/0043/rfc.md:90-97` measured the nested run and all
+3. **S5's "only record is Engram 1859" is false**: `rfcs/0043-the-printed-route-is-followable/rfc.md:90-97` measured the nested run and all
    seven steps exited `0` where a reader pastes them.
 
 Both drafts promised an RFC on a finding the record answers. The RFC is withdrawn; S6 keeps the three
@@ -123,25 +123,30 @@ creates a separate feature rather than reopening T1 or T2.
 **L8 — T2: the field finding, closed by the record.** S5 makes four claims; each is answered by a sentence the
 repository already carried, and the fourth is answered by contradiction.
 
-1. **The plan is rooted at the ancestor root — conforming, not a defect.** The contract states it: «The table
-   states each command as it is printed at the repository root» (`docs/spec/commands.md:300`), and «Asked from a
-   directory below the root, the plan describes the same project — every fact is read at the repository root»
-   (`:301-303`). The code agrees on the one row where nesting could have invented a repository:
-   `src/commands/start.js:324` prints `git init` only when `repo?.inGit !== true`, so a directory already inside
-   a repository owes none.
+1. **The plan is rooted at the ancestor root — conforming, not a defect.** The contract states the principle:
+   «The table states each command as it is printed at the repository root» (`docs/spec/commands.md:300`), and
+   «Asked from a directory below the root, the plan describes the same project — every fact is read at the
+   repository root» (`:300-303`). The rebase is the sentence after it, and it is cited for that alone
+   (`:304-313`): the rows that name a path are rebased against the directory the step is pasted in, and the
+   pnpm rows carry `-C <the repository root, from here>`. The code agrees on the one row where nesting could
+   have invented a repository: `src/commands/start.js:324` prints `git init` only when `repo?.inGit !== true`,
+   so a directory already inside a repository owes none.
 2. **"Nothing tells the user" — the paths carry it, in the printed bytes.** The rebased `git add` rows
    (`docs/spec/commands.md:304-308`) and the `-C <the repository root, from here>` rows (`:308-313`) are what a
    reader pastes, and they say the direction: `pnpm -C ../.. add <your first dependency>` (`:310`) and
-   `git add ../../package.json` (`:306`). `rfcs/0043-the-printed-route-is-followable/rfc.md:90-97` measured this exact run: seven steps
-   rooted at the ancestor, «All seven were executed where a reader pastes them … each exited `0`», three commits,
-   and the closing scan exited `0`.
-3. **The writes land at the ancestor, and the plan spells their targets — but the spelling's relativity is not
-   measured here.** `docs/spec/commands.md:302-303` states that `init --apply` and `pin --apply` write the project
-   «whatever directory they are asked from», and the printed rows name what they touch: row 4 carries its count
-   (`:286`) and row 5 stages «the paths the plan wrote» (`:287`). Whether those spelled targets are relative to
-   the reader's directory or to the root is what this Log does **not** measure: no capture in this document
-   reads the write plan's own target strings from a nested run, and 0043 D3 records the steps' pasteability, not their spelling. That is the
-   residual, named rather than closed.
+   `git add ../../package.json` (`:306`). `rfcs/0043-the-printed-route-is-followable/rfc.md:90-94` measured the
+   run at **one level deep** — a child one directory below the ancestor, its first step `pnpm -C .. init` and
+   its add `pnpm -C .. add is-odd@3.0.1`, which is not every depth the spec's examples show: seven steps rooted
+   at the ancestor, «All seven were executed where a reader pastes them … each exited `0`», three commits, and
+   the closing scan exited `0`.
+3. **The writes land at the ancestor, and the contract rebases the rows that name a path — the residual is
+   narrower than the write plan.** `docs/spec/commands.md:302-303` states that `init --apply` and `pin --apply`
+   write the project «whatever directory they are asked from», and `:304-308` states the spelling of every
+   `git add` path a row names: rebased against the directory the step is pasted in, so `:306` prints
+   `git add ../../package.json` rather than the bare `package.json` of the table. What this Log does **not**
+   measure is therefore one capture narrower: the `would-write` target strings `init` prints itself in a nested
+   run. No capture in this document reads them, and 0043 D3 records the steps' pasteability, not that block.
+   That is the residual, named rather than closed.
 4. **"Step 2's `git add -A && git commit` is cwd-scoped" — refuted.** The row that stages the whole tree prints
    the same bytes wherever it is asked from: «Rows 1, 3, 4, 8, 11, 12 and 16 name no repository path and no
    project — row 3 stages the whole tree … so they print the same bytes wherever they are asked from»
@@ -149,5 +154,7 @@ repository already carried, and the fourth is answered by contradiction.
    wrong about.
 
 The one question no record decides is whether the plan should **say in words** which root its `../` paths are
-relative to — L7. The owner answered no line, and `docs/learn/commands/start.md` now says what the command
-describes: the repository, and the root whose paths step outside the reader's directory. No code, no RFC.
+relative to — L7. The owner's answer, on 2026-12-06, was to accept L7's recommendation, option (b): no statement
+line. That answer lives in L7 and this entry, not as a spec sentence. `docs/learn/commands/start.md` now says
+what the command describes: the repository whose plan it prints, and the folder its steps are spelled from. No
+code, no RFC.
