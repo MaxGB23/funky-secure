@@ -60,8 +60,8 @@ reader's conflation, and the record is the thing that misstates it.
 
 | ID | S# | Route | Work | Acceptance | Commit |
 |---|---|---|---|---|---|
-| T1 | S3 S4 | inline | The test the closure never got: a lockfile the reader **read**, carrying `patchedDependencies` and a version with a `(patch_hash=…)` suffix, takes the per-importer route and not the generic resolve | The test is red when `'patchedDependencies'` is removed from `IGNORED_SECTIONS` (`src/lib/lockfile.js:39`) and green on this tree; it asserts the route, not the reader. One pull request through `node scripts/open-pr.js`, one issue, one `type:*` label. No production code and no new decision — `I-104` and #601 already carry the closure | — |
-| T2 | S2 S5 S6 | inline | Close the field finding on the record, sentence by sentence, in this document's Log — and one sentence in `docs/learn/commands/start.md`, because the owner answered L7 with "no line": the page says `start` describes the repository | Every claim of S5 has a `path:line` or is named unowned; no code and no RFC, because the record already measured the run. If a claim does contradict S6 when checked against a fresh run, it becomes an issue with the bytes — not a fix | — |
+| T1 | S3 S4 | inline | The test the closure never got: a lockfile the reader **read**, carrying `patchedDependencies` and a version with a `(patch_hash=…)` suffix, takes the per-importer route and not the generic resolve | The test is red when `'patchedDependencies'` is removed from `IGNORED_SECTIONS` (`src/lib/lockfile.js:39`) and green on this tree; it asserts the route, not the reader. One pull request through `node scripts/open-pr.js`, one issue, one `type:*` label. No production code and no new decision — `I-104` and #601 already carry the closure | `2647e98`, #624 |
+| T2 | S2 S5 S6 | inline | Close the field finding on the record, sentence by sentence, in this document's Log — and one sentence in `docs/learn/commands/start.md`, because the owner answered L7 with "no line": the page says `start` describes the repository | Every claim of S5 has a `path:line` or is named unowned; no code and no RFC, because the record already measured the run. If a claim does contradict S6 when checked against a fresh run, it becomes an issue with the bytes — not a fix | `7bfcde1`, #626 |
 | J2 | S1 | funky-judge `PAIR` | Blind round over T1's claims **before its pull request** | Two instruments, enumerated questions, parent adjudication; a claim without a measurement is a defect of the unit | — |
 | J3 | S1 | funky-judge `SINGLE` | Closing audit | One verdict; each row's acceptance holds; the `.judge/` hashes stay in the record | — |
 
@@ -158,3 +158,19 @@ relative to — L7. The owner's answer, on 2026-12-06, was to accept L7's recomm
 line. That answer lives in L7 and this entry, not as a spec sentence. `docs/learn/commands/start.md` now says
 what the command describes: the repository whose plan it prints, and the folder its steps are spelled from. No
 code, no RFC.
+
+**L9 — T1 and T2 closed, and the candidates RDD opened.** (a) **T1** in `2647e98` (PR #624, issue #623): one
+test, 43 lines, asserting that a lockfile the reader **read**, carrying `patchedDependencies` and
+`version: 3.0.1(patch_hash=…)`, takes the per-importer route; it also asserts the document was not refused, so
+the red state fails on that sentence. J2 (`.judge/j2-0170-t1/claims.md`, `sha256:993deb82…`): instrument A
+`stands`, every claim upheld and the red state reproduced independently in a scratch copy (59 pass / 1 fail);
+instrument B `refuted` on evidence packaging, and both of its substantive points are in the merged test — the
+claim narrowed to the combination, and the "not refused" assertion added. (b) **T2** in `7bfcde1` (PR #626,
+issue #625): the field finding closed sentence by sentence in L8, the learning page stating what the command
+describes, and the corrections the second J2 round demanded (`.judge/j2-0170-t2/claims.md`,
+`sha256:97e0377a…`) — the over-promised page sentence, three citations that landed on the wrong lines, and two
+further `rfcs/0043/rfc.md` citations naming a file that does not exist. (c) **RDD**: each unit opened a
+candidate — `a5afe99`, then `de7c408`+`eca6edf` — and native assess answered `reviewDue: false`
+(`under_budget`, medium, `writerSelfVerification` only, no independent verifier). No transaction was opened,
+which is the tier doing its job rather than an omission. (d) Every `T*` row of this document is `done`; J3 is
+the only checkpoint left.
