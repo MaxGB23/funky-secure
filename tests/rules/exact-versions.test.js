@@ -873,6 +873,49 @@ test('a floating range whose version could not be read names the reason and the 
   );
 });
 
+test('a floating range read through a patched lockfile takes the per-importer route (0044, #601)', () => {
+  // The reader read this file: `patchedDependencies` is an ignored section (0044), and the version the
+  // importer records carries the `(patch_hash=…)` suffix `lockfile.js` drops from the first `(`. The
+  // route is therefore the writes that pin the manifests, not the resolve the finding prints when no
+  // version was recorded: the two are one branch apart, and only the second is reachable when the file
+  // was refused (#601). No test pinned this side of that branch.
+  const api = '{"dependencies":{"is-odd":"^3.0.0"}}';
+  const lockfile = [
+    "lockfileVersion: '9.0'",
+    '',
+    'patchedDependencies:',
+    '  is-odd@3.0.1: patches/is-odd@3.0.1.patch',
+    '',
+    'importers:',
+    '',
+    '  .:',
+    '    dependencies:',
+    '      is-odd:',
+    '        specifier: ^3.0.0',
+    '        version: 3.0.1(patch_hash=4853fcddf2d694a31152d30b79ee6a3e6ee2af44927f98b3f96760b57fad28a8)',
+    '',
+  ].join('\n');
+
+  const findings = rule.detect(
+    ctx({ importers: [importer('.', api)], lockfile: { path: '/repo/pnpm-lock.yaml', text: lockfile } }),
+  );
+  const [finding, ...rest] = findings.filter((entry) => entry.code === 'floating-range');
+
+  assert.equal(rest.length, 0, 'one range, one finding');
+  assert.equal(
+    findings.filter((entry) => entry.code === 'unsupported-lockfile-shape').length,
+    0,
+    'the file was read, not refused: that is why the route below is the one that pins',
+  );
+  assert.match(finding.remediation.command, /^pnpm (?:-C \S+ )?pkg set dependencies\.is-odd=3\.0\.1/);
+  assert.doesNotMatch(
+    finding.remediation.command,
+    /lockfile-only|--only exact-versions/,
+    'a version was read, so the resolve that records one is not the route',
+  );
+  assert.doesNotMatch(finding.message, /was not compared/, 'the comparison ran');
+});
+
 test('a lockfile skip names the file a reader can open, and keeps the line (S6)', () => {
   // `expected "key: value" at line 3` used to name no file: the skip carried no `path`, so a reader
   // could not tell which document the reader refused.
