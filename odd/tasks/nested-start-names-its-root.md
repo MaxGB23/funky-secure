@@ -24,9 +24,10 @@ resolve at `:526-530`, so a lockfile the reader refused never prints the dead re
 fix, pinned by `tests/rules/exact-versions.test.js:810`. And `0044` made the section readable
 (`src/lib/lockfile.js:39`), so the refusal S3 measured no longer exists here; `I-104` records it. The one
 thing no test pins is the case where the version **was** read with a patch suffix: it must take the
-per-importer route of `exact-versions.js:533`, not the generic one. The T5 round proves that route works
+per-importer route of `exact-versions.js:532`, not the generic one. The T5 round proves that route works
 (`M:/pruebas/funky-secure-report/ronda-dc546fc.md:136-149`, 2 warnings → 1, `patch_hash` unchanged) but it
-ran in `$TEMP/fs-t5-patch` (`:98`, `:157`), so it is not what closes S3.
+ran in `$TEMP/fs-t5-patch` (`:98`), and its own closing line calls it «la fixture desnuda» (`:157`), so it is
+not what closes S3.
 
 **S5 — the nested case, as the 0.15.0 field round stated it.** `start` asked from a directory inside a
 repository roots its plan at the repository's root, prints paths carrying `../`, writes
@@ -49,8 +50,9 @@ not a defect, and 0043 D3 chose not to.
 its own pull request; behaviour the record never decided starts with the next numbered RFC under `rfcs/`,
 opened as `draft`, and becomes `accepted` when the owner agrees (`rfcs/README.md:97`).
 
-**S8 — the companion claim, and where it came from.** `src/lib/render-human.js:636` is «The block a human
-`scan` ends with» and `renderHuman` is imported only by `src/commands/scan.js:47`; `src/lib/plan.js:261` is
+**S8 — the companion claim, and where it came from.** `src/lib/render-human.js:637` is «The block a human
+`scan` ends with», built at `:658` and reached only from `src/commands/scan.js` (imported at `:1`, called at
+`:47`); `src/lib/plan.js:261` is
 `init`'s summary (also `pin`'s, `src/commands/pin.js:71`). Both lines already name their noun — «fix» and
 «writes» — and the field record at `odd/tasks/field-round-4.md:182` compares one command's fixes against
 another command's writes and attributes the `next` line to `init`. No output is owed; the finding is the
@@ -61,14 +63,16 @@ reader's conflation, and the record is the thing that misstates it.
 | ID | S# | Route | Work | Acceptance | Commit |
 |---|---|---|---|---|---|
 | T1 | S3 S4 | inline | The test the closure never got: a lockfile the reader **read**, carrying `patchedDependencies` and a version with a `(patch_hash=…)` suffix, takes the per-importer route and not the generic resolve | The test is red when `'patchedDependencies'` is removed from `IGNORED_SECTIONS` (`src/lib/lockfile.js:39`) and green on this tree; it asserts the route, not the reader. One pull request through `node scripts/open-pr.js`, one issue, one `type:*` label. No production code and no new decision — `I-104` and #601 already carry the closure | `2647e98`, #624 |
-| T2 | S2 S5 S6 | inline | Close the field finding on the record, sentence by sentence, in this document's Log — and one sentence in `docs/learn/commands/start.md`, because the owner answered L7 with "no line": the page says `start` describes the repository | Every claim of S5 has a `path:line` or is named unowned; no code and no RFC, because the record already measured the run. If a claim does contradict S6 when checked against a fresh run, it becomes an issue with the bytes — not a fix | `7bfcde1`, #626 |
-| J2 | S1 | funky-judge `PAIR` | Blind round over T1's claims **before its pull request** | Two instruments, enumerated questions, parent adjudication; a claim without a measurement is a defect of the unit | — |
+| T2 | S2 S5 S6 | inline | Close the field finding on the record, sentence by sentence, in this document's Log — and one sentence in `docs/learn/commands/start.md`, because the owner accepted option (b) on 2026-12-06 (L10): the page says `start` describes the repository | Every claim of S5 has a `path:line` or is named unowned; no code and no RFC, because the record already measured the run. If a claim does contradict S6 when checked against a fresh run, it becomes an issue with the bytes — not a fix | `7bfcde1`, #626 |
+| J1 | S1 | funky-judge `PAIR` | Blind round over this plan, **before the first write of this feature** | Two rounds, both refuted by both instruments; the adjudication and every correction are L5 and L6. No third round: the protocol allows two | — |
+| J2 | S1 | funky-judge `PAIR` | Blind round over each unit's claims **before its pull request** — T1, then T2 | Two instruments per round, enumerated questions, parent adjudication; a claim without a measurement is a defect of the unit. Both rounds refuted, and both corrections are in the merged units | — |
 | J3 | S1 | funky-judge `SINGLE` | Closing audit | One verdict; each row's acceptance holds; the `.judge/` hashes stay in the record | — |
 
 **Not in this document, on purpose.** The statement line — whether `start` names the root its `../` paths are
-relative to — is asked of the owner (L7). If the owner wants it, it is a new feature: RFC `0046`, then the
-spec sentence in its own pull request, then code, exactly as S7 requires. Writing it here would decide the
-owner's question inside a plan that has no mandate for it.
+relative to — was asked of the owner with three options (L7), and the owner accepted option (b), no statement
+line, on 2026-12-06 (L10). If that changes, it is a new feature: RFC `0046`, then the spec sentence in its own
+pull request, then code, exactly as S7 requires. Writing it here would have decided the owner's question
+inside a plan that has no mandate for it.
 
 ## Log
 
@@ -174,3 +178,25 @@ candidate — `a5afe99`, then `de7c408`+`eca6edf` — and native assess answered
 (`under_budget`, medium, `writerSelfVerification` only, no independent verifier). No transaction was opened,
 which is the tier doing its job rather than an omission. (d) Every `T*` row of this document is `done`; J3 is
 the only checkpoint left.
+
+**L10 — J3, the closing audit: closed with follow-ups, and each follow-up is closed here.** A blind auditor read
+the merged artifacts (`2647e98`, `7bfcde1`), reproduced the red and the green of T1, ran the command in four
+states to check the page sentence, and answered eight questions. Both units' acceptances hold; J1's two
+refutations are recorded honestly; every claim of S5 has an answer or a named residual. It found the record
+imprecise in three places, fixed above rather than excused:
+
+1. **The owner's answer was asserted, not quoted.** It is quoted now. Asked with three options (L7), the owner
+   answered «Dame una recomendación con respecto a la filosofía del proyecto, no implementamos nada por ahora»;
+   received the recommendation — no statement line, because `commands.md:360-361` keeps the plan independent of
+   the tree above the root, `rfcs/0043` measured the nested run as followable, and a page sentence reaches the
+   reader before they run anything; and answered «Dale, seguimos tu orden, jueces y no olvidar candidatos de
+   rdd» on 2026-12-06. That second message is the acceptance of option (b).
+2. **`field-round-4.md:182` is disposed of.** Its sentence attributes `scan`'s `next` line to `init`;
+   `render-human.js:637` and `:658`, reached from `src/commands/scan.js:1,47`, say the block is `scan`'s. No
+   output is owed and that file is not edited: the correction lives here.
+3. **Four citations were one line off** and are corrected above: `exact-versions.js:532`,
+   `render-human.js:637`, `scan.js:1` for the import, and the `$TEMP/fs-t5-patch` pair split into `:98` for the
+   cwd and `:157` for its own closing line. The table gained the J1 row it was missing, and J2 now names both
+   rounds.
+
+The feature ends here: two units merged, four checkpoint rounds run, no `T*` row open.
