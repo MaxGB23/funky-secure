@@ -20,6 +20,10 @@ because there is no order to justify yet. Then comes the coverage block of the p
 and the closing line is what to read if a writer refuses a step. Every flag, and what each step means, is in
 [`../../cli.md`](../../cli.md).
 
+Inside a repository it answers for the repository, not for your folder: every path it prints is spelled from where
+you stand, so one that points at the root starts with `../`. At the root no path needs one, and a folder that is not a
+repository gets the short list that starts one.
+
 ## When you use it
 
 - The first time you open a folder you have not set up. This is the command that tells you where to begin.
