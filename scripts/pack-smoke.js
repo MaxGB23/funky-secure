@@ -45,10 +45,13 @@ function npmRun(args, cwd) {
 }
 
 /**
- * The tarball name `npm pack --json` reports. The array is one entry per packed package, and the smoke
- * test packs exactly one, so the first entry is the tarball. Asking for the name instead of reading it
- * off the end of the human output is what keeps the gate independent of the ambient npm config: with
- * `npm_config_json=true` the human output is a JSON array, and its last line is `]`.
+ * The tarball name `npm pack --json` reports. The smoke test packs exactly one package, so the first
+ * entry is the tarball. Asking for the name instead of reading it off the end of the human output is
+ * what keeps the gate independent of the ambient npm config: with `npm_config_json=true` the human
+ * output is JSON, and its last line is `]`.
+ *
+ * The shape of that JSON is npm's to change: npm 11 answered with an array of entries and npm 12 answers
+ * with an object keyed by package name. Both are the packed set, so both are read; anything else is named.
  * @param {string} stdout the stdout of `npm pack --pack-destination <dir> --json`
  * @returns {string}
  */
@@ -59,14 +62,33 @@ export function packedFilename(stdout) {
   } catch {
     throw new Error(`npm pack did not answer with JSON: ${String(stdout).trim().split('\n')[0] || 'no output'}`);
   }
-  if (!Array.isArray(packed)) throw new Error('npm pack answered with JSON that is not an array of packed entries');
-  if (packed.length === 0) throw new Error('npm pack answered with an empty array: nothing was packed');
+  const entries = packedEntries(packed);
+  if (entries.length === 0) throw new Error('npm pack answered with no packed entry: nothing was packed');
 
-  const filename = packed[0]?.filename;
+  const filename = entries[0]?.filename;
   if (typeof filename !== 'string' || filename === '') {
     throw new Error('npm pack answered with a packed entry that carries no filename');
   }
   return filename;
+}
+
+/**
+ * The entries of the packed set, whichever shape npm answered with: an array (npm 11), or a map from
+ * package name to entry (npm 12). A lone entry is not accepted: without the array or the key it is
+ * indistinguishable from a field of one, and the caller would join a path that does not exist.
+ * @param {unknown} packed
+ * @returns {unknown[]}
+ */
+function packedEntries(packed) {
+  if (Array.isArray(packed)) return packed;
+  const isMap =
+    packed !== null &&
+    typeof packed === 'object' &&
+    Object.values(packed).every((entry) => entry !== null && typeof entry === 'object' && !Array.isArray(entry));
+  if (!isMap) {
+    throw new Error('npm pack answered with JSON that is neither an array of packed entries nor a map of them by name');
+  }
+  return Object.values(packed);
 }
 
 function main() {
