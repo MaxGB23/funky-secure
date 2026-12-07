@@ -118,7 +118,7 @@ test('the npm that builds the artifact is an exact version, at or above the floo
   const floor = readFileSync(join(ROOT, 'docs', 'delivery.md'), 'utf8').match(
     /exists from npm (\d+\.\d+\.\d+)/,
   )?.[1];
-  assert.ok(floor, 'docs/delivery.md §17.2 must name the npm floor this test compares against');
+  assert.ok(floor, 'docs/delivery.md §17.2 must name the npm floor this test compares against, in the sentence that carries `exists from npm`');
   assert.ok(
     compared(version, floor) >= 0,
     `npm@${version} is below the ${floor} floor docs/delivery.md §17.2 names`,
