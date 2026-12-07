@@ -119,6 +119,12 @@ test('a leg runs the whole gate on the newest npm and pnpm, so upstream drift fa
 
   assert.match(
     DRIFT,
+    /^\s+export npm_execpath="\$\(npm root -g\)\/npm\/bin\/npm-cli\.js"$/m,
+    'the drift leg must export npm_execpath: a bare `node` leaves it unset, and both guards resolve it before PATH',
+  );
+
+  assert.match(
+    DRIFT,
     /^\s+npm install --global npm@latest pnpm@latest$/m,
     'the drift leg must install the newest tools, which is the only reason it exists',
   );

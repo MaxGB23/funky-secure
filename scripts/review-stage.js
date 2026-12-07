@@ -312,10 +312,18 @@ function reason(error) {
   return said !== '' ? said : String(error?.message ?? error);
 }
 
-function main(argv) {
+export function main(argv) {
   const id = argv[0] ?? null;
   if (id === null || id.startsWith('-')) {
     process.stderr.write(`✖ review-stage: ${USAGE}\n`);
+    return 2;
+  }
+  // A second argument is refused rather than dropped: a review that silently covers the first id while the
+  // maintainer asked about another is an exit 0 nobody can audit.
+  if (argv.length > 1) {
+    process.stderr.write(
+      `✖ review-stage: expected one stage id, got ${argv.length}: ${USAGE}\n`,
+    );
     return 2;
   }
   if (!STAGE_ID.test(id)) {

@@ -42,6 +42,10 @@ jobs:
           pnpm --version
       - name: the release gate, in the order `prepublishOnly` runs it
         run: |
+          # A bare `node` leaves `npm_execpath` unset, and both guards resolve it first — so without this
+          # line the leg would test the npm bundled with the interpreter, which is the two-binaries-in-one-
+          # gate defect this leg exists to catch.
+          export npm_execpath="$(npm root -g)/npm/bin/npm-cli.js"
           node --test
           node bin/funky-secure.js scan --scope repo --fail-on warn
           node scripts/release-guard.js

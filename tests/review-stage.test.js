@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { compareStage, stageItem, stageShasum } from '../scripts/review-stage.js';
+import { compareStage, main, stageItem, stageShasum } from '../scripts/review-stage.js';
 
 const SHA1 = 'ecf53461f02008238abeecd0841b36aa5428d8d5';
 const OTHER = '0123456789abcdef0123456789abcdef01234567';
@@ -135,4 +135,27 @@ test('a listing that does not carry the stage id, or its shasum, is refused inst
   assert.throws(() => stageShasum(JSON.stringify(listing), '99999999-8888-7777-6666-555555555555'), /reports no stage 9999/);
   assert.throws(() => stageShasum(JSON.stringify([{ id: listing[0].id, version: '0.16.0' }]), listing[0].id), /no shasum for stage/);
   assert.throws(() => stageShasum('No staged packages found.', listing[0].id), /reports no stage/);
+});
+
+test('a second stage id is refused instead of reviewed in silence', () => {
+  // A review that answers 0 about the first id while the maintainer asked about two is the kind of green
+  // nobody can audit. The assertion is on the message, not only the code: without the guard this path
+  // also returns 2, but by failing later on the network, which is a different fact.
+  const first = 'ee6ca53f-6586-4213-8e10-5aff8b09d133';
+  const second = '11111111-2222-4333-8444-555555555555';
+  const written = [];
+  const original = process.stderr.write;
+
+  process.stderr.write = (chunk) => {
+    written.push(String(chunk));
+    return true;
+  };
+  try {
+    assert.equal(main([first, second]), 2);
+    assert.equal(main([first, '--force']), 2);
+  } finally {
+    process.stderr.write = original;
+  }
+
+  assert.match(written.join(''), /expected one stage id, got 2/);
 });
