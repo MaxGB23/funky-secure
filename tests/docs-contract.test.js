@@ -450,3 +450,30 @@ test('the decision registry states each decision once, in a row that is whole', 
     seen.add(id);
   }
 });
+
+/**
+ * The packed set has one source — `package.json`'s `files` — and §17.4 of `docs/delivery.md` restates
+ * it for a reader of the release path. The restatement stopped at `docs/rules/` when `docs/learn/`
+ * entered `files` (`653931f`) and shipped in two releases before anyone read the two side by side, which
+ * is exactly the drift this file exists to catch. `package.json` and `LICENSE` are named in the
+ * paragraph because npm packs them whatever `files` says.
+ */
+test('the packed set §17.4 enumerates is `files` plus what npm always packs', () => {
+  const text = readFileSync(join(ROOT, 'docs', 'delivery.md'), 'utf8');
+  const start = text.indexOf('The packed-file check compares');
+  assert.notEqual(start, -1, 'docs/delivery.md §17.4 must restate the packed set');
+  const paragraph = text.slice(start, text.indexOf('Any other entry', start));
+  const looksLikePath = (token) => token === 'LICENSE' || token.endsWith('/') || /\.(md|json|jpg)$/.test(token);
+  const named = [...paragraph.matchAll(/`([^`]+)`/g)]
+    .map((match) => match[1])
+    .filter(looksLikePath)
+    .map((token) => token.replace(/^\.\//, ''));
+  const declared = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+    .files.map((entry) => entry.replace(/^\.\//, ''));
+
+  assert.deepEqual(
+    [...new Set(named)].sort(),
+    [...new Set([...declared, 'LICENSE', 'package.json'])].sort(),
+    'the packed set §17.4 enumerates is not the one `files` declares',
+  );
+});

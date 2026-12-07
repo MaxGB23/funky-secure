@@ -139,10 +139,10 @@ by construction rather than by discipline.
 
 The packed-file check compares the `npm pack --dry-run --json` file list with the `files` contract of
 section 14: `bin/`, `src/`, `skills/`, `docs/cli.md`, `docs/guide.md`, `docs/concept.md`,
-`docs/rules/`, `docs/images/diagram.jpg`, `./README.md`, `LICENSE` and `package.json`. Any other entry
-fails the release. The `./` anchor is not cosmetic: npm reads a bare `README.md` as a basename glob
-and packs `docs/README.md` with it. A fixture, a golden, a stray note or a `.env` that reached the tree
-is a defect the release must not discover in public.
+`docs/rules/`, `docs/learn/`, `docs/images/diagram.jpg`, `./README.md`, `LICENSE` and `package.json`.
+Any other entry fails the release. The `./` anchor is not cosmetic: npm reads a bare `README.md` as a
+basename glob and packs `docs/README.md` with it. A fixture, a golden, a stray note or a `.env` that
+reached the tree is a defect the release must not discover in public.
 
 Staging does not weaken this gate: `npm stage publish` is `npm publish` with `static stage = true`, so
 `prepublishOnly` runs exactly as it does for a direct publish. The suite, the self-scan, the guard and
