@@ -37,8 +37,15 @@ what was tested. Each has a structural answer, and none of them is a policy docu
   and disallow tokens". The OIDC path never uses an interactive session.
 - A local session is a **two-hour** credential that expires on its own and appears in no token list.
   There is no logout step, because there is nothing left behind to log out of.
-- The release job installs npm 11.15.0 or later explicitly: `npm stage` does not exist before it, and
-  the npm bundled with Node 24.16 is 11.13.0.
+- The release job installs npm explicitly: `npm stage` exists from npm 11.15.0, and that is the floor the
+  job installs at or above. The npm bundled with Node 24.16 is 11.13.0, which is why the job installs one
+  at all. `tests/release-workflow.test.js` reads the floor out of that sentence by the phrase
+  `exists from npm`, so rewording it breaks the test rather than a reader.
+- The version it installs is exact, not a range. `npm@^11.15.0` resolved to whatever 11.x was newest
+  on the day, so two releases could be packed by two npms; the pin is the npm that built the previous
+  artifact — 11.21.3 built 0.16.0, whose run printed `npm: 11.21.3` — and `tests/release-workflow.test.js`
+  refuses a range, because an npm that changes an output shape between two releases is exactly what cost
+  a gate step in 0.16.0.
 
 **First publication, measured 2026-10-31.** A trusted publisher is configured on a package, and a
  package only exists after a first publish, so the first version cannot be staged by a trusted
@@ -93,7 +100,9 @@ and the tag of a staged candidate is immutable, so a candidate staged with `late
   after it merges (the subject of R9, applied here).
 - The workflow stages; it does not publish. `npm stage publish` queues the tarball and the job ends
   with the stage id in its step summary, because approval happens after the job. The release is reviewed
-  with `npm stage list` and `npm stage download`, and published with `npm stage approve <id>` under 2FA.
+  with `npm stage list` and `npm stage download` — `scripts/review-stage.js` performs that comparison
+  mechanically, exits `1` on a difference and `2` when the review could not be made at all — and published
+  with `npm stage approve <id>` under 2FA.
   Until that approval the version is not installable. A report step that fails does not
   undo the stage: the candidate is still queued, `npm stage list` returns its id, and the tag is never
   re-pushed — it does not move, and the version it names is already spent.
@@ -133,9 +142,9 @@ rewritten.
 
 ### 17.4 The prepublish gate is the product running on itself
 
-`prepublishOnly` runs, in this order: the full `node --test` suite, the drift gate, the self-scan at
-`--fail-on warn`, and the packed-file check. A package that fails its own audit cannot be published,
-by construction rather than by discipline.
+`prepublishOnly` runs, in this order: the full `node --test` suite, where the drift gate lives; the
+self-scan at `--fail-on warn`; `release-guard`; `pack-guard`; and `pack-smoke`. A package that fails its
+own audit cannot be published, by construction rather than by discipline.
 
 The packed-file check compares the `npm pack --dry-run --json` file list with the `files` contract of
 section 14: `bin/`, `src/`, `skills/`, `docs/cli.md`, `docs/guide.md`, `docs/concept.md`,
@@ -152,6 +161,18 @@ The smoke test reads the tarball name from `npm pack --json`, never from npm's h
 lifecycle script inherits the npm configuration of the command that invoked it, and
 `npm stage publish --json` exports `npm_config_json=true`: `npm pack` then prints a JSON array, and a
 parser of the human output looked for a file named `]`.
+
+Two rules bound the artifact rather than only its file list.
+
+- **A separate workflow runs the same sequence on the newest tools.** `npm@latest` and `pnpm@latest`,
+  nightly, on demand, and on a pull request that touches `scripts/`, `bin/`, `tests/`, `package.json` or
+  the workflows. It exists because the gate ran red on npm 12.2.3 while every workflow here was green on
+  npm 11: the difference was a tool version nobody tested, not a script. `tests/ci-coverage.test.js`
+  asserts the leg runs every command `prepublishOnly` runs, and no `node` command that the gate does not.
+- **The packed set has a weight ceiling.** 460,000 B packed and 1,140,000 B unpacked, each derived from
+  the measured 0.16.0 artifact (410,304 B / 1,032,303 B at `902fdec`) plus 10%, rounded up to the next
+  10 kB. `pack-guard.js` prints both numbers and refuses a set above either; an unmeasured weight is a
+  problem of its own, and raising a ceiling is a commit that says why, never a quiet edit.
 
 ### 17.5 Version and release notes
 

@@ -85,7 +85,8 @@ configured on a package and a package exists only after a first publish.
    which writes the tarball into the working directory, because it ignores a destination argument — then
    `tar -tzf <tarball>` and read the file set against the packed set of §17.4. **Compare the artifact's
    `sha1` with the `shasum` in `npm stage list`**: that is the difference between having reviewed a
-   tarball and having reviewed *the* tarball the registry will serve. A file that should not ship is a
+   tarball and having reviewed *the* tarball the registry will serve. `node scripts/review-stage.js
+   <stage-id>` makes both comparisons in one command, and its problems are the review's findings. A file that should not ship is a
    reject, not a note. The download lands in the working directory, so review it from a scratch
 directory and delete the file afterwards: it is not gitignored.
 5. **Approves or rejects** — **the owner, and only this step**, under 2FA. `npm stage approve <id>`

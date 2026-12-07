@@ -1,0 +1,53 @@
+name: drift
+
+# The gate as a newer machine will run it: npm and pnpm at their newest, over the whole
+# `prepublishOnly` sequence. A shape that changes upstream fails here — overnight, or in the pull
+# request that touches one of these surfaces — instead of in step 1 of a release ritual, where the
+# clock is already running.
+#
+# Measured on 2026-12-07: the gate ran red on npm 12.2.3 (`npm pack --json` answers with a map keyed by
+# package name where npm 11 answers with an array) while every workflow here was green on npm 11. The
+# difference was not the script's — it was a second tool version nobody tested.
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'bin/**'
+      - 'tests/**'
+      - 'package.json'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  newest-tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          check-latest: true
+      # No pin here on purpose, and it is the one install in this repository that must float: the job
+      # exists to run on what a machine will have tomorrow, so pinning would test yesterday's tools.
+      - name: the newest npm and pnpm
+        run: |
+          npm install --global npm@latest pnpm@latest
+          npm --version
+          pnpm --version
+      - name: the release gate, in the order `prepublishOnly` runs it
+        run: |
+          # A bare `node` leaves `npm_execpath` unset, and both guards resolve it first — so without this
+          # line the leg would test the npm bundled with the interpreter, which is the two-binaries-in-one-
+          # gate defect this leg exists to catch.
+          export npm_execpath="$(npm root -g)/npm/bin/npm-cli.js"
+          node --test
+          node bin/funky-secure.js scan --scope repo --fail-on warn
+          node scripts/release-guard.js
+          node scripts/pack-guard.js
+          node scripts/pack-smoke.js

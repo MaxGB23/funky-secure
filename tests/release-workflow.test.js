@@ -94,6 +94,47 @@ test('every action in the release workflow is pinned to a commit sha', () => {
   }
 });
 
+/**
+ * The npm that builds the bytes is pinned exactly, and not below the floor the contract names. Both
+ * halves matter and neither replaces the other: `^11.15.0` resolved to whatever 11.x was newest on the
+ * day — the run that built 0.16.0 installed 11.21.3 — so two releases could be packed by two npms, and
+ * an npm that changes an output shape between them is exactly what cost a gate step in 0.16.0. Pinning
+ * an action by sha and pinning the tool it installs are the same discipline at two layers.
+ */
+test('the npm that builds the artifact is an exact version, at or above the floor the contract names', () => {
+  const install = readFileSync(RELEASE, 'utf8')
+    .split('\n')
+    .map((line) => line.match(/^\s*run:\s*npm install --global npm@(\S+)\s*$/))
+    .find(Boolean);
+
+  assert.ok(install, 'the release must install the npm that can stage');
+  const version = install[1];
+  assert.match(
+    version,
+    /^\d+\.\d+\.\d+$/,
+    `the release installs npm@${version}, which is a range: two releases would be built by different npms`,
+  );
+
+  const floor = readFileSync(join(ROOT, 'docs', 'delivery.md'), 'utf8').match(
+    /exists from npm (\d+\.\d+\.\d+)/,
+  )?.[1];
+  assert.ok(floor, 'docs/delivery.md §17.2 must name the npm floor this test compares against, in the sentence that carries `exists from npm`');
+  assert.ok(
+    compared(version, floor) >= 0,
+    `npm@${version} is below the ${floor} floor docs/delivery.md §17.2 names`,
+  );
+});
+
+/** Three numeric parts compared in order; the sign is all the floor check reads. */
+function compared(a, b) {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let index = 0; index < 3; index += 1) {
+    if (left[index] !== right[index]) return left[index] - right[index];
+  }
+  return 0;
+}
+
 test('the release stages the version, and cannot publish it directly', () => {
   const commands = releaseCommands(releaseSteps());
 

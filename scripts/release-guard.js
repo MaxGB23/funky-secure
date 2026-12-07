@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { catalog } from '../src/rules/index.js';
+import { packedEntry } from './pack-guard.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -106,6 +107,18 @@ export function checkRuleDocs(files, rules = catalog) {
   return { ok: problems.length === 0, problems };
 }
 
+/**
+ * The file list a `npm pack --dry-run --json` answer carries, in whichever shape npm answers with: an array
+ * of entries (npm 11) or a map keyed by package name (npm 12, measured). Exported because the shape is the
+ * defect this guard shared with `pack-guard` — the drift leg caught it as `Cannot read properties of
+ * undefined (reading 'files')` — and a reader is the only way to pin it without a child process.
+ * @param {string} stdout
+ * @returns {Array<string>} paths, as npm reports them
+ */
+export function readPackedFiles(stdout) {
+  return packedEntry(stdout).files.map((entry) => entry.path);
+}
+
 /** The file list npm would pack, read without publishing anything. */
 function packedFiles() {
   // A `.cmd` shim is not executable through `shell: false` on Windows (E7), and `shell: true` earns a
@@ -127,8 +140,7 @@ function packedFiles() {
     throw new Error(`npm pack --dry-run failed: ${detail === '' ? 'no output' : detail}`);
   }
 
-  const parsed = JSON.parse(result.stdout);
-  return parsed[0].files.map((entry) => entry.path);
+  return readPackedFiles(result.stdout);
 }
 
 /**

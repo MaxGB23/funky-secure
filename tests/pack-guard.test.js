@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { checkEntriesPresent, checkPackList, isPermitted, run } from '../scripts/pack-guard.js';
+import { BUDGET, checkBudget, checkEntriesPresent, checkPackList, isPermitted, packedEntry, run } from '../scripts/pack-guard.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -59,16 +59,64 @@ test('run reports the packed set against the contract, and a leak fails it', () 
       .map((entry) => `${entry.replace(/\/$/, '')}/packed.js`),
   ];
 
-  const clean = run({ pack: () => satisfiable });
+  const tiny = () => ({ size: 0, unpackedSize: 0 });
+
+  const clean = run({ pack: () => satisfiable, sizes: tiny });
   assert.equal(clean.ok, true, clean.problems.join('\n'));
 
-  const leaking = run({ pack: () => [...satisfiable, 'tests/cli.test.js'] });
+  const leaking = run({ pack: () => [...satisfiable, 'tests/cli.test.js'], sizes: tiny });
   assert.equal(leaking.ok, false);
   assert.match(leaking.problems.join('\n'), /tests\/cli\.test\.js must not ship/);
 
-  const incomplete = run({ pack: () => ['package.json', 'README.md', 'LICENSE'] });
+  const incomplete = run({ pack: () => ['package.json', 'README.md', 'LICENSE'], sizes: tiny });
   assert.equal(incomplete.ok, false);
   assert.match(incomplete.problems.join('\n'), /is in the files contract and packed nothing/);
+});
+
+/**
+ * The shape npm answers with is npm's to change: 11 writes an array of entries, 12 a map keyed by package
+ * name. `pack-smoke.js` met that difference on a release; this file never did, because it resolves a
+ * different npm binary — `npm_execpath` first — so the parser is pinned here instead of by luck.
+ */
+test('the packed entry is read from the array npm 11 writes and the map npm 12 writes', () => {
+  const entry = { files: [{ path: 'package.json', size: 10 }], size: 100, unpackedSize: 200 };
+  assert.deepEqual(packedEntry(JSON.stringify([entry])), entry);
+  assert.deepEqual(packedEntry(JSON.stringify({ 'funky-secure': entry })), entry);
+  assert.throws(() => packedEntry(JSON.stringify({ 'funky-secure': { name: 'funky-secure' } })), /no file list/);
+  assert.throws(() => packedEntry('not json'), /did not answer with JSON/);
+});
+
+test('the ceiling names the number that crossed it, and an unmeasured weight is not a pass', () => {
+  assert.equal(checkBudget({ size: BUDGET.size, unpackedSize: BUDGET.unpackedSize }).ok, true);
+
+  const heavy = checkBudget({ size: BUDGET.size + 1, unpackedSize: BUDGET.unpackedSize + 1 });
+  assert.equal(heavy.ok, false);
+  assert.match(
+    heavy.problems.join('\n'),
+    new RegExp(`the packed set is ${BUDGET.size + 1} B, above the ${BUDGET.size} B ceiling`),
+  );
+  assert.match(
+    heavy.problems.join('\n'),
+    new RegExp(`the unpacked set is ${BUDGET.unpackedSize + 1} B, above the ${BUDGET.unpackedSize} B ceiling`),
+  );
+
+  assert.equal(checkBudget({}).ok, false, 'a missing size must not pass');
+  assert.match(checkBudget({}).problems.join('\n'), /has no measured size/);
+});
+
+test('run fails when the packed set crosses the ceiling, even with a clean contract', () => {
+  const satisfiable = [
+    'package.json',
+    'README.md',
+    'LICENSE',
+    ...PACKAGE.files
+      .filter((entry) => !['README.md', 'LICENSE'].includes(entry))
+      .map((entry) => `${entry.replace(/\/$/, '')}/packed.js`),
+  ];
+
+  const heavy = run({ pack: () => satisfiable, sizes: () => ({ size: BUDGET.size + 1, unpackedSize: 1 }) });
+  assert.equal(heavy.ok, false);
+  assert.match(heavy.problems.join('\n'), /above the .* B ceiling/);
 });
 
 test('the packed set is asked of npm in JSON, never read from its human output', () => {
