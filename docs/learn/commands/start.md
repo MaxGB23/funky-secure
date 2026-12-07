@@ -161,6 +161,13 @@ reason: --preset is not accepted by start (accepted by scan, init)
 
 Exit `2`, and nothing was written either, because a usage error never reaches the folder.
 
+The numbers are positions in this repository's list, not names: when a step drops out, the ones after it
+move down, so the shorter list after the first step is numbered from 1 again. Read the line, not the number.
+
+Beside the pin step the plan sometimes names manifests beyond the root: those are the ones that step writes,
+and it names only the ones it will write — a member whose versions are already exact is not named. A
+repository with nothing beyond the root prints no such line.
+
 ## What you do next
 
 Run step 1, then run `start` again: the numbering is not decoration, and the shorter list after the first step is
