@@ -61,10 +61,10 @@ rewritten; the T2 row names the commits that moved them, and RFC 0044 carries th
 | T3 | S1 S3 | worker | **Done.** U4: `pin` reaches every importer, not only the root | A design decision written before code (a flag, or the default, and why); R5 and §11.9 sentences; RED first in `tests/rules/*` and `tests/pin.test.js`; the root-only case keeps its current bytes | `c0e292a` (RFC 0045 + code), `a0c21ac` (the route stages what it writes), `29b9e8a` (the write set, 186 diff lines), `08e049b` (the three non-blocking findings), `1b4e9eb` (`I-105`), merged `3343fc5` · PR #612 · issue #611 |
 | T4 | S1 S3 | inline | **Done.** U2: every page that quotes a message this batch or 0.15.1 changed says the new one, and R12 gains the sentence that the **workflow-level** `workflow-permissions-missing` anchors at the file's first line — a job-level finding stays at its declaration's line | `docs/rules/workflow-permissions.md`, `docs/learn/commands/{scan,start,pin}.md`, `docs/cli.md` checked one by one against the printed output; suite green | no code: `docs/rules/workflow-permissions.md:36` and `:78-79` already carried the R12 sentence, and the pages the batch moved landed with `c0e292a` and `08e049b` |
 | T5 | S3 | owner's agent | **Done.** U3: the verification round before the release — the three flows (npm's 11 steps, pnpm's 7, yarn's 10) on the versions the owner runs today, the `patchedDependencies` fixture executed, and the new reader on a real patched repository | One evidence file per round, `cwd` + command + literal output + `exit` per claim; the run states the three tool versions it measured on, because no record in this repository carries them yet; the numbers land in `docs/validation.md` only where a measured number moved | the round of `dc546fc`, `M:/pruebas/funky-secure-report/ronda-dc546fc.md`: the yarn flow printed 10 steps and 13 invocations, every one exit 0, tree clean, `yarn.lock` removed, `scan --preset starter` PASS 6/6; the `patchedDependencies` fixture end to end with a real patch (`patch_hash=4853fcdd…`), the route executed literally (`pkg_set_exit=0`, `install_exit=0`), the floating-range finding closed 2→1 and the hash unchanged; and the reader on `47ng/nuqs`, a real patched repository, with zero `could not be read because pnpm-lock.yaml was not compared` |
-| T6 | S2 S4 | owner | **Owner's stop: a row is not authorization.** Publishing, tagging and the ritual need the owner's explicit approval in the conversation, every time, and a green gate or a finished batch authorizes nothing. The release itself, including the label and the note `docs/delivery.md:158-159` requires | `.agents/skills/release/SKILL.md`, staged candidate, maintainer 2FA; the notes name 0.16.0, the four units, the repositories that gain findings, and **whether that transition carries `type:breaking-change` and a migration note** — a `skip` becoming a `fail` can break a gate, and that is a decision this row exists to take rather than leave | — |
+| T6 | S2 S4 | owner | **Done.** The ritual ran with the owner's approval in the conversation (`iniciemos con la release`, 2026-12-07), in the order the skill fixes: gate green on the commit, tag, staged candidate, review, owner's 2FA approval, then the Release. **A row is not authorization** — the rule this row was written for still holds: publishing, tagging and the ritual need the owner's explicit approval every time, and a green gate or a finished batch authorizes nothing. | `v0.16.0` → `902fdec`; run `47771025133` staged `ee6ca53f-6586-4213-8e10-5aff8b09d133`; artifact reviewed (sha1 `ecf53461f02008238abeecd0841b36aa5428d8d5` == the registry `shasum`, 83 files set-identical to `npm pack` at the tag); approved under 2FA; `dist.integrity` `sha512-0pvIbAj1orfkVgoNB27fMTu59v0Fr8PLYHRrbimsIP2uA7scoQbRjIfi0XMiBEKuHOKgB29SBSPUheovlSjwnA==`; https://github.com/MaxGB23/funky-secure/releases/tag/v0.16.0 | `v0.16.0` (no commit: the row's product is the tag and the release) |
 | J1 | S1 | funky-judge `PAIR` | **Done** by `fc1c578` — Blind round over this plan, **run after the first source write**: T2 was merged at `309e244` before this checkpoint, and this row says so rather than pretending the order held | Two verdicts; adjudication below | `fc1c578`, adjudication in L6 |
 | J2 | S1 | funky-judge `PAIR` | **Done after the merge, which is the defect this row exists to prevent.** Blind round over each unit's claims | Two verdicts per round; adjudication beside the claim | `993b4e3` (L10), merged `dc546fc` · sixteen rows from two blind instruments (nine and seven), three defects fixed in #616 |
-| J3 | S1 | funky-judge `SINGLE` | **Pending.** Trigger: every `T*` row of this document is `done`. Closing audit before the release | One verdict; every S# accounted for | — (nothing to carry: T6 is open by the owner's deferral) |
+| J3 | S1 | funky-judge `SINGLE` | **Done — CLOSED.** `jd-judge-b` audited the frozen record (`.judge/j3-0160/batch.md`, sha256 `ddcd2c37…`): every commit cell resolves, the T6 figures are coherent, `scripts/` is absent from `files` as L12 says, J2's sixteen rows agree with L10, and S1–S4 are each answered by a row. Nothing false and no follow-up demanded. | One verdict; every S# accounted for | — (judged off-record: the frozen copy is the evidence) |
 
 ## Log
 
@@ -245,3 +245,28 @@ Two pieces of drift are recorded and not fixed, because the row does not own the
 
 With T5 closed, the only open row is **T6**, which is the owner's and deferred by their decision. **J3 fires when
 T6 closes, not before**: its trigger is every `T*` row done.
+
+### L12 — T6: 0.16.0 published, and the gate that had to go green before it
+
+The owner said `iniciemos con la release`, and the ritual began at step 1 rather than at the tag. Step 1 found
+**`pack-smoke.js` red on the machine running the release**: `npm 12.2.3` answers `npm pack --json` with a map
+keyed by package name where npm 11 answers with an array, and the parser accepted only the array — the failure
+I-67 was written about, one output over. It shipped as #635 → #636 (merge `902fdec`, I-106), with the RED
+observed first. `scripts/` is not in `files`, so the packed bytes did not move: the same `shasum`
+`ecf53461f02008238abeecd0841b36aa5428d8d5` before and after.
+
+The tag names `902fdec`, not `95cbdad`, and that is the correction the gate forced: a tag over a red step would
+have been the record of a release nobody could verify. Notes were judged at `462870e8…` (J4, two rounds, no
+third); at creation time `docs/delivery.md` §17.3 required three facts the judged text could not carry — the
+commit the tag points at, `dist.integrity` and the provenance URL, all three of which exist only after the
+approval — and the append produced `e4122a8…`. Each of the three was measured, not assumed, and the judged
+body above them is unchanged.
+
+The candidate was read as the artifact it is: `npm stage download` into a scratch directory outside the repo,
+sha1 against the registry's `shasum` (equal), 83 entries against `npm pack` at the tag (set-identical), the
+internal `package.json` read for version, `bin`, `engines` and `files`, and the tarball deleted afterwards.
+The owner approved under 2FA. The registry returns `dist.integrity` as above and 83 files.
+
+Found while reading the notes against the tree, not caused by 0.16.0 and not carried here: `docs/delivery.md`
+§17.4 enumerates the packed set without `docs/learn/`, which entered `files` in `653931f` and which 0.15.1
+already shipped. It is a stale restatement of a source that is correct (`files`, and `pack-guard` reads it).
