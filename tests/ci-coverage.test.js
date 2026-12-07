@@ -6,6 +6,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const CI = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
 const RELEASE = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+const DRIFT = readFileSync(join(ROOT, '.github', 'workflows', 'drift.yml'), 'utf8');
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 /** The Active LTS at the time this policy was written; bumped deliberately, like an action pin. */
@@ -75,6 +76,7 @@ test('every workflow fetches the newest patch of its runtime line', () => {
   for (const [name, text] of [
     ['ci.yml', CI],
     ['release.yml', RELEASE],
+    ['drift.yml', DRIFT],
   ]) {
     assert.match(
       text,
@@ -84,10 +86,37 @@ test('every workflow fetches the newest patch of its runtime line', () => {
   }
 });
 
+/**
+ * The gate as a newer machine runs it (S2). `prepublishOnly` is the sequence, in its order, so the leg
+ * cannot test a subset and call it the gate; and the tools float on purpose there, because the one thing
+ * this job must not do is pin what tomorrow will differ from. Measured: npm 12.2.3 packed a map where
+ * npm 11 packed an array, and every workflow in this repository was green through it.
+ */
+test('a leg runs the whole gate on the newest npm and pnpm, so upstream drift fails a pull request', () => {
+  for (const command of [
+    'node --test',
+    'node bin/funky-secure.js scan --scope repo --fail-on warn',
+    'node scripts/release-guard.js',
+    'node scripts/pack-guard.js',
+    'node scripts/pack-smoke.js',
+  ]) {
+    assert.ok(DRIFT.includes(`          ${command}\n`), `the drift leg does not run \`${command}\``);
+  }
+
+  assert.match(
+    DRIFT,
+    /^\s+npm install --global npm@latest pnpm@latest$/m,
+    'the drift leg must install the newest tools, which is the only reason it exists',
+  );
+  assert.match(DRIFT, /^\s+schedule:/m, 'the drift leg must run on a schedule, not only in a pull request');
+  assert.doesNotMatch(DRIFT, /npm@\^?\d+\.\d+\.\d+/, 'the drift leg pins nothing: a pin is what the release does');
+});
+
 test('every action is pinned by full commit sha and says which release it is', () => {
   for (const [name, text] of [
     ['ci.yml', CI],
     ['release.yml', RELEASE],
+    ['drift.yml', DRIFT],
   ]) {
     const uses = [...text.matchAll(/uses:\s*(\S+)/g)].map((match) => match[1]);
     assert.ok(uses.length > 0, `${name} uses no action`);

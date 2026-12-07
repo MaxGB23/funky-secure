@@ -39,6 +39,11 @@ what was tested. Each has a structural answer, and none of them is a policy docu
   There is no logout step, because there is nothing left behind to log out of.
 - The release job installs npm 11.15.0 or later explicitly: `npm stage` does not exist before it, and
   the npm bundled with Node 24.16 is 11.13.0.
+- The version it installs is exact, not a range. `npm@^11.15.0` resolved to whatever 11.x was newest
+  on the day, so two releases could be packed by two npms; the pin is the npm that built the previous
+  artifact — 11.21.3 built 0.16.0, whose run printed `npm: 11.21.3` — and `tests/release-workflow.test.js`
+  refuses a range, because an npm that changes an output shape between two releases is exactly what cost
+  a gate step in 0.16.0.
 
 **First publication, measured 2026-10-31.** A trusted publisher is configured on a package, and a
  package only exists after a first publish, so the first version cannot be staged by a trusted
@@ -152,6 +157,18 @@ The smoke test reads the tarball name from `npm pack --json`, never from npm's h
 lifecycle script inherits the npm configuration of the command that invoked it, and
 `npm stage publish --json` exports `npm_config_json=true`: `npm pack` then prints a JSON array, and a
 parser of the human output looked for a file named `]`.
+
+Two rules bound the artifact rather than only its file list.
+
+- **A separate workflow runs the same sequence on the newest tools.** `npm@latest` and `pnpm@latest`,
+  nightly, on demand, and on a pull request that touches `scripts/`, `bin/`, `tests/`, `package.json` or
+  the workflows. It exists because the gate ran red on npm 12.2.3 while every workflow here was green on
+  npm 11: the difference was a tool version nobody tested, not a script. `tests/ci-coverage.test.js`
+  asserts the leg runs `prepublishOnly`'s sequence, in its order.
+- **The packed set has a weight ceiling.** 460,000 B packed and 1,140,000 B unpacked, each derived from
+  the measured 0.16.0 artifact (410,304 B / 1,032,303 B at `902fdec`) plus 10%, rounded up to the next
+  10 kB. `pack-guard.js` prints both numbers and refuses a set above either; an unmeasured weight is a
+  problem of its own, and raising a ceiling is a commit that says why, never a quiet edit.
 
 ### 17.5 Version and release notes
 

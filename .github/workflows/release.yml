@@ -28,11 +28,13 @@ jobs:
           node-version: 24
           check-latest: true
           registry-url: https://registry.npmjs.org
-      # The npm bundled with Node 24.16 is 11.13.0, and `npm stage` does not exist before 11.15.0: the
-      # staging step below fails as an unknown command without this explicit upgrade. The floor is the
-      # one the delivery contract names (17.2), and `^` keeps it inside npm 11.
+      # `npm stage` does not exist before 11.15.0 (17.2), and the bundled npm is not this job's to know:
+      # `check-latest` above resolves the Node image per run, and with it the npm that ships inside it.
+      # The version is exact on purpose — 11.21.3 is the npm that built the 0.16.0 artifact (run
+      # 47771025133 printed `npm: 11.21.3`), so two releases are packed by one known npm instead of by
+      # whatever 11.x was newest that day. `tests/release-workflow.test.js` refuses a range here.
       - name: install the npm that can stage
-        run: npm install --global npm@^11.15.0
+        run: npm install --global npm@11.21.3
       - name: the tag must name the package version
         run: node scripts/release-guard.js --tag "$GITHUB_REF_NAME"
       # Staging is not publication. `npm stage publish` is npm's own publish command with staging on,
