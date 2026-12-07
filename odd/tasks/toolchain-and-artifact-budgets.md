@@ -3,7 +3,7 @@
 Five mechanisms so the release gate does not depend on which npm the machine carries, and so the
 artifact's size is a decision instead of a discovery. Both came out of shipping 0.16.0: the gate found
 a script that assumed npm 11's output shape, and the artifact carried 75,474 B more than the staging
-decision had recorded — a growth that record printed as `934 kB`, the KiB figure nobody converted.
+decision had recorded — whose size that record printed as `934 kB`, the 934.4 KiB nobody converted.
 
 ## Specs
 
@@ -25,11 +25,13 @@ answer the test gives: no, and both are the same discipline.
 `npm stage download <id>` from a scratch directory — the command writes `<name>-<version>-<id>.tgz` into
 the working directory and ignores a destination argument, so the directory is the only lever — compares
 the tarball's `sha1` with the `shasum` `npm stage list` reports, and its file set with the one
-`npm pack --dry-run --json` reports in the worktree the maintainer runs it from, which the ritual already
-requires to be at the tagged commit. It leaves no file behind and exits non-zero on a difference. Says:
-«imagina un escenario donde fueran cambios importantes». The script may reach the network because it is
+`npm pack --dry-run --json` reports in the worktree it runs from, printing the commit it measured — what
+makes that the right tree is the ritual's precondition (a clean tree on `main`, a gate that was green for
+the commit the tag points at), never the script. It leaves no file behind and exits non-zero on a
+difference. Says: «imagina un escenario donde fueran cambios importantes». It reaches the network as
 maintainer tooling, on the same footing as `open-pr.js`, `wait-for-ci.js` and `probe-permissions.js`,
-which already run `gh`: the repository's "no network" rule binds the product, never `scripts/`.
+which already run `gh`: "no network" is written unqualified among the working rules, `docs/spec/scope.md`
+is what bounds the product, and this script stands on precedent rather than on a rule that exempts it.
 
 **S5 — The packed set has a weight ceiling.** The gate refuses a packed set above a ceiling derived
 from the measured 0.16.0 artifact, not from taste, and the derivation is written where the number is.
@@ -40,11 +42,11 @@ Says: «no está de más validar el espacio, debe ser una cantidad coherente, un
 | ID | S# | Route | Work | Acceptance | Commit |
 |---|---|---|---|---|---|
 | T1 | S1 S3 | inline | `release.yml` pins the npm exactly, its comment says why, and `tests/release-workflow.test.js` asserts the pin and the §17.2 floor | the test fails against `^11.15.0` and passes against the pin; the workflow still stages — **observed**: RED on the range, 19/19 green on the pin | `5a18d9d` |
-| T2 | S2 | inline | a CI job on `ubuntu-24.04` installs `npm@latest`/`pnpm@latest` and runs `prepublishOnly`'s five commands; `tests/ci-coverage.test.js` asserts each one is there | the assertion fails when any of the five is removed; it does not police an extra command, and `S2` does not ask it to | `5a18d9d` |
+| T2 | S2 | inline | a CI job on `ubuntu-24.04` installs `npm@latest`/`pnpm@latest` and runs `prepublishOnly`'s five commands; `tests/ci-coverage.test.js` derives them from `prepublishOnly` itself, never from a literal list | the assertion fails when `drift.yml` drops a command the gate runs, or runs one it does not; order is not asserted, and `S2` does not ask it to | `5a18d9d` |
 | T3 | S4 | worker | `scripts/review-stage.js` with a pure comparison function — one `(sha1, shasum)` pair and two file sets — plus a test that feeds it those; the download runs in a scratch cwd | the test needs no network; a sha1 mismatch and a set difference each fail with a named problem | — |
-| T4 | S2 S5 | inline | `pack-guard` reads both `npm pack --json` shapes — the npm-12 assumption `L3` measures, which no `S#` names — **and** takes the sizes, then refuses a set above the ceiling; the ceiling's arithmetic is in the code | RED by lowering the ceiling below today's artifact; the reported numbers carry their unit | `3b46b68` |
-| T5 | S1-S5 | inline | the rest of the record: §17.2 and §17.4 landed in `5a18d9d`, `I-107`/`I-108` in `3b46b68`; what remains is this table's Commit cells, the checkpoints' outcomes and the Log | every `S#` has a row that answers it, and every row that answers work no `S#` names says so in the Log | — |
-| J1 | S1-S5 | funky-judge `PAIR` | **Done.** Round 1 over `3434d12`; the adjudication is `L5` | every claim of the plan is refuted or stands; the five specs survive a reader who did not write them | `L5 (this commit)` |
+| T4 | S5 | inline | `pack-guard` reads both `npm pack --json` shapes — the npm-12 assumption `L3` measures, which no `S#` names and `L6` declares against `T5` — **and** takes the sizes, then refuses a set above the ceiling; the ceiling's arithmetic is in the code | RED by lowering the ceiling below today's artifact; the reported numbers carry their unit | `3b46b68` |
+| T5 | S1-S5 | inline | **Done** across three commits: §17.2 and §17.4 landed in `5a18d9d`, `I-107`/`I-108` in `3b46b68`, and the table, the checkpoints' outcomes and the Log here | every `S#` has a row that answers it, and every row that answers work no `S#` names says so in the Log | `5a18d9d` `3b46b68` `9366418` |
+| J1 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds, over `3434d12` and `9366418`; the adjudications are `L5` and `L6` | every claim of the plan is refuted or stands; the five specs survive a reader who did not write them | `9366418` |
 | J2 | S1-S5 | funky-judge `PAIR` | **Pending.** Before the pull request opens, never after the merge | the claims of the commit and the PR body each hold against the tree | — |
 | J3 | S1-S5 | funky-judge `SINGLE` | **Pending.** When every `T*` row of this document is `done` | every `S#` accounted for by a row | — |
 
@@ -94,8 +96,8 @@ edit that records the misstep.
 
 State, so nothing is ambiguous: the branch carries `5a18d9d` and `3b46b68` and **is not pushed**; `main`
 is untouched at `cfb4b80`; a worker building `scripts/review-stage.js` was cancelled with its partial
-test removed. Nothing merges until J1 speaks, and the owner decides whether those two commits are
-evidence for the plan or work to redo.
+test removed, so the tree holds this document alone. Nothing merges until J1 speaks, and the owner
+decides whether those two commits are evidence for the plan or work to redo.
 
 ### L5 — J1 round 1: two blind judges, and every winning row was arithmetic or a record that had moved on
 
@@ -162,3 +164,64 @@ absolute and a reader deserves the precedent rather than the silence.
 T1's acceptance was observed while adjudicating rather than assumed: reverting the pin to `^11.15.0`
 fails `tests/release-workflow.test.js` with `actual: '^11.15.0'` against `/^\d+\.\d+\.\d+$/`, and the pin
 restores 19/19.
+
+### L6 — J1 round 2: the corrections were judged, and six of them did not survive
+
+Round 2 of `J1`, `PAIR`, over `9366418:odd/tasks/toolchain-and-artifact-budgets.md` — blob
+`7debc21ca2e7a9e7ba009a6a28cba958bda9b7cb`, sha256
+`cb6e74a29c1dc89d4e8d8a320b2ae64f3d9a28419758a6d0566fb035243fde72`, 164 lines. The same two instruments,
+same blindness. This is the family's second and last round: a third is the owner's decision, and none was
+taken.
+
+**Won — a CRITICAL against this Log, and it was mine.** The commit that carried `L5` deleted the words
+"so the tree holds this document alone" from inside `L4`, while `L5` claimed it had *recorded* the
+correction instead of rewriting it. The Log is append-only: `L4`'s sentence is restored, and the correction
+lives in this entry. `L5` stands as written, wrong numbers and all, because that is what append-only
+means — the next reader is owed the mistake and the fact that found it.
+
+**Won — `L5` said "three figures"; `L2` carries four.** 934 kB, `528 → 439`, `168,629 → 138 kB` and
+`~187 kB`. The fourth is the diagram's, and it is the same KiB-for-kB slip: 141,393 B is 138.1 KiB. All
+four are superseded here.
+
+**Won — the docs fall has two causes, not one.** `L5` said the `files` narrowing caused it. The diagram is
+inside both packed sets and fell 27,236 B of the 79,410 B fall; the narrowing accounts for the rest, and
+the pages themselves grew. One cause named when two are measured is the same defect as no unit at all.
+
+**Won — six entries, not five.** `902fdec:package.json` lists `docs/cli.md`, `docs/guide.md`,
+`docs/concept.md`, `docs/rules/`, `docs/learn/` and `docs/images/diagram.jpg`.
+
+**Won — "82 packed files, 956,829 B" conflated the noun once more.** 956,829 B is the unpacked size of
+those 82 files; the tarball they pack into is a different number entirely. Written that way here.
+
+**Won — the third source is `:136`, and `:140` is the throw.** `L5` cited `:140`.
+
+**Won — "the rule binds the product, never `scripts/`" overstates what is written.** `AGENTS.md` writes
+`no network` unqualified among the working rules; `docs/spec/scope.md` is what bounds the product, and the
+`scripts/` reading is precedent — `open-pr.js`, `wait-for-ci.js` and `probe-permissions.js` already run
+`gh`. `S4` now says exactly that instead of asserting a rule nobody wrote.
+
+**Won — `T4`'s column could not read `S2`.** `S2` states a CI leg; it never states that `pack-guard` must
+read the map shape. The column is back to `S5`, and the parse fix is declared as work no `S#` names, which
+is what `T5`'s acceptance now demands be said.
+
+**Won — `T5` and `J1` cells.** `T5` was performed by three commits and its cell says which; `J1`'s cell
+points at `9366418`, where the adjudication lives, instead of at "this commit". `L5`'s "nine files, 363
+insertions" is nine files: the insertion count was true at `3434d12` and stale one commit later, which is
+what a number over a moving branch always does.
+
+**Won — the test did not derive the gate.** `tests/ci-coverage.test.js` asserted that five literals were
+present in `drift.yml` and never read `prepublishOnly`, so a command added to the gate afterwards stayed
+invisible and "the whole sequence `prepublishOnly` runs" became false while the test stayed green. It now
+reads `prepublishOnly` and compares both directions: a command the gate runs and the leg does not fails it,
+and a command the leg runs that the gate does not fails it too. Order is still not asserted, and `T2`'s
+acceptance says so.
+
+**Won — §17.4's opening paragraph contradicted the sequence below it.** It described `prepublishOnly` as
+"the full `node --test` suite, the drift gate, the self-scan … and the packed-file check" while the gate
+runs five commands and two of them are the packed-file checks. The paragraph predates this feature; §17.4
+is the section this batch rewrites, so it was corrected there, in `docs/delivery.md`.
+
+**Lost — nothing.** Round 2 refuted no claim of the work: every row above corrects my own words.
+
+Both rounds' verdicts sit in `.judge/j1-toolchain/` and `.judge/j1-toolchain-r2/`, gitignored and never
+committed. `J1` is closed at the cap of two rounds.

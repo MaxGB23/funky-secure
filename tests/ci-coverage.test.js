@@ -93,15 +93,29 @@ test('every workflow fetches the newest patch of its runtime line', () => {
  * npm 11 packed an array, and every workflow in this repository was green through it.
  */
 test('a leg runs the whole gate on the newest npm and pnpm, so upstream drift fails a pull request', () => {
-  for (const command of [
-    'node --test',
-    'node bin/funky-secure.js scan --scope repo --fail-on warn',
-    'node scripts/release-guard.js',
-    'node scripts/pack-guard.js',
-    'node scripts/pack-smoke.js',
-  ]) {
-    assert.ok(DRIFT.includes(`          ${command}\n`), `the drift leg does not run \`${command}\``);
+  // Derived from `prepublishOnly`, never from a remembered list: the five literals that used to stand here
+  // stayed green after a command joined the gate, which is exactly the drift this job exists to catch.
+  const gate = String(PACKAGE.scripts?.prepublishOnly ?? '')
+    .split('&&')
+    .map((command) => command.trim())
+    .filter(Boolean);
+  assert.ok(gate.length > 0, 'package.json runs no prepublishOnly sequence, so there is no gate to mirror');
+
+  for (const command of gate) {
+    assert.ok(
+      DRIFT.includes(`          ${command}\n`),
+      `the drift leg does not run \`${command}\`, which the gate does`,
+    );
   }
+
+  // A leg that runs a command the gate does not is not the gate either. Order is not compared: today's
+  // lines follow `prepublishOnly`, and a workflow is not where that order is enforced.
+  const executed = [...DRIFT.matchAll(/^ {10}(node .+)$/gm)].map((match) => match[1]);
+  assert.deepEqual(
+    [...executed].sort(),
+    [...gate].sort(),
+    'the drift leg runs a different set of `node` commands than `prepublishOnly`',
+  );
 
   assert.match(
     DRIFT,

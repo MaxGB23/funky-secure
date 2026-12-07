@@ -138,9 +138,9 @@ rewritten.
 
 ### 17.4 The prepublish gate is the product running on itself
 
-`prepublishOnly` runs, in this order: the full `node --test` suite, the drift gate, the self-scan at
-`--fail-on warn`, and the packed-file check. A package that fails its own audit cannot be published,
-by construction rather than by discipline.
+`prepublishOnly` runs, in this order: the full `node --test` suite, where the drift gate lives; the
+self-scan at `--fail-on warn`; `release-guard`; `pack-guard`; and `pack-smoke`. A package that fails its
+own audit cannot be published, by construction rather than by discipline.
 
 The packed-file check compares the `npm pack --dry-run --json` file list with the `files` contract of
 section 14: `bin/`, `src/`, `skills/`, `docs/cli.md`, `docs/guide.md`, `docs/concept.md`,
