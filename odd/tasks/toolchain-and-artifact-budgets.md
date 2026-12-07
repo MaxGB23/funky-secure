@@ -43,12 +43,12 @@ Says: «no está de más validar el espacio, debe ser una cantidad coherente, un
 |---|---|---|---|---|---|
 | T1 | S1 S3 | inline | `release.yml` pins the npm exactly, its comment says why, and `tests/release-workflow.test.js` asserts the pin and the §17.2 floor | the test fails against `^11.15.0` and passes against the pin; the workflow still stages — **observed**: RED on the range, 19/19 green on the pin | `5a18d9d` |
 | T2 | S2 | inline | a CI job on `ubuntu-24.04` installs `npm@latest`/`pnpm@latest` and runs `prepublishOnly`'s five commands; `tests/ci-coverage.test.js` derives them from `prepublishOnly` itself, never from a literal list | the assertion fails when `drift.yml` drops a command the gate runs, or runs one it does not; order is not asserted, and `S2` does not ask it to | `5a18d9d` |
-| T3 | S4 | worker | `scripts/review-stage.js` with a pure comparison function — one `(sha1, shasum)` pair and two file sets — plus a test that feeds it those; the download runs in a scratch cwd | the test needs no network; a sha1 mismatch and a set difference each fail with a named problem | — |
+| T3 | S4 | worker | `scripts/review-stage.js` with a pure comparison function — one `(sha1, shasum)` pair and two file sets — plus a test that feeds it those; the download runs in a scratch cwd | the test needs no network; a sha1 mismatch and a set difference each fail with a named problem; the CLI refuses a second id, which the 4R review demanded | `4add113` |
 | T4 | S5 | inline | `pack-guard` reads both `npm pack --json` shapes — the npm-12 assumption `L3` measures, which no `S#` names and `L6` declares against `T5` — **and** takes the sizes, then refuses a set above the ceiling; the ceiling's arithmetic is in the code | RED by lowering the ceiling below today's artifact; the reported numbers carry their unit | `3b46b68` |
 | T5 | S1-S5 | inline | **Done** across three commits: §17.2 and §17.4 landed in `5a18d9d`, `I-107`/`I-108` in `3b46b68`, and the table, the checkpoints' outcomes and the Log here | every `S#` has a row that answers it, and every row that answers work no `S#` names says so in the Log | `5a18d9d` `3b46b68` `9366418` |
 | J1 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds, over `3434d12` and `9366418`; the adjudications are `L5` and `L6` | every claim of the plan is refuted or stands; the five specs survive a reader who did not write them | `9366418` |
-| J2 | S1-S5 | funky-judge `PAIR` | **Pending.** Before the pull request opens, never after the merge | the claims of the commit and the PR body each hold against the tree | — |
-| J3 | S1-S5 | funky-judge `SINGLE` | **Pending.** When every `T*` row of this document is `done` | every `S#` accounted for by a row | — |
+| J2 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds over the body as frozen in `.judge/inputs/pr-body.md`; the adjudication is `L7` | the claims of the commit and the PR body each hold against the tree | `L7 (this commit)` |
+| J3 | S1-S5 | funky-judge `SINGLE` | **Runs on this commit**: every `T*` row is `done`, so the closing audit fires over the record | every `S#` accounted for by a row | `L8` |
 
 ## Log
 
@@ -225,3 +225,44 @@ is the section this batch rewrites, so it was corrected there, in `docs/delivery
 
 Both rounds' verdicts sit in `.judge/j1-toolchain/` and `.judge/j1-toolchain-r2/`, gitignored and never
 committed. `J1` is closed at the cap of two rounds.
+
+### L7 — J2's two rounds, the leg that proved the batch right, and the review that found the leg
+
+**J2, round 1** (`PAIR`, nine rows) refuted the body and the contract page with facts, and every one won:
+§17.4 promised a test that verifies the *order* of the drift leg while the test says in words that order is
+not compared; §17.2 restated the rejected range two lines above the bullet replacing it; §17.3 and the
+runbook never mentioned `scripts/review-stage.js`, so the batch shipped a 336-line ritual tool nobody was
+told to run; and the body called eight tests "the pure comparison" while two of them read the `npm stage
+list` shape. **Round 2** (two CRITICAL) refuted the corrections: the body promised the command comparison
+"both ways" over a reader that only inspects `node` lines, and it said `ci.yml` closes the `pnpm did not
+answer` hole — true of the `test-macos` job alone, while the matrix `test` job and the drift leg keep it.
+Both are now stated as the tree is, not as the batch wished it were. Fixes: `3e15e48`, `5b91d60`,
+`6d8cb8d`.
+
+**The drift leg proved the batch on its first run.** `newest-tools` failed on `6d8cb8d` with
+`release-guard: Cannot read properties of undefined (reading 'files')`: `scripts/release-guard.js:130` held
+the third copy of the npm-11 shape assumption, after `pack-smoke` and `pack-guard`. Fixed in `ef21f69` by
+reusing `packedEntry` and exporting a reader the test can reach; the leg went green on the next push.
+
+**The native review found the defect inside the leg itself.** Lineage `review-6431aae4d1f00f9c`, target
+14 files / 1,075 changed lines, tier `high`, four lenses and a refuter. The refuter returned
+`correction_required` with three candidate-caused CRITICALs: **R3-001** — the leg installed `npm@latest` and
+then invoked the guards with a bare `node`, leaving `npm_execpath` unset, so `pack-guard` and
+`release-guard` resolved the npm bundled with the interpreter: the two-binaries-in-one-gate defect this
+batch exists to catch, inside the leg that catches it; **R3-002** and **R4-001** — `review-stage`'s `main`
+read `argv[0]` only, so a second stage id was discarded with exit 0. One bounded correction of **45 diff
+lines** in `4adf1c9` (the `npm_execpath` export, the refusal, and one assertion each), validated, and the
+authority burned with `acknowledge-approved`.
+
+**Six advisory findings, non-blocking and not corrected here** — they are later work, never a reason to
+re-run this candidate: `R2-001`/`R3-003` (`pack-guard` measures files and weights with two separate
+`npm pack` invocations, so the two numbers can describe different reads, and the gate pays twice);
+`R2-002` (`review` is exported and builds the `npm` command line without validating the id, so the
+`STAGE_ID` guard lives only in `main`); `R2-003` (`review`'s JSDoc claims it returns `2`, which only
+`main` produces); `R3-004` (the stage-id regex accepts uppercase, which the case-sensitive listing lookup
+cannot match); `R4-002` (the leg installs `pnpm@latest` and never invokes it as a tool, so a pnpm break
+reaches the leg only through the suite's own pnpm-gated cases).
+
+**Merged** as PR #642 (merge `a93f9e8`), closing #641. Every check terminal and green, the new leg
+included, after the correction moved it from a green that proved nothing to a green that proves the
+installed npm ran.
