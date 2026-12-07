@@ -6,9 +6,10 @@
  * a gate: it is skipped under time pressure and leaves no trace when it is. This runs from
  * `prepublishOnly`, where a failure publishes nothing.
  *
- * Two assertions, because they catch different mistakes. A path that is not in `files` is a leak — a
+ * Three assertions, because they catch different mistakes. A path that is not in `files` is a leak — a
  * fixture, a `.env`, a scratch note. A `files` entry that packed nothing is a typo or a deleted
- * directory, and it ships a package missing something it promised.
+ * directory, and it ships a package missing something it promised. A set heavier than the ceiling is
+ * growth nobody decided: the number is measured, not tasted, and crossing it takes a commit.
  *
  * `--json` is requested explicitly and the human output is never parsed: a lifecycle script inherits
  * the configuration of the command that invoked it, so `npm stage publish --json` makes `npm_config_json`
@@ -26,6 +27,41 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** npm always packs these three, whatever `files` says. */
 const ALWAYS_PACKED = new Set(['package.json', 'README.md', 'LICENSE']);
+
+/**
+ * The weight the artifact may not pass, derived from the measured 0.16.0 tarball rather than from taste:
+ * 410,304 B packed and 1,032,303 B unpacked (`npm pack --dry-run --json` at `902fdec`). Each ceiling is
+ * that number plus 10%, rounded up to the next 10 kB — a release's worth of headroom, small enough that
+ * crossing it is a decision with an owner instead of a discovery.
+ */
+export const BUDGET = {
+  size: 460_000,
+  unpackedSize: 1_140_000,
+  measured: { size: 410_304, unpackedSize: 1_032_303, at: '902fdec' },
+};
+
+/**
+ * The ceiling is a floor for attention, not a verdict on size: the two problems it can raise say which
+ * number crossed which line, and an unmeasured weight is a problem of its own.
+ * @param {{ size?: number, unpackedSize?: number }} sizes
+ * @returns {{ ok: boolean, problems: Array<string> }}
+ */
+export function checkBudget(sizes) {
+  const problems = [];
+  for (const [noun, value, ceiling, measured] of [
+    ['packed', sizes?.size, BUDGET.size, BUDGET.measured.size],
+    ['unpacked', sizes?.unpackedSize, BUDGET.unpackedSize, BUDGET.measured.unpackedSize],
+  ]) {
+    if (!Number.isFinite(value)) {
+      problems.push(`the ${noun} set has no measured size, and an unmeasured weight is not a pass`);
+    } else if (value > ceiling) {
+      problems.push(
+        `the ${noun} set is ${value} B, above the ${ceiling} B ceiling (${measured} B at ${BUDGET.measured.at}); raise the ceiling in a commit that says why`,
+      );
+    }
+  }
+  return { ok: problems.length === 0, problems };
+}
 
 /** @param {string} p */
 function normalize(p) {
@@ -143,13 +179,26 @@ function npmCli() {
 }
 
 /** @param {string} root @returns {Array<string>} the paths npm would pack */
+/** @param {string} root @returns {Array<string>} the paths npm would pack */
 export function packedFiles(root = ROOT) {
-  const stdout = execFileSync(process.execPath, [npmCli(), 'pack', '--dry-run', '--json'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  return packedEntry(packedStdout(root)).files.map((file) => normalize(file.path));
+}
 
+/** @param {string} root @returns {{ size?: number, unpackedSize?: number }} the weights npm reported */
+export function packedSizes(root = ROOT) {
+  const { size, unpackedSize } = packedEntry(packedStdout(root));
+  return { size, unpackedSize };
+}
+
+/**
+ * The one entry `npm pack --dry-run --json` wrote, whichever shape npm answered with: an array of entries
+ * under npm 11, a map keyed by package name under npm 12. `pack-smoke.js` learned this the day a release
+ * ran on npm 12; this file carried the same assumption and never met it, because it resolves a different
+ * binary — `npm_execpath`, then the CLI bundled with `process.execPath`, then `PATH`.
+ * @param {string} stdout
+ * @returns {{ files: Array<{ path: string, size?: number }>, size?: number, unpackedSize?: number }}
+ */
+export function packedEntry(stdout) {
   let parsed;
   try {
     parsed = JSON.parse(stdout);
@@ -157,19 +206,30 @@ export function packedFiles(root = ROOT) {
     throw new Error('npm pack did not answer with JSON, so the packed set cannot be checked');
   }
 
-  const entry = Array.isArray(parsed) ? parsed[0] : null;
-  if (!entry || !Array.isArray(entry.files)) {
+  const entries = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {});
+  const entry = entries.find(
+    (candidate) => candidate !== null && typeof candidate === 'object' && Array.isArray(candidate.files),
+  );
+  if (!entry) {
     throw new Error('npm pack reported no file list, so the packed set cannot be checked');
   }
+  return entry;
+}
 
-  return entry.files.map((file) => normalize(file.path));
+/** @param {string} root */
+function packedStdout(root) {
+  return execFileSync(process.execPath, [npmCli(), 'pack', '--dry-run', '--json'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 /**
- * @param {{ root?: string, pack?: () => Array<string> }} [options]
+ * @param {{ root?: string, pack?: () => Array<string>, sizes?: () => { size?: number, unpackedSize?: number } }} [options]
  * @returns {{ ok: boolean, problems: Array<string>, checked: Array<string> }}
  */
-export function run({ root = ROOT, pack = () => packedFiles(root) } = {}) {
+export function run({ root = ROOT, pack = () => packedFiles(root), sizes = () => packedSizes(root) } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const allowed = manifest.files ?? [];
   if (allowed.length === 0) {
@@ -177,13 +237,18 @@ export function run({ root = ROOT, pack = () => packedFiles(root) } = {}) {
   }
 
   const files = pack();
+  const weight = sizes();
   const leak = checkPackList(files, allowed);
   const missing = checkEntriesPresent(files, allowed);
+  const budget = checkBudget(weight);
 
   return {
-    ok: leak.ok && missing.ok,
-    problems: [...leak.problems, ...missing.problems],
-    checked: [`${files.length} packed files against ${allowed.length} entries of the files contract`],
+    ok: leak.ok && missing.ok && budget.ok,
+    problems: [...leak.problems, ...missing.problems, ...budget.problems],
+    checked: [
+      `${files.length} packed files against ${allowed.length} entries of the files contract`,
+      `${weight.size} B packed and ${weight.unpackedSize} B unpacked against the ${BUDGET.size} B / ${BUDGET.unpackedSize} B ceilings`,
+    ],
   };
 }
 
