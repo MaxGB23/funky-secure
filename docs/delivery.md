@@ -37,8 +37,9 @@ what was tested. Each has a structural answer, and none of them is a policy docu
   and disallow tokens". The OIDC path never uses an interactive session.
 - A local session is a **two-hour** credential that expires on its own and appears in no token list.
   There is no logout step, because there is nothing left behind to log out of.
-- The release job installs npm 11.15.0 or later explicitly: `npm stage` does not exist before it, and
-  the npm bundled with Node 24.16 is 11.13.0.
+- The release job installs npm explicitly: `npm stage` exists from npm 11.15.0, and that is the floor the
+  job installs at or above; the npm bundled with Node 24.16 is 11.13.0, which is why the job installs one at
+  all.
 - The version it installs is exact, not a range. `npm@^11.15.0` resolved to whatever 11.x was newest
   on the day, so two releases could be packed by two npms; the pin is the npm that built the previous
   artifact — 11.21.3 built 0.16.0, whose run printed `npm: 11.21.3` — and `tests/release-workflow.test.js`
@@ -98,7 +99,8 @@ and the tag of a staged candidate is immutable, so a candidate staged with `late
   after it merges (the subject of R9, applied here).
 - The workflow stages; it does not publish. `npm stage publish` queues the tarball and the job ends
   with the stage id in its step summary, because approval happens after the job. The release is reviewed
-  with `npm stage list` and `npm stage download`, and published with `npm stage approve <id>` under 2FA.
+  with `npm stage list` and `npm stage download` — `scripts/review-stage.js` performs that comparison
+  mechanically and exits non-zero on a difference — and published with `npm stage approve <id>` under 2FA.
   Until that approval the version is not installable. A report step that fails does not
   undo the stage: the candidate is still queued, `npm stage list` returns its id, and the tag is never
   re-pushed — it does not move, and the version it names is already spent.
@@ -164,7 +166,7 @@ Two rules bound the artifact rather than only its file list.
   nightly, on demand, and on a pull request that touches `scripts/`, `bin/`, `tests/`, `package.json` or
   the workflows. It exists because the gate ran red on npm 12.2.3 while every workflow here was green on
   npm 11: the difference was a tool version nobody tested, not a script. `tests/ci-coverage.test.js`
-  asserts the leg runs `prepublishOnly`'s sequence, in its order.
+  asserts the leg runs every command `prepublishOnly` runs, and none that the gate does not.
 - **The packed set has a weight ceiling.** 460,000 B packed and 1,140,000 B unpacked, each derived from
   the measured 0.16.0 artifact (410,304 B / 1,032,303 B at `902fdec`) plus 10%, rounded up to the next
   10 kB. `pack-guard.js` prints both numbers and refuses a set above either; an unmeasured weight is a
