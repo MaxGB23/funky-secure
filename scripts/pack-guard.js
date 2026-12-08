@@ -178,16 +178,20 @@ function npmCli() {
   return candidates[0];
 }
 
-/** @param {string} root @returns {Array<string>} the paths npm would pack */
-/** @param {string} root @returns {Array<string>} the paths npm would pack */
-export function packedFiles(root = ROOT) {
-  return packedEntry(packedStdout(root)).files.map((file) => normalize(file.path));
+/**
+ * The packed set as npm reported it: one read answers with the file list and the two weights, so the count
+ * and the byte count can never come from two different `npm pack --dry-run` runs.
+ * @param {string} root
+ * @returns {{ files: Array<string>, size?: number, unpackedSize?: number }}
+ */
+export function packedReport(root = ROOT) {
+  const entry = packedEntry(packedStdout(root));
+  return { files: entry.files.map((file) => normalize(file.path)), size: entry.size, unpackedSize: entry.unpackedSize };
 }
 
-/** @param {string} root @returns {{ size?: number, unpackedSize?: number }} the weights npm reported */
-export function packedSizes(root = ROOT) {
-  const { size, unpackedSize } = packedEntry(packedStdout(root));
-  return { size, unpackedSize };
+/** @param {string} root @returns {Array<string>} the paths npm would pack */
+export function packedFiles(root = ROOT) {
+  return packedReport(root).files;
 }
 
 /**
@@ -226,28 +230,29 @@ function packedStdout(root) {
 }
 
 /**
- * @param {{ root?: string, pack?: () => Array<string>, sizes?: () => { size?: number, unpackedSize?: number } }} [options]
+ * One read of the packed set feeds every assertion: the file list for the contract, the weights for the
+ * ceiling. Reading it twice would pack twice and could report a count from one read and a weight from another.
+ * @param {{ root?: string, read?: () => { files: Array<string>, size?: number, unpackedSize?: number } }} [options]
  * @returns {{ ok: boolean, problems: Array<string>, checked: Array<string> }}
  */
-export function run({ root = ROOT, pack = () => packedFiles(root), sizes = () => packedSizes(root) } = {}) {
+export function run({ root = ROOT, read = () => packedReport(root) } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const allowed = manifest.files ?? [];
   if (allowed.length === 0) {
     return { ok: false, problems: ['package.json declares no files contract, so nothing bounds the package'], checked: [] };
   }
 
-  const files = pack();
-  const weight = sizes();
+  const { files, size, unpackedSize } = read();
   const leak = checkPackList(files, allowed);
   const missing = checkEntriesPresent(files, allowed);
-  const budget = checkBudget(weight);
+  const budget = checkBudget({ size, unpackedSize });
 
   return {
     ok: leak.ok && missing.ok && budget.ok,
     problems: [...leak.problems, ...missing.problems, ...budget.problems],
     checked: [
       `${files.length} packed files against ${allowed.length} entries of the files contract`,
-      `${weight.size} B packed and ${weight.unpackedSize} B unpacked against the ${BUDGET.size} B / ${BUDGET.unpackedSize} B ceilings`,
+      `${size} B packed and ${unpackedSize} B unpacked against the ${BUDGET.size} B / ${BUDGET.unpackedSize} B ceilings`,
     ],
   };
 }

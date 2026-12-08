@@ -46,8 +46,24 @@ jobs:
           # line the leg would test the npm bundled with the interpreter, which is the two-binaries-in-one-
           # gate defect this leg exists to catch.
           export npm_execpath="$(npm root -g)/npm/bin/npm-cli.js"
-          node --test
+          # Captured, not streamed, and carried: `|| status=$?` keeps the log readable, and a `||` on its
+          # own leaves the compound at 0, which `bash -e` never propagates. Without the carrier line the
+          # leg goes green on a red suite, which is the one thing it cannot afford to do.
+          node --test > suite.log 2>&1 || status=$?
+          cat suite.log
+          [ -z "${status:-}" ] || exit "${status}"
           node bin/funky-secure.js scan --scope repo --fail-on warn
           node scripts/release-guard.js
           node scripts/pack-guard.js
           node scripts/pack-smoke.js
+      # All three, because none covers the others: the floor counts cases and not failures, the `pnpm did
+      # not answer` grep matches skip text, and only the fail-count grep can see a red suite. The three are
+      # copied from `test-macos` in ci.yml, so the two legs carry one contract instead of two.
+      - name: the leg ran the suite it claims
+        run: |
+          grep -qx 'ℹ fail 0' suite.log
+          if grep -q 'pnpm did not answer' suite.log; then
+            echo 'a pnpm-gated case skipped although pnpm answers'
+            exit 1
+          fi
+          node -e 'const m=/^ℹ tests (\d+)$/m.exec(require("node:fs").readFileSync("suite.log","utf8")); if(!m||Number(m[1])<1000){console.error("the suite reported "+(m?m[1]:"no total"));process.exit(1)}'

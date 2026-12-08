@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import * as packGuard from '../scripts/pack-guard.js';
 import { BUDGET, checkBudget, checkEntriesPresent, checkPackList, isPermitted, packedEntry, run } from '../scripts/pack-guard.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+
+/** One read of the packed set as `packedReport` answers it: the file list and the two weights together. */
+const packedSet = (files, size = 0, unpackedSize = 0) => () => ({ files, size, unpackedSize });
 
 test('a path is permitted by an exact entry, a directory entry, or because npm always packs it', () => {
   const allowed = ['benchs/', 'README.md', 'LICENSE'];
@@ -59,18 +63,67 @@ test('run reports the packed set against the contract, and a leak fails it', () 
       .map((entry) => `${entry.replace(/\/$/, '')}/packed.js`),
   ];
 
-  const tiny = () => ({ size: 0, unpackedSize: 0 });
-
-  const clean = run({ pack: () => satisfiable, sizes: tiny });
+  const clean = run({ read: packedSet(satisfiable) });
   assert.equal(clean.ok, true, clean.problems.join('\n'));
 
-  const leaking = run({ pack: () => [...satisfiable, 'tests/cli.test.js'], sizes: tiny });
+  const leaking = run({ read: packedSet([...satisfiable, 'tests/cli.test.js']) });
   assert.equal(leaking.ok, false);
   assert.match(leaking.problems.join('\n'), /tests\/cli\.test\.js must not ship/);
 
-  const incomplete = run({ pack: () => ['package.json', 'README.md', 'LICENSE'], sizes: tiny });
+  const incomplete = run({ read: packedSet(['package.json', 'README.md', 'LICENSE']) });
   assert.equal(incomplete.ok, false);
   assert.match(incomplete.problems.join('\n'), /is in the files contract and packed nothing/);
+});
+
+/**
+ * `run` used to read the packed set twice - once for the file list, once for the weights - and both readers
+ * spawned `npm pack --dry-run --json`: one run of the gate packed twice, and the file count could come from a
+ * different read than the byte count. One report now answers both questions.
+ */
+test('the packed set is read by one report, and no second reader survives', () => {
+  assert.equal(typeof packGuard.packedReport, 'function', 'packedReport is the one read of the packed set');
+  assert.equal(typeof packGuard.packedFiles, 'function', 'packedFiles stays exported: review-stage imports it');
+
+  const sizesReaders = Object.keys(packGuard).filter((name) => /^packed\w*Sizes$/.test(name));
+  assert.deepEqual(sizesReaders, [], 'a separate sizes reader is a second npm spawn, so it must not come back');
+});
+
+test('run reads the packed set exactly once, so the count and the weight come from the same answer', () => {
+  const satisfiable = [
+    'package.json',
+    'README.md',
+    'LICENSE',
+    ...PACKAGE.files
+      .filter((entry) => !['README.md', 'LICENSE'].includes(entry))
+      .map((entry) => `${entry.replace(/\/$/, '')}/packed.js`),
+  ];
+
+  // The seam has to exist before it can be counted: without it `run` falls back to its own two spawns.
+  assert.equal(
+    typeof packGuard.packedReport,
+    'function',
+    'run has no single read to inject until packedReport exists',
+  );
+
+  let reads = 0;
+  const read = () => {
+    reads += 1;
+    // A second read would answer with a heavier set: the run must take its count and its weight from the first.
+    return { files: satisfiable, size: reads === 1 ? 0 : BUDGET.size + 1, unpackedSize: 0 };
+  };
+
+  const result = run({ read });
+
+  assert.equal(reads, 1, 'the packed set is read once per run, not once per number');
+  assert.equal(result.ok, true, result.problems.join('\n'));
+  assert.equal(
+    result.checked[0],
+    `${satisfiable.length} packed files against ${PACKAGE.files.length} entries of the files contract`,
+  );
+  assert.equal(
+    result.checked[1],
+    `0 B packed and 0 B unpacked against the ${BUDGET.size} B / ${BUDGET.unpackedSize} B ceilings`,
+  );
 });
 
 /**
@@ -114,7 +167,7 @@ test('run fails when the packed set crosses the ceiling, even with a clean contr
       .map((entry) => `${entry.replace(/\/$/, '')}/packed.js`),
   ];
 
-  const heavy = run({ pack: () => satisfiable, sizes: () => ({ size: BUDGET.size + 1, unpackedSize: 1 }) });
+  const heavy = run({ read: packedSet(satisfiable, BUDGET.size + 1, 1) });
   assert.equal(heavy.ok, false);
   assert.match(heavy.problems.join('\n'), /above the .* B ceiling/);
 });

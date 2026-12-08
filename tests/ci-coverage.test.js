@@ -18,6 +18,12 @@ const PLATFORMS = ['ubuntu-24.04', 'windows-2025'];
 /** The binary extensions marked in `.gitattributes`. */
 const BINARY_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'woff', 'woff2', 'pdf', 'zip'];
 
+/** The drift leg's gate step, by the name `drift.yml` gives it: the block the gate contract is read from. */
+const GATE_STEP = 'the release gate, in the order `prepublishOnly` runs it';
+
+/** The drift leg's suite guard step: the three assertions `ci.yml`'s `test-macos` leg already carries. */
+const SUITE_GUARD_STEP = 'the leg ran the suite it claims';
+
 test('every text file is checked out with LF on every platform', () => {
   const attributes = readFileSync(join(ROOT, '.gitattributes'), 'utf8');
 
@@ -101,21 +107,40 @@ test('a leg runs the whole gate on the newest npm and pnpm, so upstream drift fa
     .filter(Boolean);
   assert.ok(gate.length > 0, 'package.json runs no prepublishOnly sequence, so there is no gate to mirror');
 
-  for (const command of gate) {
+  // Scoped to the gate step's own block: the sweep used to read the whole file, which now also holds a
+  // guard step whose `node -e` floor is a ten-space `node` line that is not a gate command. A whole-file
+  // sweep cannot tell the two steps apart, and re-indenting the guard step would hide that, not fix it.
+  const leg = stepBlock(DRIFT, GATE_STEP);
+
+  // The stem is the line up to its first shell operator, so the capture suffix maps to its command
+  // (`node --test > suite.log 2>&1 || status=$?` -> `node --test`) while a changed argument maps to
+  // nothing: `node --test-x` and `node scripts/pack-smoke.js --flag` are not the gate commands they
+  // resemble. Both directions are asserted, because a filter that drops what it cannot map proves
+  // neither: every such line has to map, and every gate command has to own exactly one line.
+  const executed = [...leg.matchAll(/^ {10}(node .+)$/gm)].map((match) => ({
+    line: match[1],
+    stem: match[1].split(/\s+[>|]/)[0],
+  }));
+
+  for (const { line, stem } of executed) {
     assert.ok(
-      DRIFT.includes(`          ${command}\n`),
-      `the drift leg does not run \`${command}\`, which the gate does`,
+      gate.includes(stem),
+      `the drift leg runs \`${line}\`, whose command \`${stem}\` the gate does not run: a capture is allowed, a changed argument is not`,
     );
   }
 
-  // A leg that runs a command the gate does not is not the gate either. Order is not compared: today's
-  // lines follow `prepublishOnly`, and a workflow is not where that order is enforced.
-  const executed = [...DRIFT.matchAll(/^ {10}(node .+)$/gm)].map((match) => match[1]);
-  assert.deepEqual(
-    [...executed].sort(),
-    [...gate].sort(),
-    'the drift leg runs a different set of `node` commands than `prepublishOnly`',
-  );
+  // Order is not compared: today's lines follow `prepublishOnly`, and a workflow is not where that order
+  // is enforced. Ownership is: a command the gate runs twice, or not at all, fails here.
+  for (const command of gate) {
+    const owners = executed.filter((entry) => entry.stem === command);
+    assert.equal(
+      owners.length,
+      1,
+      owners.length === 0
+        ? `the drift leg does not run \`${command}\`, which the gate does`
+        : `the drift leg runs \`${command}\` ${owners.length} times, and the gate runs it once`,
+    );
+  }
 
   assert.match(
     DRIFT,
@@ -130,6 +155,65 @@ test('a leg runs the whole gate on the newest npm and pnpm, so upstream drift fa
   );
   assert.match(DRIFT, /^\s+schedule:/m, 'the drift leg must run on a schedule, not only in a pull request');
   assert.doesNotMatch(DRIFT, /npm@\^?\d+\.\d+\.\d+/, 'the drift leg pins nothing: a pin is what the release does');
+});
+
+test('the drift leg captures the suite and carries its exit code, so a red suite fails it', () => {
+  // A leg that runs the suite without capturing it cannot tell a suite that ran from one that reported
+  // nothing. The capture alone is not enough either: `||` leaves the compound at `0` and `bash -e` never
+  // propagates what it swallowed, so the carrier line is what makes the step exit with the suite's code.
+  const leg = stepBlock(DRIFT, GATE_STEP).split('\n');
+  const suite = leg.findIndex((line) => /^ {10}node --test\b/.test(line));
+  assert.notEqual(suite, -1, `the gate step runs no \`node --test\` line: ${GATE_STEP}`);
+
+  assert.match(
+    leg[suite],
+    /^ {10}node --test > suite\.log 2>&1 \|\| status=\$\?$/,
+    'the suite is not written to suite.log with its exit code kept, so the leg cannot tell a suite that ran from one that reported nothing',
+  );
+
+  const carrier = '          [ -z "${status:-}" ] || exit "${status}"';
+  const carrierAt = leg.indexOf(carrier);
+  assert.notEqual(
+    carrierAt,
+    -1,
+    'the gate step carries no `[ -z "${status:-}" ] || exit "${status}"` line, so a red suite leaves the step at 0',
+  );
+  assert.ok(carrierAt > suite, 'the carrier runs before the suite line it is meant to carry');
+
+  // Before the next gate command: a carrier further down would let the rest of the gate run on a suite
+  // that has already failed, and the step would still exit 0.
+  const next = leg.findIndex((line, index) => index > suite && /^ {10}node /.test(line));
+  assert.notEqual(next, -1, 'the gate step runs no command after `node --test`');
+  assert.ok(carrierAt < next, 'the carrier does not sit between the suite line and the next gate command');
+});
+
+test('both legs carry the same three suite assertions, read out of ci.yml instead of retyped', () => {
+  // A leg that runs the suite and asserts nothing about it claims more than it measured. The three
+  // assertions are read out of the macOS leg rather than copied into this file: a copy here would agree
+  // with itself while the two workflows drifted apart, which is the defect this case exists to prevent.
+  const macos = jobBlock('test-macos');
+  const assertions = macos
+    .slice(macos.indexOf('The leg ran the suite it claims'))
+    .split('\n')
+    .filter((line) => /^ {10}(?:grep -qx |if grep -q |node -e )/.test(line));
+  assert.equal(
+    assertions.length,
+    3,
+    'the macOS leg does not carry the three suite assertions this test reads from it',
+  );
+
+  const leg = stepBlock(DRIFT, SUITE_GUARD_STEP).split('\n');
+  for (const assertion of assertions) {
+    assert.ok(
+      leg.includes(assertion),
+      `the drift leg's guard step does not carry ci.yml's \`${assertion.trim()}\`, so the two legs have drifted apart`,
+    );
+  }
+
+  assert.ok(
+    DRIFT.indexOf(`- name: ${GATE_STEP}`) < DRIFT.indexOf(`- name: ${SUITE_GUARD_STEP}`),
+    'the guard step runs before the gate it guards, so it would assert a log that does not exist yet',
+  );
 });
 
 test('every action is pinned by full commit sha and says which release it is', () => {
@@ -195,6 +279,22 @@ function jobBlock(name) {
   assert.notEqual(start, -1, `ci.yml declares no ${name} job`);
 
   const end = lines.findIndex((line, index) => index > start && /^ {2}[a-z0-9-]+:$/.test(line));
+  return lines.slice(start, end === -1 ? undefined : end).join('\n');
+}
+
+/**
+ * One step's block in a workflow: from its `- name:` line to the next step's, so an assertion about a
+ * step cannot be satisfied by a line that belongs to another one.
+ * @param {string} workflow
+ * @param {string} name
+ * @returns {string}
+ */
+function stepBlock(workflow, name) {
+  const lines = workflow.split('\n');
+  const start = lines.findIndex((line) => line === `      - name: ${name}`);
+  assert.notEqual(start, -1, `the workflow declares no step named \`${name}\``);
+
+  const end = lines.findIndex((line, index) => index > start && line.startsWith('      - name:'));
   return lines.slice(start, end === -1 ? undefined : end).join('\n');
 }
 
