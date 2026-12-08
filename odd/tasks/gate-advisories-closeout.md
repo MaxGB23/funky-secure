@@ -95,10 +95,10 @@ and `NEUTRAL`.
 | T1 | S3 | `packedReport(root)` as the single read; `run` takes one injected `read` and derives both numbers from it; `packedSizes` removed and the four `sizes` call sites in `tests/pack-guard.test.js` migrate; RED is `packedReport`'s absence and the single-invocation test counts calls on one seam; `packedStdout` stays where it is, so the source scan at `tests/pack-guard.test.js:122-127` keeps passing | inline, test first | `b20ddd2` |
 | T2 | S4 | `stageId(id)` pure and exported as `review`'s first statement, `i` flag dropped, uppercase refused with its own message, `main`'s shape guard dropped, JSDoc corrected; three tests touching neither the network nor the filesystem — the exact literal reason line, `main(['not-a-stage-id'])` returning 2 with that line (which is the ordering proof), and the JSDoc's claim | inline, test first | `ac9e02e` |
 | T3 | S5 | drift captures the suite with the carrier line and its guard step carries all three assertions; extraction contract scoped to the gate step, stem up to the first operator, both directions asserted; test extended | inline, test first | `b867460` |
-| T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | — |
+| T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | `c2794a7` |
 | J1 | S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | `3f9f847` |
-| J2 | S2 | the pull request body judged blind, `PAIR`, before it opens | `jd-judge-a` + `jd-judge-b` | — |
-| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | — |
+| J2 | S2 | the pull request body judged blind, `PAIR`, before it opens | `jd-judge-a` + `jd-judge-b` | `089ed56` |
+| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | `b363ce5` |
 
 ## Log
 
@@ -138,11 +138,49 @@ and `NEUTRAL`.
   rules pass. The carrier, measured outside the workflow because the workflow cannot be run here: a `false`
   command under `|| status=$?` plus the carrier exits 1 and runs nothing after it, a `true` run continues, and
   `grep -qx 'ℹ fail 0'` over a log holding `ℹ fail 3` exits 1.
-- L7 — `J2` round 1 on the pull request body at `sha256 03afa535…`
+- L7 — `J2` round 1 on the pull request body at
+  `sha256 03afa535bc857e35fc6e156697d147b7b4754764b5fde2b27e8db14373d15aaa`
   (`sha256sum C:/Users/cb147/AppData/Local/Temp/pr-body-gate-advisories.md`), `PAIR`, blind, two instruments: nine
   rows, all confirmed. Both found the defect that mattered — the `review-stage` citations were the tree's **before**
   the change, so at this head they landed inside `stageShasum`. Corrections: `:179`, `:181`, `:182-185`, `:187` and
   `:132` at head; "all six rules pass" replaced by the run's own summary (`0 errors · 0 warnings · 0 info · 11
   passing · 2 skipped`, two rules not verified by name); the two moved test files named in the inventory; the
   `grep -qx` premise and the `pull_request` path trigger marked as borrowed. One round, not two: every correction is
-  a citation or a count re-read from the tree, and none is a new claim.
+  a citation or a count re-read from the tree, and none is a new claim. **That recipe no longer reproduces the judged
+  bytes:** the body file was then overwritten with the corrections and the adjudication, so `sha256sum` on that path
+  now reports `95bd54cd2697e02adf9f03a497881609271b77a6b42c87ba8804abb34077f844`. The digest above is what identifies
+  the bytes that were judged; the file is a scratch path, never a record.
+- L8 — closed by PR [#645](https://github.com/MaxGB23/funky-secure/pull/645), merged as `c2794a7` on 2026-12-08,
+  which closed #643. The gate was read immediately before the merge: nine checks `SUCCESS` and zero states outside
+  `SUCCESS`/`SKIPPED`/`NEUTRAL`, `mergeStateStatus` `CLEAN`. `newest-tools` — the drift leg this change rewrites —
+  passed on `089ed56` ([run 47962076125](https://github.com/MaxGB23/funky-secure/actions/runs/47962076125)), so the
+  carrier, the three guards and the amended extractor ran on `npm@latest` and `pnpm@latest`, which is the half no
+  local run could measure — `gh run view 47962076125 --json jobs` lists both new steps as `success`, the gate step
+  with the capture and the carrier and the guard step after it. At the merged head: suite 1081 tests / 1080 pass / 0
+  fail / 1 skip, `pack-guard` 83 files
+  and the same `410304 B` / `1032303 B`, self-scan `0 errors · 0 warnings · 0 info · 11 passing · 2 skipped`. The
+  branch was first named `bug/gate-advisories` and `check-pr-policy` refused it — `bug` is a label, not a branch
+  type — so it was renamed to `fix/gate-advisories` before any pull request existed, and the abandoned name was
+  deleted from the remote while it held nothing. The push run on `main` for `c2794a7` passed: run `47981845760`,
+  seven jobs `success` and `pr-policy` `skipped`, which is what a push to `main` produces and is not a failure.
+  `node scripts/wait-for-ci.js c2794a7` could not report it and said `no run for this commit yet` until it exited
+  2 — unknown, never a failure. Cause measured: the script resolves its argument with `git rev-parse` (`:237`)
+  because `gh run list --commit` matches nothing for an abbreviated SHA (`:202-204`), and the merge commit existed
+  only on the remote until the local pull. `gh run list --commit c2794a7` → 0 rows;
+  `--commit c2794a7cb4eac97af39b923bb3f0b7b4307c05e4` → 1. The order that works is pull, then wait.
+- L9 — `J3` closure audit (`SINGLE`, `jd-judge-a`) on blob `ce463fe1acacc477ac1a174dc2f9cee057841c05` (`62a9262`):
+  three rows, all confirmed. Corrections: `L7` now carries the full digest it judged and says the scratch file was
+  overwritten, instead of leaving a recipe that silently mismatches; `J2`'s cell names `089ed56`, the commit holding
+  its adjudication; and the RED observations `S7` promises are recorded here, because the audit is right that a
+  record of green runs cannot point at them, and a merged tree cannot show its own RED:
+  - **U1** — `packedReport is the one read of the packed set` (`actual 'undefined'`, `expected 'function'`) and
+    `run has no single read to inject until packedReport exists`, exit 1 each, observed before `b20ddd2`, with no
+    npm spawned.
+  - **U2** — `TypeError: stageId is not a function` at the pure guard, and `the passing code is named` for the
+    JSDoc, exit 1 each. The byte-identical-output half held on the base by construction, since `main` answered from
+    its own guard; what was red is that the guard had no second home to pass from.
+  - **U3** — `the suite is not written to suite.log with its exit code kept, so the leg cannot tell a suite that ran
+    from one that reported nothing` (actual line `          node --test`) and
+    ``the workflow declares no step named `the leg ran the suite it claims` ``, exit 1. The amended extraction case
+    was **not** red against the base: today's gate step already maps cleanly, and its RED needs a workflow whose
+    argument changed — declared here rather than implied.
