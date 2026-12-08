@@ -13,8 +13,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { compareStage, main, stageItem, stageShasum } from '../scripts/review-stage.js';
+import * as reviewStage from '../scripts/review-stage.js';
+
+// The module is taken as a namespace so a name it has not grown yet fails the one test that uses it,
+// instead of the whole file at instantiation: a guard observed in RED is observed per test.
+const { compareStage, main, stageId, stageItem, stageShasum } = reviewStage;
 
 const SHA1 = 'ecf53461f02008238abeecd0841b36aa5428d8d5';
 const OTHER = '0123456789abcdef0123456789abcdef01234567';
@@ -158,4 +164,71 @@ test('a second stage id is refused instead of reviewed in silence', () => {
   }
 
   assert.match(written.join(''), /expected one stage id, got 2/);
+});
+
+test('a stage id is lowercase, and each refusal names the fact that was measured', () => {
+  // The listing lookup is case-sensitive and the ids this repository has seen are lowercase, so an
+  // uppercase id is refused for its case instead of for its shape: two refusals, two reasons.
+  const id = 'ee6ca53f-6586-4213-8e10-5aff8b09d133';
+  assert.equal(stageId(id), id, 'a lowercase id is the id it was given');
+
+  const upper = 'EE6CA53F-6586-4213-8E10-5AFF8B09D133';
+  assert.throws(() => stageId(upper), {
+    message: `"${upper}" is not a stage id; npm stage ids are lowercase and the lookup is case-sensitive`,
+  });
+
+  assert.throws(() => stageId('not-a-stage-id'), {
+    message: '"not-a-stage-id" is not a stage id; npm stage ids are UUIDs',
+  });
+});
+
+test('a non-stage id is refused before the first spawn, on the line it printed before the guard moved', () => {
+  // The line and the exit code are the ones `main`'s own shape check printed, byte for byte, so moving
+  // the guard is a change of location and not of output. That it answers at all without a session is
+  // the ordering proof: a guard at or after the first spawn cannot return here without the network.
+  const written = [];
+  const original = process.stderr.write;
+
+  process.stderr.write = (chunk) => {
+    written.push(String(chunk));
+    return true;
+  };
+  let code;
+  try {
+    code = main(['not-a-stage-id']);
+  } finally {
+    process.stderr.write = original;
+  }
+
+  assert.equal(code, 2);
+  assert.equal(
+    written.join(''),
+    '\u2716 review-stage: "not-a-stage-id" is not a stage id; npm stage ids are UUIDs\n',
+    'the printed line is the one the guard owns',
+  );
+  // One owner for the shape: the line `main` writes is the line `stageId` throws.
+  assert.throws(() => stageId('not-a-stage-id'), {
+    message: '"not-a-stage-id" is not a stage id; npm stage ids are UUIDs',
+  });
+});
+
+test("review's JSDoc promises the codes it returns, and the exit code 2 is main's", () => {
+  const source = readFileSync(join(import.meta.dirname, '..', 'scripts', 'review-stage.js'), 'utf8');
+  const declaration = source.indexOf('export function review(');
+  assert.notEqual(declaration, -1, 'review is still a top-level export');
+
+  const above = source.slice(0, declaration);
+  const doc = above.slice(above.lastIndexOf('/**'));
+  assert.match(doc, /@returns/, 'the return value is documented');
+
+  const throws = doc.indexOf('@throws');
+  const returns = doc.slice(doc.indexOf('@returns'), throws === -1 ? undefined : throws);
+  assert.match(returns, /`0`/, 'the passing code is named');
+  assert.match(returns, /`1`/, 'the difference code is named');
+  assert.doesNotMatch(returns, /`2`/, 'review does not return 2, so it does not promise it');
+
+  assert.notEqual(throws, -1, 'the throw is said with @throws');
+  const thrown = doc.slice(throws);
+  assert.match(thrown, /main/, "the throw is main's to turn into an exit code");
+  assert.match(thrown, /`2`/, "and that exit code is 2");
 });

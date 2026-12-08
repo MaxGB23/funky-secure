@@ -32,8 +32,14 @@ import { packedFiles } from './pack-guard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** A stage id is a UUID, and npm refuses anything else: the one argument this script passes to a shell. */
-const STAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * A stage id is a UUID, and npm refuses anything else: the one argument this script passes to a shell.
+ * Lowercase, because the listing lookup that finds the id is case-sensitive and the ids this repository
+ * has seen are lowercase; the second form carries the `i` flag only to say which of the two refusals
+ * applies.
+ */
+const STAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const STAGE_ID_ANY_CASE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `dist.shasum` is a sha1 hex string, so anything else is a listing this script cannot read. */
 const SHA1 = /^[0-9a-f]{40}$/;
@@ -45,6 +51,23 @@ const COLOUR = /\u001b\[[0-9;]*m/g;
 const TARBALL_ROOT = 'package/';
 
 export const USAGE = 'node scripts/review-stage.js <stage-id>';
+
+/**
+ * The stage id, or the refusal naming what was measured: the listing lookup is case-sensitive, so an
+ * uppercase id is refused for its case, and anything that is not a UUID for its shape. Pure, because
+ * every command this script builds takes this id and the guard has to answer before the first spawn.
+ *
+ * @param {string} id
+ * @returns {string} the id, unchanged
+ * @throws {Error} when the id is not a stage id
+ */
+export function stageId(id) {
+  if (STAGE_ID.test(id)) return id;
+  if (STAGE_ID_ANY_CASE.test(id)) {
+    throw new Error(`"${id}" is not a stage id; npm stage ids are lowercase and the lookup is case-sensitive`);
+  }
+  throw new Error(`"${id}" is not a stage id; npm stage ids are UUIDs`);
+}
 
 /**
  * The verdict on a staged artifact: one `(sha1, shasum)` pair and two file sets, and nothing else.
@@ -142,13 +165,18 @@ export function stageShasum(text, id) {
  * Review one staged artifact from a scratch directory, and say what was measured before saying whether
  * it holds. Output goes through the streams passed in so a caller can read the verdict as text; the
  * return value is the exit code: `0` the artifact is the one the registry lists and packs this tree,
- * `1` a difference, `2` the review could not be made.
+ * `1` a difference.
  *
  * @param {string} id
  * @param {{ root?: string, out?: { write: Function }, err?: { write: Function } }} [options]
- * @returns {number}
+ * @returns {number} `0` when the artifact holds, `1` when a difference was found
+ * @throws {Error} when the id is not a stage id, or git and npm answer with something this cannot read:
+ *   `main` turns a throw into exit `2`
  */
 export function review(id, { root = ROOT, out = process.stdout, err = process.stderr } = {}) {
+  // First, ahead of the first spawn and the first line printed: a guard anywhere later runs after the
+  // network, and an id that never reaches a shell is the whole point of this function.
+  const wanted = stageId(id);
   const say = (line) => out.write(`${line}\n`);
   const commit = git(root, ['rev-parse', 'HEAD']).trim();
   say(
@@ -156,15 +184,15 @@ export function review(id, { root = ROOT, out = process.stdout, err = process.st
       'precondition, and this script cannot know it',
   );
 
-  const shasum = stageShasum(npm(root, ['stage', 'list', '--json']), id);
-  say(`ℹ npm stage list reports shasum ${shasum} for stage ${id}`);
+  const shasum = stageShasum(npm(root, ['stage', 'list', '--json']), wanted);
+  say(`ℹ npm stage list reports shasum ${shasum} for stage ${wanted}`);
 
   // `npm stage download` writes into the working directory and ignores a destination argument, so a
   // directory this script owns is the only way to keep the tarball out of the repository.
   const scratch = mkdtempSync(join(tmpdir(), 'funky-secure-stage-'));
   try {
-    npm(scratch, ['stage', 'download', id]);
-    const tarball = downloadedTarball(scratch, id);
+    npm(scratch, ['stage', 'download', wanted]);
+    const tarball = downloadedTarball(scratch, wanted);
     const sha1 = hashOfFile(tarball);
     const artifactFiles = tarballFiles(tarball);
     const packFiles = packedFiles(root);
@@ -326,11 +354,9 @@ export function main(argv) {
     );
     return 2;
   }
-  if (!STAGE_ID.test(id)) {
-    process.stderr.write(`✖ review-stage: "${id}" is not a stage id; npm stage ids are UUIDs\n`);
-    return 2;
-  }
 
+  // The shape of the id has one owner, `stageId`, and it is `review`'s first statement: a second guard
+  // here would let that ordering go unproven while answering for it.
   try {
     return review(id);
   } catch (error) {
