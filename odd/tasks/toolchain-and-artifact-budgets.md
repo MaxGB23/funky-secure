@@ -45,10 +45,10 @@ Says: «no está de más validar el espacio, debe ser una cantidad coherente, un
 | T2 | S2 | inline | a CI job on `ubuntu-24.04` installs `npm@latest`/`pnpm@latest` and runs `prepublishOnly`'s five commands; `tests/ci-coverage.test.js` derives them from `prepublishOnly` itself, never from a literal list | the assertion fails when `drift.yml` drops a command the gate runs, or runs one it does not; order is not asserted, and `S2` does not ask it to | `5a18d9d` |
 | T3 | S4 | worker | `scripts/review-stage.js` with a pure comparison function — one `(sha1, shasum)` pair and two file sets — plus a test that feeds it those; the download runs in a scratch cwd | the test needs no network; a sha1 mismatch and a set difference each fail with a named problem; the CLI refuses a second id, which the 4R review demanded | `4add113` |
 | T4 | S5 | inline | `pack-guard` reads both `npm pack --json` shapes — the npm-12 assumption `L3` measures, which no `S#` names and `L6` declares against `T5` — **and** takes the sizes, then refuses a set above the ceiling; the ceiling's arithmetic is in the code | RED by lowering the ceiling below today's artifact; the reported numbers carry their unit | `3b46b68` |
-| T5 | S1-S5 | inline | **Done** across three commits: §17.2 and §17.4 landed in `5a18d9d`, `I-107`/`I-108` in `3b46b68`, and the table, the checkpoints' outcomes and the Log here | every `S#` has a row that answers it, and every row that answers work no `S#` names says so in the Log | `5a18d9d` `3b46b68` `9366418` |
-| J1 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds, over `3434d12` and `9366418`; the adjudications are `L5` and `L6` | every claim of the plan is refuted or stands; the five specs survive a reader who did not write them | `9366418` |
+| T5 | S1-S5 | inline | **Done** across three commits: §17.2 and §17.4 landed in `5a18d9d`, `I-107`/`I-108` in `3b46b68`, and the table, the checkpoints' outcomes and the Log here | every `S#` has a row that answers it, and every row that answers work no `S#` names says so in the Log | `5a18d9d` `3b46b68` `9366418` `3e15e48` |
+| J1 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds, over `3434d12` and `9366418`; the adjudications are `L5` and `L6` | every claim of the plan is refuted or stands; the five specs survive a reader who did not write them | `9366418` `3e15e48` |
 | J2 | S1-S5 | funky-judge `PAIR` | **Done.** Two rounds over the body as frozen in `.judge/inputs/pr-body.md`; the adjudication is `L7` | the claims of the commit and the PR body each hold against the tree | `L7 (this commit)` |
-| J3 | S1-S5 | funky-judge `SINGLE` | **Runs on this commit**: every `T*` row is `done`, so the closing audit fires over the record | every `S#` accounted for by a row | `L8` |
+| J3 | S1-S5 | funky-judge `SINGLE` | **Done.** Ran over `873aa55`; the adjudication is `L8`, and the six advisory findings are #643 | every `S#` accounted for by a row | `L8 (this commit)` |
 
 ## Log
 
@@ -266,3 +266,32 @@ reaches the leg only through the suite's own pnpm-gated cases).
 **Merged** as PR #642 (merge `a93f9e8`), closing #641. Every check terminal and green, the new leg
 included, after the correction moved it from a green that proved nothing to a green that proves the
 installed npm ran.
+
+### L8 — J3, the closing audit: three rows, all won, and one gap that cannot be closed
+
+`J3`, `SINGLE`, over `873aa55:odd/tasks/toolchain-and-artifact-budgets.md` — blob
+`359234c014aefa8f05682ac3b82742f6b80cf54d`, sha256
+`345249ed1bbc26a6758eee61469b0f6de0e1bdbd41f923695c475a937a96409a`, 268 lines, one instrument
+(`jd-judge-a`, `opencode-go/deepseek-v4.1-flash`). Nine questions, three rows, each re-measured here.
+
+**Won — two cells named one commit for work that lives in two.** `J1`'s row names `L5` and `L6` while its
+cell pointed at `9366418` alone, and `L6` arrives in `3e15e48`; `T5`'s "the Log here" spans that commit and
+this one. Both cells now carry every commit that holds their work. The judge also re-ran what the record
+quotes rather than trusting it: 19/19 on `tests/release-workflow.test.js`, 45 diff lines in `4adf1c9`
+(43 additions, 2 deletions), 14 files and 1,075 changed lines against `main`, and `gh pr checks 642` with
+nine checks, all terminal and passing.
+
+**Won — J2's freeze was cited by a path, and the path has moved on.** `.judge/inputs/pr-body.md` is scratch
+and gitignored, and it now holds the body that names `4adf1c9`: the bytes both rounds judged are gone. The
+record cannot recover them, so it names them: round 1 was 30 lines, sha256
+`ce6e1360d4bb339d873715c3aeff0fcb9db46de029dc462fd57428234be5c54a`; round 2 was 35 lines, sha256
+`9760c005029ade114c86567cee07b754b793ab7107657280cbeeb39088e60906`. A hashed artifact that is later
+overwritten leaves a citation of a hash, and this Log says exactly that instead of implying otherwise. J1's
+rounds survive the same question because they froze *this* document, which is versioned.
+
+**Won — six advisory findings and no destination.** They are #643 now, each with its location and what it
+costs, so "later work" has an address instead of a wish.
+
+`J3` is closed: every `S#` is answered by a row, every row that answers work no `S#` names is declared in
+`L6`, and the tree that merged as `a93f9e8` was green on every gate this batch touched — suite, self-scan,
+the drift leg, and the native review.
