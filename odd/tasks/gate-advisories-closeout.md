@@ -138,3 +138,11 @@ and `NEUTRAL`.
   rules pass. The carrier, measured outside the workflow because the workflow cannot be run here: a `false`
   command under `|| status=$?` plus the carrier exits 1 and runs nothing after it, a `true` run continues, and
   `grep -qx 'ℹ fail 0'` over a log holding `ℹ fail 3` exits 1.
+- L7 — `J2` round 1 on the pull request body at `sha256 03afa535…`
+  (`sha256sum C:/Users/cb147/AppData/Local/Temp/pr-body-gate-advisories.md`), `PAIR`, blind, two instruments: nine
+  rows, all confirmed. Both found the defect that mattered — the `review-stage` citations were the tree's **before**
+  the change, so at this head they landed inside `stageShasum`. Corrections: `:179`, `:181`, `:182-185`, `:187` and
+  `:132` at head; "all six rules pass" replaced by the run's own summary (`0 errors · 0 warnings · 0 info · 11
+  passing · 2 skipped`, two rules not verified by name); the two moved test files named in the inventory; the
+  `grep -qx` premise and the `pull_request` path trigger marked as borrowed. One round, not two: every correction is
+  a citation or a count re-read from the tree, and none is a new claim.
