@@ -95,7 +95,7 @@ and `NEUTRAL`.
 | T1 | S3 | `packedReport(root)` as the single read; `run` takes one injected `read` and derives both numbers from it; `packedSizes` removed and the four `sizes` call sites in `tests/pack-guard.test.js` migrate; RED is `packedReport`'s absence and the single-invocation test counts calls on one seam; `packedStdout` stays where it is, so the source scan at `tests/pack-guard.test.js:122-127` keeps passing | inline, test first | `b20ddd2` |
 | T2 | S4 | `stageId(id)` pure and exported as `review`'s first statement, `i` flag dropped, uppercase refused with its own message, `main`'s shape guard dropped, JSDoc corrected; three tests touching neither the network nor the filesystem — the exact literal reason line, `main(['not-a-stage-id'])` returning 2 with that line (which is the ordering proof), and the JSDoc's claim | inline, test first | `ac9e02e` |
 | T3 | S5 | drift captures the suite with the carrier line and its guard step carries all three assertions; extraction contract scoped to the gate step, stem up to the first operator, both directions asserted; test extended | inline, test first | `b867460` |
-| T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | — |
+| T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | `c2794a7` |
 | J1 | S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | `3f9f847` |
 | J2 | S2 | the pull request body judged blind, `PAIR`, before it opens | `jd-judge-a` + `jd-judge-b` | — |
 | J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | — |
@@ -146,3 +146,21 @@ and `NEUTRAL`.
   passing · 2 skipped`, two rules not verified by name); the two moved test files named in the inventory; the
   `grep -qx` premise and the `pull_request` path trigger marked as borrowed. One round, not two: every correction is
   a citation or a count re-read from the tree, and none is a new claim.
+- L8 — closed by PR [#645](https://github.com/MaxGB23/funky-secure/pull/645), merged as `c2794a7` on 2026-12-08,
+  which closed #643. The gate was read immediately before the merge: nine checks `SUCCESS` and zero states outside
+  `SUCCESS`/`SKIPPED`/`NEUTRAL`, `mergeStateStatus` `CLEAN`. `newest-tools` — the drift leg this change rewrites —
+  passed on `089ed56` ([run 47962076125](https://github.com/MaxGB23/funky-secure/actions/runs/47962076125)), so the
+  carrier, the three guards and the amended extractor ran on `npm@latest` and `pnpm@latest`, which is the half no
+  local run could measure — `gh run view 47962076125 --json jobs` lists both new steps as `success`, the gate step
+  with the capture and the carrier and the guard step after it. At the merged head: suite 1081 tests / 1080 pass / 0
+  fail / 1 skip, `pack-guard` 83 files
+  and the same `410304 B` / `1032303 B`, self-scan `0 errors · 0 warnings · 0 info · 11 passing · 2 skipped`. The
+  branch was first named `bug/gate-advisories` and `check-pr-policy` refused it — `bug` is a label, not a branch
+  type — so it was renamed to `fix/gate-advisories` before any pull request existed, and the abandoned name was
+  deleted from the remote while it held nothing. The push run on `main` for `c2794a7` passed: run `47981845760`,
+  seven jobs `success` and `pr-policy` `skipped`, which is what a push to `main` produces and is not a failure.
+  `node scripts/wait-for-ci.js c2794a7` could not report it and said `no run for this commit yet` until it exited
+  2 — unknown, never a failure. Cause measured: the script resolves its argument with `git rev-parse` (`:237`)
+  because `gh run list --commit` matches nothing for an abbreviated SHA (`:202-204`), and the merge commit existed
+  only on the remote until the local pull. `gh run list --commit c2794a7` → 0 rows;
+  `--commit c2794a7cb4eac97af39b923bb3f0b7b4307c05e4` → 1. The order that works is pull, then wait.
