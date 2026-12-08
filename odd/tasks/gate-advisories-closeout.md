@@ -92,11 +92,11 @@ and `NEUTRAL`.
 
 | ID | Spec | Work | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S3 | `packedReport(root)` as the single read; `run` takes one injected `read` and derives both numbers from it; `packedSizes` removed and the four `sizes` call sites in `tests/pack-guard.test.js` migrate; RED is `packedReport`'s absence and the single-invocation test counts calls on one seam; `packedStdout` stays where it is, so the source scan at `tests/pack-guard.test.js:122-127` keeps passing | inline, test first | — |
-| T2 | S4 | `stageId(id)` pure and exported as `review`'s first statement, `i` flag dropped, uppercase refused with its own message, `main`'s shape guard dropped, JSDoc corrected; three tests touching neither the network nor the filesystem — the exact literal reason line, `main(['not-a-stage-id'])` returning 2 with that line (which is the ordering proof), and the JSDoc's claim | inline, test first | — |
-| T3 | S5 | drift captures the suite with the carrier line and its guard step carries all three assertions; extraction contract takes the stem up to the first operator and asserts both directions; test extended | inline, test first | — |
+| T1 | S3 | `packedReport(root)` as the single read; `run` takes one injected `read` and derives both numbers from it; `packedSizes` removed and the four `sizes` call sites in `tests/pack-guard.test.js` migrate; RED is `packedReport`'s absence and the single-invocation test counts calls on one seam; `packedStdout` stays where it is, so the source scan at `tests/pack-guard.test.js:122-127` keeps passing | inline, test first | `b20ddd2` |
+| T2 | S4 | `stageId(id)` pure and exported as `review`'s first statement, `i` flag dropped, uppercase refused with its own message, `main`'s shape guard dropped, JSDoc corrected; three tests touching neither the network nor the filesystem — the exact literal reason line, `main(['not-a-stage-id'])` returning 2 with that line (which is the ordering proof), and the JSDoc's claim | inline, test first | `ac9e02e` |
+| T3 | S5 | drift captures the suite with the carrier line and its guard step carries all three assertions; extraction contract scoped to the gate step, stem up to the first operator, both directions asserted; test extended | inline, test first | `b867460` |
 | T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | — |
-| J1 | S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | — |
+| J1 | S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | `3f9f847` |
 | J2 | S2 | the pull request body judged blind, `PAIR`, before it opens | `jd-judge-a` + `jd-judge-b` | — |
 | J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | — |
 
@@ -130,3 +130,11 @@ and `NEUTRAL`.
   the extractor's stem-up-to-first-operator rule with both directions asserted, and byte identity pinned by
   `main(['not-a-stage-id'])` rather than by a source scan. **The family's cap of two judged rounds is reached:**
   the corrections are pinned by the tests of T1–T3, and a third round is the owner's decision, not mine.
+- L6 — measured at `b867460` after T3, by the parent: `node --test` → `tests 1081`, `pass 1080`, `fail 0`,
+  `skipped 1`, exit 0 (1074 before the branch: two in `pack-guard`, three in `review-stage`, two in
+  `ci-coverage`); `node scripts/pack-guard.js` → `83 packed files against 11 entries of the files contract` and
+  `410304 B packed and 1032303 B unpacked against the 460000 B / 1140000 B ceilings`, exit 0 — the numbers it
+  printed when it read twice; `node bin/funky-secure.js scan --scope repo --fail-on warn` → exit 0, all six
+  rules pass. The carrier, measured outside the workflow because the workflow cannot be run here: a `false`
+  command under `|| status=$?` plus the carrier exits 1 and runs nothing after it, a `true` run continues, and
+  `grep -qx 'ℹ fail 0'` over a log holding `ℹ fail 3` exits 1.
