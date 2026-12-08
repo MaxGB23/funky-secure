@@ -98,7 +98,7 @@ and `NEUTRAL`.
 | T4 | S1, S7 | `I-109`..`I-111` with their units, one pull request closing #643 | inline | `c2794a7` |
 | J1 | S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | `3f9f847` |
 | J2 | S2 | the pull request body judged blind, `PAIR`, before it opens | `jd-judge-a` + `jd-judge-b` | `089ed56` |
-| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | — |
+| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | `b363ce5` |
 
 ## Log
 
