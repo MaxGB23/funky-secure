@@ -31,10 +31,10 @@ manifest and `git status --porcelain` taken before and after each run: `yarnpkg/
 `shadcn-ui/ui` (6 411), the five this page has always named, among all ten. Every one of the ten ended with an
 empty `git status` and identical file hashes, which is the claim.
 
-Those clones were removed on 2026-12-08 — `ls -d M:/pruebas/real` answers no such directory — so every row here that
-names them is a **photo**: a measurement taken at the sha the row carries, not something a reader can re-run without
-cloning those repositories again at those shas. What it would take is stated per row, and the numbers are left exactly
-as they were measured, because what a photo is worth is that nobody edited it.
+Those clones are gone as of 2026-12-08 — `ls -d M:/pruebas/real` answers `No such file or directory`, exit 2 — so
+every row here that names them reports a measurement taken while they were on disk, not something a reader can re-run
+without cloning those repositories again. The numbers are left exactly as they were measured, because what a photo is
+worth is that nobody edited it.
 
 ## Determinism and scale
 
