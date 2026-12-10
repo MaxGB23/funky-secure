@@ -31,6 +31,11 @@ manifest and `git status --porcelain` taken before and after each run: `yarnpkg/
 `shadcn-ui/ui` (6 411), the five this page has always named, among all ten. Every one of the ten ended with an
 empty `git status` and identical file hashes, which is the claim.
 
+Those clones are gone as of 2026-12-08 — `ls -d M:/pruebas/real` answers `No such file or directory`, exit 2 — so
+every row here that names them reports a measurement taken while they were on disk, not something a reader can re-run
+without cloning those repositories again. The numbers are left exactly as they were measured, because what a photo is
+worth is that nobody edited it.
+
 ## Determinism and scale
 
 | Claim | How | Where |
@@ -197,7 +202,7 @@ A total is not a subtotal. This page first carried 89, 68, 206 and 96 as the *to
 `exact-versions` subtotals (and 89 is `berry` without `workflow-permissions`). An independent agent re-ran the
 five clones and measured 121, 74, 277 and 129; re-measured at the close of the defect batch, the same command
 answers 121, 75, 281 and 129 — and `e923280` answers that too, so the note's 74 and 277 do not reproduce from the
-clones on disk and the batch moved neither. The rows above name the rule whose count they quote, and this note
+clones this page measured, and the batch moved neither. The rows above name the rule whose count they quote, and this note
 stays because the error is the one a reader is most likely to repeat.
 
 Re-derived at `219608c` for this page, two totals moved and the rest did not: `yarnpkg/berry` answers 119 and
