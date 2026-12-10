@@ -30,19 +30,22 @@ with a named reason and the next step; the fallback branch gains the test it has
 
 **S4 — U2: the gate breaks when the machine's temp path has a space.** `scripts/pack-smoke.js:40` joins
 `[npm, ...args]` into one `execSync` line, and its callers hand it paths: `:100` (`['pack','--pack-destination',
-scratch,'--json']`) and `:109` (`['install', tarball, …]`). **Measured**: with `TEMP`/`TMP` set to a directory
-containing a space, `node scripts/pack-smoke.js` exited **1** with
+scratch,'--json']`) and `:109` (`['install', tarball, ...]`). **Measured**: with `TEMP` and `TMP` set to
+`C:/Users/cb147/AppData/Local/Temp/space test dir`, `node scripts/pack-smoke.js` exited **1** at the pack call
+(`:100`) with
 `npm error path M:\funky-secure-v2\dir\funky-secure-pack-hHKyXh\package.json` — the joined line split at the space, so
 npm looked for the package somewhere that does not exist. Requirement: npm is invoked without a shell, through the
-resolution `pack-guard` already carries (`npm_execpath`, then the CLI bundled with the interpreter, then `PATH`), and
-the property is testable with a spaced path. **Two candidates were refuted and are not units:** the `review()`
+resolution `pack-guard` already carries (`npm_execpath`, then the CLI bundled with the interpreter, then `PATH`),
+which the cure must **export** rather than copy — `npmCli` is private at `scripts/pack-guard.js:168` and only
+`npmOnPath` is exported at `:140` — and the property is testable with a spaced path. **Two candidates were refuted and are not units:** the `review()`
 residue — `cwd` is an `execSync` *option*, never a token, and the only argument that travels is the UUID `stageId`
 validates (`scripts/review-stage.js:64`, `:179`), so no path reaches a command line and no command shows a defect; and
 `scripts/probe-remediation.js:249`, which runs the command the tool *prints* in the shell it exists to test, so the
 string is its input and the shell is the point.
 
-**S5 — U3: the report counts findings and calls them rules.** **Measured** at `5ee51c0` on a scratch repository with
-two unreadable workflows (`--preset baseline`, exit 1): the verdict reads `verdict  FAIL (threshold: error · 9 rules
+**S5 - U3: the report counts findings and calls them rules.** **Measured** at `5ee51c0` in a scratch repository — `git init`, a minimal `package.json`, and two files under
+`.github/workflows/` that do not parse (a tab-indented key under `jobs:`, and an unclosed flow mapping) — then
+`node bin/funky-secure.js scan --scope repo --preset baseline` → exit 1: the verdict reads `verdict  FAIL (threshold: error · 9 rules
 not verified:`, the body prints `–  2 rules not verified: Package manager, Quarantine` and a second line whose head is
 `–  12 rules not verified: Pinned actions, Pinned actions, Bot auto-merge, Bot auto-merge, CI …` (captured through a
 column cut, so the labels after `CI` are not part of this claim), and the footer prints `not verified  1 rule did not
@@ -50,17 +53,20 @@ answer`. The block's number is a **finding** count by construction — `src/lib/
 `plural(skipped.length, …) not verified:` — and its labels repeat because it maps findings, while the verdict counts
 distinct ids (`:468-479`, `:715-719`). So `9` and `12` answer the same question differently, `2` is correct for its own
 block, and the footer is a different question: it counts the skips no block printed, already deduped by `byRule.size`
-(`:408`). Requirement: the block counts and names distinct rules and agrees with the verdict; `docs/spec/report.md`
-carries the sentence in the **skips paragraph at `:242`** — "Two or more skipped rules in one target" — which does not
+(`:408`). Requirement: the block counts and names distinct rules and agrees with the verdict — and the collapse condition
+moves with it, because `src/lib/render-human.js:219` keys on `skipped.length === 1`, so one rule skipping twice in a
+target prints a collapsed `1 rule not verified` line today where `docs/spec/report.md:244-246` requires that rule's
+own block with its reason and its command. The spec carries the sentence in the **skips paragraph at `:242`** - "Two or more skipped rules in one target" - which does not
 cover two skips of one rule, while the verdict's own distinct-rule sentence already exists at `:246-248`. The file has
 two `§10.3` headings (`:110` normative, `:138` original text), and the sentence to amend sits under the second. This is
 the batch's only packaged-surface change.
 
 **S6 — U4: two records state something no longer true.** Records are append-only, so each is cured by a dated entry,
 never a rewrite. (a) `odd/tasks/gate-advisories-closeout.md:76-77` cites `npm()` at `:195-198`; the function is at
-`:223-226` today, which `git grep -n 'execSync' scripts/review-stage.js` shows. (b)
-`odd/tasks/polish-closeout.md:65` still reads `J3 | … | pending` with every `T*` row landed, so a checkpoint fired and
-never ran. A third candidate was dropped: `odd/tasks/round-0.15.1-closeout.md:187` is not stale — it says J3 "runs
+`:223-226` today (`git grep -n 'execSync' -- scripts/review-stage.js` prints `24:` and `225:`, and
+`sed -n '223,226p'` shows `npm()`). (b)
+`odd/tasks/polish-closeout.md:65` still reads `J3 | ... | pending` while `T1`-`T4` at `:61`-`:64` carry commits and
+`J2 done` — `sed -n '65p' odd/tasks/polish-closeout.md` prints that row — so a checkpoint fired and never ran. A third candidate was dropped: `odd/tasks/round-0.15.1-closeout.md:187` is not stale - it says J3 "runs
 after this entry", and `L12` in the same document discharges it.
 
 **S7 — U5: `docs/validation.md` counts its clones two ways.** `:64` and `:198` say "the five clones"; `:124` says "the
@@ -68,8 +74,9 @@ ten clones under `M:/pruebas/real`", and `M:/pruebas/real` is absent (`ls -d M:/
 Requirement: one statement, plus the owner's decision on whether the page claims a measurement or declares a **dated
 photo**, the cheap and honest option being the photo with the sha each row was taken at.
 
-**S8 — U6: the branch pile.** **Measured**: `git ls-remote --heads origin | wc -l` → **186**;
-`git branch -r --merged origin/main | wc -l` → **184**; the difference is two heads, `docs/didactic-guide` and
+**S8 - U6: the branch pile.** **Measured**: `git ls-remote --heads origin | wc -l` → **186**; `git branch -r --merged origin/main` prints the
+symbolic `origin/HEAD -> origin/main` plus **184** heads, which is why `wc -l` on it answers 185 and the symbolic
+line is not a branch; `git branch -r --no-merged origin/main` prints exactly `docs/didactic-guide` and
 `docs/spec-pin-step`. The keep-list is produced at execution, never from this document: those two, plus the local
 branches whose records exist nowhere else (`docs/540-render-rebases`, `docs/541-migrate-step`, both without an
 upstream). Requirement: a dry run lists every target first, the owner approves that list, then deletion runs scope by
@@ -125,4 +132,16 @@ after `T7`.
   `stageId` citation moved to `:64`/`:179`; the `I-107`/`I-108` misattribution removed; "a full sha works" measured
   cross-repository; the S5 capture marked as truncated instead of quoted as a line; "three numbers" reduced to the two
   that disagree, with the footer's different question named; the record candidate at `round-0.15.1-closeout.md:187`
-  dropped as a forward reference; every unit now carries the command that shows its defect.
+  dropped as a forward reference; every unit now names the observation that admits it — S3, S4 and S8 a command and its
+  output, S5 a recipe a reader can repeat, S6 the line a reader can print.
+- L4 — `J1` round 2 on blob `d3909b15…` (`PAIR`): eight rows, seven confirmed and one refuted. Refuted: that S4's
+  quoted error could not follow from a first-space split. It does — the tail after the space becomes a positional and
+  npm resolves it against `cwd`, giving `M:\funky-secure-v2\dir\funky-secure-pack-hHKyXh`, which is what both
+  instruments' readings describe; what survived is the row's other half, that the plan never named the setup directory
+  or the failing call, and it now names both. Confirmed: `git branch -r --merged origin/main | wc -l` answers 185, not
+  184, because the symbolic `origin/HEAD` line is not a branch, so S8 quotes the list instead of a count; U3's
+  requirement moves the collapse condition with the count (`render-human.js:219` keys on findings,
+  `report.md:244-246` requires that rule's own block); the resolver is private (`pack-guard.js:168`), so the cure
+  exports it; and S5 and S6 now carry a recipe and a printed line instead of a setup and a citation. **The family's
+  two-round cap is reached:** what remains is citations and one pipeline re-read from the tree, and a third round is
+  the owner's decision, not mine.
