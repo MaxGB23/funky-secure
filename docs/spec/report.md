@@ -239,13 +239,18 @@ whose `path` is absent is counted in the block of its target rather than dropped
 blocks are keyed by path, it gets one block of its own headed by the target kind alone, so the count a
 block prints and the count `summary` prints name the same set from two directions (#134, T15b).
 
-Skips collapse by target. Two or more skipped rules in one target print one `–` line naming the
-labels that were not verified and the command that expands them, `funky-secure scan --verbose`,
-instead of one block per skip. A target with exactly one skipped rule prints that rule's own block,
-symbol `–`: one reason and its verifying command fit in three lines, and a human should not have to
-pass a flag to read them. Neither shape changes the JSON document. The verdict counts the rules it
-did not verify once each and names them, so its count and its names agree even when a rule could not
-verify several files: a rule counted twice would be a name the reader cannot find. A run that emitted no
+Skips collapse by target. Two or more skipped findings in one target print one `–` line naming the
+rules that were not verified, each once, and the command that expands them, in place of one block per
+skip: `funky-secure scan --verbose`. That line counts rules and never the findings behind them — a
+rule that could not verify six files is one rule and one name — so its count and the labels it prints
+agree. A target with exactly one skipped finding prints that finding's own block, symbol `–`: one
+reason and its verifying command fit in three lines, and a human should not have to pass a flag to
+read them. Two skips of one rule are not that case: they are two reasons, so they cost the six lines
+the collapse exists to save. Neither shape changes the JSON document, and every skipped finding, its
+reason and its command, stays behind `--verbose`: a collapse moves the obligation and never drops it. The verdict
+counts the rules it did not verify once each and names them, so its count and its names agree even
+when a rule could not verify several files: a rule counted twice would be a name the reader cannot
+find. A run that emitted no
 finding is the one state where that count has nothing to count, and the verdict says `nothing ran`
 there instead (0038): the two decorations never share the line, because a skip is a finding and an
 unverified rule is a skip.
