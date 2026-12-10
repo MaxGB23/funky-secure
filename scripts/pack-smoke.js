@@ -14,14 +14,15 @@
  * inherits the npm configuration of the command that invoked it, so the output shape is not this
  * script's to assume.
  */
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { npmCli } from './pack-guard.js';
+
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 /** @param {string} message */
 function fail(message) {
@@ -30,14 +31,21 @@ function fail(message) {
 }
 
 /**
- * npm as a single shell command. Node refuses to spawn a `.cmd` without a shell on Windows, and a
- * single string is the one form whose quoting stays correct on both platforms.
+ * One npm run, without a shell: this interpreter, npm's own CLI entry point, then every argument as its
+ * own element.
+ *
+ * The tokens used to be joined into a single `execSync` line, and that only looked correct while no
+ * argument carried a space: with `TEMP` inside `...\Temp\space test dir` the line split there, the tail
+ * became a positional npm resolved against `cwd`, and the gate exited 1 asking for
+ * `<repo>\dir\funky-secure-pack-hHKyXh\package.json`. Arguments stay arguments here.
  * @param {string[]} args
  * @param {string} cwd
+ * @param {{ spawn?: Function, cli?: string }} [deps] `spawn` is the seam the test drives: the child
+ *   boundary, where the argv is final and no process needs to exist.
  * @returns {string}
  */
-function npmRun(args, cwd) {
-  return execSync([npm, ...args].join(' '), {
+export function npmRun(args, cwd, { spawn = execFileSync, cli = npmCli() } = {}) {
+  return spawn(process.execPath, [cli, ...args], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
