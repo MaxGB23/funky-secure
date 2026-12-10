@@ -156,6 +156,55 @@ test('the command line asks for the full commit, because an abbreviated one answ
   assert.doesNotMatch(calls[0], /--commit 7ddd30d /, 'the abbreviated form never reaches the API');
 });
 
+test('the command line refuses an abbreviated commit this clone cannot resolve, before any query', async () => {
+  // Measured on #647: `git rev-parse` fails for a merge commit that exists only on the remote, the
+  // fallback handed the abbreviated form to `gh run list --commit`, which matches nothing, and the
+  // command spent its whole 900 s budget reading that empty answer as "no run yet". Refusing up front
+  // is the same exit 2 in one line. The exec throws, so a query in this test is a failure, not an
+  // assertion about a count.
+  const out = capture();
+
+  const code = await run({
+    argv: ['c2794a7'],
+    resolveSha: (argument) => argument,
+    exec: () => {
+      throw new Error('the API was queried for a commit this clone does not have');
+    },
+    out,
+  });
+
+  assert.equal(code, UNKNOWN, 'unknown, never a failure: nothing was measured');
+  assert.match(out.text, /c2794a7 is not in this clone/, 'the message names the reason');
+  assert.match(out.text, /git fetch origin/, 'and the next step');
+  assert.match(out.text, /full 40-character sha/, 'and the other way to reach the API');
+  assert.equal(out.text.split('\n').filter((line) => line !== '').length, 1, 'one line, no wait');
+});
+
+test('the command line passes a full commit through without resolving it', async () => {
+  // A full sha needs no resolution: the API matched it for a commit this clone does not have. The
+  // planted `resolveSha` would break the query if it were consulted, so the counter proves it was not.
+  const fullSha = 'b4461f676ef8608210d23334efd62d7121ec9041';
+  const { exec, calls } = scripted([started([COMPLETED]), viewed(MATRIX)]);
+  const out = capture();
+  let resolutions = 0;
+
+  const code = await run({
+    argv: [fullSha],
+    exec,
+    sleep: async () => {},
+    out,
+    resolveSha: () => {
+      resolutions += 1;
+      return 'unresolvable';
+    },
+  });
+
+  assert.equal(code, PASS);
+  assert.equal(resolutions, 0, 'a full sha is passed to the API as given');
+  assert.equal(calls[0].match(/--commit /g).length, 1, 'one --commit pair');
+  assert.match(calls[0], new RegExp(`--commit ${fullSha} `), 'and its value is the full sha, unchanged');
+});
+
 test('a wait that is still undecided says so once per change, so it never looks hung', async () => {
   const { exec } = scripted([
     started([{ ...COMPLETED, status: 'in_progress', conclusion: null }]),
