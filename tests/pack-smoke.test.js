@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { packedFilename } from '../scripts/pack-smoke.js';
+import * as packSmoke from '../scripts/pack-smoke.js';
 
+const { packedFilename } = packSmoke;
 const ROOT = join(import.meta.dirname, '..');
 const PACK_SMOKE = join(ROOT, 'scripts', 'pack-smoke.js');
 
@@ -58,6 +60,54 @@ test('names the problem instead of handing a downstream join a filename it does 
       `expected a one-line npm pack error for ${stdout}`,
     );
   }
+});
+
+/**
+ * The measured defect: with `TEMP` and `TMP` pointing at `...\Temp\space test dir`, the gate exited 1 at
+ * its pack call with `npm error path M:\funky-secure-v2\dir\funky-secure-pack-hHKyXh\package.json`,
+ * because the joined command line split at the space and npm resolved the tail against `cwd`.
+ *
+ * The seam is `npmRun`'s injected `spawn`: every npm call already went through that one function, and it
+ * is the last boundary before a child process exists, so a fake spawn shows exactly the argv npm would
+ * receive without starting npm and without the network.
+ */
+test('runs npm without a shell, so a scratch path with a space in it stays one argument', () => {
+  const spaced = join(tmpdir(), 'space test dir', 'funky-secure-pack-hHKyXh');
+  const tarball = join(spaced, 'funky-secure-0.10.0.tgz');
+  const consumer = join(spaced, 'consumer');
+  const cli = join('C:', 'nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const calls = [];
+  const spawn = (file, argv, options) => {
+    calls.push({ file, argv, options });
+    return JSON.stringify(PACKED);
+  };
+
+  const packed = packSmoke.packedFilename(
+    packSmoke.npmRun(['pack', '--pack-destination', spaced, '--json'], ROOT, { spawn, cli }),
+  );
+  packSmoke.npmRun(
+    ['install', tarball, '--no-audit', '--no-fund', '--ignore-scripts', '--loglevel', 'error'],
+    consumer,
+    { spawn, cli },
+  );
+
+  assert.equal(packed, 'funky-secure-0.10.0.tgz');
+  assert.equal(calls.length, 2, 'the smoke test still packs once and installs once');
+  assert.deepEqual(
+    calls[0].argv,
+    [cli, 'pack', '--pack-destination', spaced, '--json'],
+    'the spaced scratch path must reach npm as one argument, not as tokens a shell would split',
+  );
+  assert.deepEqual(
+    calls[1].argv,
+    [cli, 'install', tarball, '--no-audit', '--no-fund', '--ignore-scripts', '--loglevel', 'error'],
+    'the tarball path is one argument for the install too',
+  );
+  for (const call of calls) {
+    assert.equal(call.file, process.execPath, 'npm is run by this interpreter, so no shell is involved');
+    assert.equal(call.options.shell, undefined, 'a shell would split a path that carries a space');
+  }
+  assert.equal(calls[1].options.cwd, consumer, 'the install still runs in the consumer directory');
 });
 
 test('asks npm for JSON, so the invoking npm config cannot change the output shape', () => {

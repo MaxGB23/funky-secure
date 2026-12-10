@@ -164,8 +164,13 @@ export function npmOnPath({
   return found;
 }
 
-/** npm's own CLI entry point, run by this interpreter: a `.cmd` shim is not spawnable without a shell. */
-function npmCli() {
+/**
+ * npm's own CLI entry point, run by this interpreter: a `.cmd` shim is not spawnable without a shell.
+ * Shared with `pack-smoke.js`, which spawns npm the same way and would otherwise carry a copy of this
+ * order — `npm_execpath`, then the CLI bundled with the interpreter, then `PATH`.
+ * @returns {string}
+ */
+export function npmCli() {
   const candidates = [
     process.env.npm_execpath,
     join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
