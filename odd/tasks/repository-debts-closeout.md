@@ -13,8 +13,11 @@ standing rule — decided last, by him — and is not a row of this document.
 
 **S2 — Nothing enters without a measurement.** A unit is a row here only if a command run at `5ee51c0` shows the
 defect, and the row quotes that command and its output. A plausible sentence about someone else's software, or a
-memory of a defect, is not admission. Three candidates died on this rule before the plan was written (S4 names two,
-and the third was a stale row of `odd/tasks/next-release-backlog.md:321` that `e9251d1` had already cured).
+memory of a defect, is not admission. **Six candidates died on it, in two groups.** Before the plan was written,
+triage closed three: the 0.15.1 field findings A and B (`#601`, `#602`) and a row of
+`odd/tasks/next-release-backlog.md:321` that `e9251d1` had already cured. After it was written, the two judged rounds
+closed three more: the `review()` residue and `scripts/probe-remediation.js:249` (S4), and a stale line of
+`round-0.15.1-closeout.md:187` that a forward reference already discharged (S6).
 
 **S3 — U1: `wait-for-ci` stops spending its budget on a query that cannot match** (#647).
 `scripts/wait-for-ci.js:240` returns the argument unchanged when `git rev-parse` fails, so a merge commit that exists
