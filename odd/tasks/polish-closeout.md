@@ -39,7 +39,7 @@ zero-write plan at `:302-304`. Each site is corrected by the rule its own locati
    corrected line and keeps the row it corrects.
 
 Two more sites surfaced while implementing, both under rule 3's route:
-`odd/tasks/pendings-closeout.md:30` cites I-99 at `docs/decisions.md:286`, which #572's dedupe moved to `:144`, and
+`odd/tasks/pendings-closeout.md:29` cites I-99 at `docs/decisions.md:286`, which #572's dedupe moved to `:144`, and
 `odd/tasks/docs-drift-audit.md:47` reads `docs/decisions.md:29` as D-9 while `:29` carries D-7 and D-9 sits at
 `:31`. The delivered count is five, and this record states it rather than leaving the plan's three standing.
 
@@ -62,7 +62,7 @@ agreement — so this unit changes no status and the issue names that decision a
 | T2 | S3 | The conflict-only plan in `docs/cli.md`, with the guard that pins **both halves** of the claim | inline, test first | `fe883f0` (PR #586) | J2 done, 3 + 0 rows |
 | T3 | S4 | Five citations, each by its own rule | inline, docs only | `7fac73e` (PR #587) | J2 done, 5 + 1 rows |
 | T4 | S6 | The three `pending` registry cells name where their contracts live; no status change | inline, docs only | `3d4bc07` (PR #588) | J2 done, 2 + 0 rows |
-| J3 | — | Closing audit over the batch's records and claims | `jd-judge-a`, `SINGLE` | — | pending |
+| J3 | — | Closing audit over the batch's records and claims | `jd-judge-a`, `SINGLE` | `a06e9e6` | done, 5 rows |
 
 ## Log
 
@@ -136,3 +136,11 @@ agreement — so this unit changes no status and the issue names that decision a
   "§8.1 R1" while R1 lives under §8.2 (`docs/spec/rules.md:38`, `:40`) and the `(0036)` sentence sits at `:212`
   inside R1; both are corrected, the registry cell in this batch and the RFC in place because it is still a draft.
   **The cap is spent**: these corrections are not re-judged, and the record says so.
+- **L8 — three facts the record got wrong, appended 2026-12-08.** **J3 is not pending:** it ran at `a06e9e6`, which
+  L7 records, and the table above went on saying `pending` — a reader of the table alone concluded the audit never
+  happened. The cell now names the freeze and the five rows, the way the other rows of this table name their
+  evidence. **A citation in S4 was off by one:** it said
+  `odd/tasks/pendings-closeout.md:30` and the citation sits at `:29` — false when written, not drift, and the same
+  class this batch exists to close, corrected in place as `7fac73e` corrected its own. **The 0036 registry cell** is
+  `284303f`, merged in PR #590, which L7's "in this batch" never named — #585 to #588 do not hold it. All three are
+  appended rather than rewritten, and none changes what the batch measured.
