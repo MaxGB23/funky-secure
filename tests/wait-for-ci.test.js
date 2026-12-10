@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 
 import { decideGate, query, run, wait, PASS, FAIL, UNKNOWN } from '../scripts/wait-for-ci.js';
 
@@ -129,7 +130,10 @@ test('the command line reads its options and stops at the first decided answer',
   const { exec } = scripted([started([COMPLETED]), viewed(MATRIX)]);
   const out = capture();
 
-  const code = await run({ argv: ['7ddd30d', '--timeout', '30', '--interval', '1'], exec, sleep: async () => {}, out });
+  // The one abbreviation every clone can resolve, shallow checkouts included: `7ddd30d` was resolved
+  // from the full history this test happened to run in, and CI's checkout does not carry it.
+  const shortHead = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+  const code = await run({ argv: [shortHead, '--timeout', '30', '--interval', '1'], exec, sleep: async () => {}, out });
 
   assert.equal(code, PASS);
   assert.match(out.text, /test \(ubuntu-24\.04, 22\): success/);
