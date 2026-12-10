@@ -22,6 +22,8 @@ export const UNKNOWN = 2;
 const ACCEPTED = new Set(['success', 'skipped', 'neutral']);
 const DEFAULT_TIMEOUT_SECONDS = 900;
 const DEFAULT_INTERVAL_SECONDS = 15;
+/** The only form `gh run list --commit` matches; anything shorter answers an empty list. */
+const FULL_SHA = /^[0-9a-f]{40}$/;
 
 /**
  * The gate, as a function of what the API answered. No clock, no process: the three callers — the
@@ -204,6 +206,12 @@ export async function wait({
  * would read as "no run yet" and wait out the whole timeout for. That is what happened on the first
  * run of this script against its own merge commit.
  *
+ * A full 40-character sha is passed through unresolved, because the API matches it even for a commit
+ * this clone does not have: after a merge that exists only on the remote, `git rev-parse` fails and
+ * the fallback used to hand the abbreviated form to a query that cannot match. Anything else the
+ * clone cannot resolve is refused before the first query: the same exit 2, in one line, instead of a
+ * budget spent proving that an unmatchable query matches nothing.
+ *
  * @param {{ argv?: string[], exec?: Function, sleep?: Function, out?: { write: Function }, resolveSha?: (arg: string) => string }} [deps]
  * @returns {Promise<number>}
  */
@@ -252,8 +260,17 @@ export async function run(deps = {}) {
     return UNKNOWN;
   }
 
+  const target = FULL_SHA.test(sha) ? sha : resolveSha(sha);
+  if (!FULL_SHA.test(target)) {
+    out.write(
+      `wait-for-ci: ${sha} is not in this clone, and gh run list --commit cannot match an abbreviated sha: ` +
+        'git fetch origin, or pass the full 40-character sha\n',
+    );
+    return UNKNOWN;
+  }
+
   return wait({
-    sha: resolveSha(sha),
+    sha: target,
     exec,
     sleep,
     out,

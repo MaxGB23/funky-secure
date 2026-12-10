@@ -121,7 +121,10 @@ suite, the packed set and every `gh` child bounded by what is left of it. A step
 is `2` and never a red check — an unanswered gate is not a failed one.
 
 `node scripts/wait-for-ci.js <commit>` answers `0` passed, `1` failed and `2` unknown, and `2` never
-means failure: no run yet, still running, or the budget ran out. It reads the matrix and not the run
+means failure: no run yet, still running, the budget ran out, or the commit is not in this clone and could not
+be resolved — that last one is refused in one line instead of waiting out the budget. A full 40-character sha
+is passed to the API unresolved, because the API matches it even for a merge commit this clone has not
+fetched. It reads the matrix and not the run
 summary, and it waits on the commit and never on the branch. On a push to `main`, `pr-policy` reads
 `skipped`, because that job is guarded to pull request events.
 
