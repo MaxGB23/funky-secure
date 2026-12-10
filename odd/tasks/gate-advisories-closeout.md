@@ -184,3 +184,7 @@ and `NEUTRAL`.
     ``the workflow declares no step named `the leg ran the suite it claims` ``, exit 1. The amended extraction case
     was **not** red against the base: today's gate step already maps cleanly, and its RED needs a workflow whose
     argument changed — declared here rather than implied.
+- L10 — the citation this document carries for its own residue is stale: `npm()` is not at `:195-198` but at
+  `:223-226`. `git grep -n 'execSync' -- scripts/review-stage.js` prints `24:` and `225:`, and `sed -n '223,226p'`
+  shows `function npm(cwd, args)`. The residue itself stands unchanged — the guard closes the id path, not the shell
+  — and only the line number was wrong. Appended rather than edited, because this Log is evidence.

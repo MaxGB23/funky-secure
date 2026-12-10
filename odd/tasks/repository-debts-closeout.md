@@ -69,10 +69,13 @@ never a rewrite. (a) `odd/tasks/gate-advisories-closeout.md:76-77` cites `npm()`
 `J2 done` — `sed -n '65p' odd/tasks/polish-closeout.md` prints that row — so a checkpoint fired and never ran. A third candidate was dropped: `odd/tasks/round-0.15.1-closeout.md:187` is not stale - it says J3 "runs
 after this entry", and `L12` in the same document discharges it.
 
-**S7 — U5: `docs/validation.md` counts its clones two ways.** `:64` and `:198` say "the five clones"; `:124` says "the
-ten clones under `M:/pruebas/real`", and `M:/pruebas/real` is absent (`ls -d M:/pruebas/real` → no such directory).
-Requirement: one statement, plus the owner's decision on whether the page claims a measurement or declares a **dated
-photo**, the cheap and honest option being the photo with the sha each row was taken at.
+**S7 — U5: the page says the clones are on disk and none is.** `:28` and `:87`, `:223` and `:256` speak of "the ten
+repositories at `M:/pruebas/real`", and `:200` says "clones on disk"; that directory is absent (`ls -d
+M:/pruebas/real` → no such directory). The page does **not** miscount: `:31` reads "the five this page has always
+named, among all ten", so five named inside ten measured is its own distinction, and the first draft of this row was
+wrong about that. Requirement: one dated statement that the clone rows are a photo taken at the shas they name and
+that the clones were removed — the owner's choice, the dated photo rather than a re-measure — without touching a
+single measured number.
 
 **S8 - U6: the branch pile.** **Measured**: `git ls-remote --heads origin | wc -l` → **186**; `git branch -r --merged origin/main` prints the
 symbolic `origin/HEAD -> origin/main` plus **184** heads, which is why `wc -l` on it answers 185 and the symbolic
@@ -105,7 +108,7 @@ before its branch exists — `T1` is `#647`, which already exists.
 | T2 | S4 | `pack-smoke` invokes npm without a shell through the shared resolution; a test drives a spaced path; one PR | inline, test first | — |
 | T3 | S5 | the spec sentence first, in its own PR amending the skips paragraph at `docs/spec/report.md:242`; then the block counting distinct rules, goldens regenerated; two PRs | inline, test first | — |
 | T4 | S6 | two appended entries: the stale citation and the `polish-closeout` checkpoint run or dropped with its reason; one PR | inline, docs only | — |
-| T5 | S7 | `docs/validation.md`: one number for the clones and the dated-photo declaration the owner picks; one PR | inline, docs only | — |
+| T5 | S7 | `docs/validation.md`: a dated statement that the clone rows are a photo and the clones are gone, touching no measured number; one PR | inline, docs only | — |
 | T6 | S8 | the prune: dry-run list, owner approval, then deletion by scope; no PR | inline, owner-gated | — |
 | T7 | S9 | the release decision after T1-T5 land: `0.16.1` if T3 shipped, nothing otherwise | owner's words | — |
 | J1 | S1, S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | — |
@@ -145,3 +148,9 @@ after `T7`.
   exports it; and S5 and S6 now carry a recipe and a printed line instead of a setup and a citation. **The family's
   two-round cap is reached:** what remains is citations and one pipeline re-read from the tree, and a third round is
   the owner's decision, not mine.
+- L5 — corrected while executing T5, before its PR: S7's first wording said the page "counts its clones two ways".
+  It does not. `docs/validation.md:31` reads "the five this page has always named, among all ten", so the five and the
+  ten are the page's own distinction, and the row was my misreading rather than a defect. What survives, measured on
+  2026-12-08, is that the same page speaks of those clones in the present (`:28`, `:87`, `:200`, `:223`, `:256`) and
+  `M:/pruebas/real` no longer exists. T5 now declares the dated photo and touches no number. Third correction of the
+  batch to come out of reading rather than judging, and the same class as the two the judges caught.
