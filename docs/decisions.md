@@ -37,6 +37,7 @@ Nothing here restates the RFC. Each line names the decision and the section or f
 | D-15 | The RFC session ends with the document; implementation happens in another session. | whole document |
 | D-16 | R4 measures the gate, not the number: a preset-dependent floor, `warn` in `baseline`, `error` in `strict`. | 8.2 R4, 9.1, 9.4, 11.2 |
 | D-17 | The catalogue is thirteen: a `workflow_run` consumer that consumes an artifact from a `pull_request` run while holding a write token is a finding. The budget of 8.4 is answered in the rule's own terms, not waived (0035). | 8.2 R13, 8.4 |
+| D-18 | The product is an **auditor**, and starting a repository is the same audit at step zero rather than a scaffolding feature: what it is for is the verdict and the plan a reader acts on. `start` stays the first command because being the entry point and being the identity are different things, and a name is chosen for what a reader is looking for. The tagline, `docs/concept.md`'s opening, `package.json`'s description and `docs/cli.md:3` carry that position in the batch that follows `B7`, after the release; the four refusals — not an installer, not a network client, not stateful, not a writer except when asked — are what made "initializer" a promise of scaffolding the tool does not keep. Decided by the owner 2026-12-11. | `docs/concept.md`, `README.md`, `src/cli.js`, `docs/cli.md`, `package.json`, 6.1 |
 
 ## Implementation decisions (F0–F4, and after)
 

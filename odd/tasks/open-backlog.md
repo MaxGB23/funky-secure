@@ -50,7 +50,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
-it changed; `B6`'s `README.md` pointer landed already, with the philosophy batch.
+it changed.
 
 ## B1 — Ship `0.16.1`
 
@@ -340,7 +340,7 @@ say which binary to trust.
 ## B16 — Rename `docs/concept.md`
 
 **Problem.** "Concept" is a weak retrieval cue: a reader looking for the philosophy types *philosophy*, *position* or
-*principles*, and the page is reachable today only by someone who already knows it is there. the pointers landed with the
+*principles*, and the page is reachable today only by someone who already knows it is there. The pointers landed with the
 philosophy batch; the name remains.
 
 **Justification.** A name is the first pointer, and this one does not carry its own meaning.
