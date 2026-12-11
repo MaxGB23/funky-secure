@@ -190,23 +190,28 @@ nothing. The harness must satisfy it; the assertions land with the harness that 
 **Docs.** Modifies `docs/field-loop.md`, adding the rule, the recipe and the exception; the harness header repeats it,
 because the person running it reads the script.
 
-## B6 — Make `docs/concept.md` findable as the philosophy page
+## B6 — Make the philosophy findable, and say what it is
 
-**Problem.** It holds the philosophy — "Not an installer", "Not a network client", "Not stateful", "Not a writer,
-except when asked" — and `docs/README.md`'s map has no row for it. The repository README does link it twice
-(`README.md:51` and `:218`), but neither link sits where a reader meets the tagline, and the owner's own question was
-whether a decision-maker would find it, not whether a search would.
+**Problem.** `docs/concept.md` holds the philosophy — "Not an installer", "Not a network client", "Not stateful",
+"Not a writer, except when asked" — and nobody points at it **as that**. `AGENTS.md`, the file every agent session
+reads first, does not name it; `docs/README.md`'s map has no row for it; `skills/funky-secure/SKILL.md` does not
+mention it. `README.md` links it twice — `:51` as the source for attack dates, `:218` as one line in a nine-item list —
+so a reader who arrives looking for the product's position does not find it, and the owner called "Concept" a weak cue.
 
-**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the
-re-derivation is never the same twice.
+**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the re-derivation
+is never the same twice. The owner's standing rule makes this structural rather than cosmetic: a delegated decision is
+judged by whether it goes against the philosophy, which requires the delegate to have met it.
 
-**Success criterion.** A row in `docs/README.md`'s "I changed something. Where does it belong?" table naming it the
-page for the project's position; a link from `README.md` near the tagline; one hop from the front page.
+**Success criterion.** Three pointers, each naming the page as what it is: a row in `docs/README.md`'s map, a **concise**
+line in `AGENTS.md` (the rule that line introduces is `B17`), and a `README.md` link beside the opening paragraph that
+says the product's position rather than sources. **The rename is `B16` and comes later** — this row does not move the
+file.
 
-**Trigger.** With `B10`, or with `B1`'s `README.md` edit if it lands first. Both files are packed, so the release rule
-at the top of the index applies.
+**Trigger.** Now: it is the cheapest row here, and every other row is executed by a delegate that would otherwise work
+without it.
 
-**Docs.** Modifies `docs/README.md` and `README.md`. Creates nothing.
+**Docs.** Modifies `docs/README.md`, `AGENTS.md` and `README.md`. Creates nothing. `README.md` is packed, so nothing that
+writes it lands between the release word and the tag without being enumerated there.
 
 ## B7 — Decide the product's emphasis, then carry it spec-first
 
@@ -365,29 +370,6 @@ reads a package manager's version states which binary it reads and why that one 
 
 **Docs.** Modifies `docs/validation.md` if its rows name a manager version, and `docs/field-loop.md` if the recipe must
 say which binary to trust.
-
-## B6 — Make the philosophy findable, and say what it is
-
-**Problem.** `docs/concept.md` holds the philosophy — "Not an installer", "Not a network client", "Not stateful",
-"Not a writer, except when asked" — and nobody points at it **as that**. `AGENTS.md`, the file every agent session
-reads first, does not name it; `docs/README.md`'s map has no row for it; `skills/funky-secure/SKILL.md` does not
-mention it. `README.md` links it twice — `:51` as the source for attack dates, `:218` as one line in a nine-item list —
-so a reader who arrives looking for the product's position does not find it, and the owner called "Concept" a weak cue.
-
-**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the re-derivation
-is never the same twice. The owner's standing rule makes this structural rather than cosmetic: a delegated decision is
-judged by whether it goes against the philosophy, which requires the delegate to have met it.
-
-**Success criterion.** Three pointers, each naming the page as what it is: a row in `docs/README.md`'s map, a **concise**
-line in `AGENTS.md` (the rule that line introduces is `B17`), and a `README.md` link beside the opening paragraph that
-says the product's position rather than sources. **The rename is `B16` and comes later** — this row does not move the
-file.
-
-**Trigger.** Now: it is the cheapest row here, and every other row is executed by a delegate that would otherwise work
-without it.
-
-**Docs.** Modifies `docs/README.md`, `AGENTS.md` and `README.md`. Creates nothing. `README.md` is packed, so nothing that
-writes it lands between the release word and the tag without being enumerated there.
 
 ## B16 — Rename `docs/concept.md`
 
