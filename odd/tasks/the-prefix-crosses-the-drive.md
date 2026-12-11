@@ -171,12 +171,15 @@ tests, 0 fail. T4 landed as #558
 - **L9 — the native state, re-read 2026-12-11 at `f750861`, `gentle-ai` 5.1.0, `rdd=on` (global).** L7's
   successor is gone, not the authority: `review-be60ea5646d0c7df` is `escalated` again (its successor
   `review-c9d4f312d7d54d91` has a `terminal-consumption` record and no compact entry, so the burn removed the
-  edge), and `review-dfb9b75f4dfc1b19` is `superseded` by `review-640d5f082edbc13e`, which is itself
-  `escalated` — the pair is not invalidatable, because only a pristine `reviewing` authority can be
-  invalidated. `review reclaim` cannot touch any of them (it refuses an entry that held authority; all four
-  hold admitted lens results and findings) and `review repair --preflight` answers `unsupported` with no
+  edge), and `review-dfb9b75f4dfc1b19` is `superseded` by `review-640d5f082edbc13e` — status `recovered`, state
+  `escalated` — and the pair is not invalidatable, because only a pristine `reviewing` authority can be.
+  That recovery ran on 2026-11-24 with the recorded plan "the successor exists to be invalidated"; the
+  successor escalated instead, which is why the plan is named here as defeated rather than pending. `review reclaim` cannot touch any of them (it refuses an entry that held authority; the three that
+  still have store entries hold admitted lens results and findings, and the fourth has no entry left to
+  quarantine) and `review repair --preflight` answers `unsupported` with no
   `repository_binding`, so its rejected-validator release does not apply in this version. Each lineage is
   inert while no review of its target is due, and is cleared only by a maintainer-authorized `review
-  recover` (offered today for `be60ea`, into `review-204277b81472f856`; `recovery_target_unrepresentable`
-  for the rest, whose target diff is now empty) or a maintainer-authorized `review abandon`. No agent clears
+  recover` or `review abandon`. `gentle-ai review status --cwd .` renders, for `be60ea`, an `execute` transition
+  into the successor `review-204277b81472f856`; the rest render `collect` with
+  `recovery_target_unrepresentable`, their target diff now empty against the clean worktree. No agent clears
   them, nothing is disabled, and `review mode status` still reads `on`.
