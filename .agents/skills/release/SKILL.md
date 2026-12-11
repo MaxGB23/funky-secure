@@ -68,7 +68,8 @@ configured on a package and a package exists only after a first publish.
 
 1. **Green gate on that commit** — the agent. `node --test`,
    `node bin/funky-secure.js scan --scope repo --fail-on warn`, `node scripts/release-guard.js --tag
-   vX.Y.Z`, `node scripts/pack-smoke.js`. All of it runs again inside `prepublishOnly` at stage time.
+   vX.Y.Z`, `node scripts/pack-smoke.js`. All of it runs again inside `prepublishOnly` at stage time,
+   wherever npm may run lifecycle scripts.
 2. **Push the tag** — the agent, once the gate is green. `git tag vX.Y.Z && git push origin vX.Y.Z`, on
    the commit from step 1. `release-guard` compares the tag with `package.json`; a mismatch exits `2` and
    stages nothing.
