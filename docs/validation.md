@@ -317,7 +317,7 @@ message and never the account, because the gate's own message never prints it:
 
 | Mutation | The red it produced |
 |---|---|
-| a pasted `Users` separator and a sample account, appended to `docs/guide.md` | `1 home-directory hit(s) over 376 text files (44 hits compared, 2 binaries skipped) are not a placeholder:` then `docs/guide.md:292:22 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
+| a pasted `Users` separator and a sample account, appended to `docs/guide.md` | `1 home-directory hit(s) over 376 text files (44 hits compared, 2 binaries skipped) are not a placeholder:` then `docs/guide.md:291:22 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
 | a doubled-backslash JSON path — the same account behind four separators, inside a JSON string | `docs/guide.md:291:17 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
 | `c:/users/` in lowercase, the same account under it | `docs/guide.md:291:19 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
 | `<user>` inside a JSON string, the shape the redaction writes | **green**, and that is the mutation's point: a gate that reddens on the fix forbids the cure. `✔ no tracked file names a home directory that is not a placeholder`, `pass 15`, `fail 0` |
@@ -338,7 +338,9 @@ written down so that a reader who needs them does not have to find them:
 - **A path wrapped between the separator and the segment**, measured in the table above: the two halves are two
   lines and the gate reads a line at a time.
 - **A period after a segment**, also measured: it joins the capture, so a correct line that ends a prompt in a full
-  stop fails with a capture one byte longer than the placeholder. The cure is the line, never the list.
+  stop fails with a capture one byte longer than the placeholder. The cure is the line, never the list. `5cceeaf` extended the message: a capture that is a placeholder plus a trailing byte now says
+so on its own line, and the doctrine sentence is left out in that case, so re-running this mutation prints one more
+clause than the row above shows.
 - **The tool's own shortening of a captured path.** `src/lib/render-human.js` keeps the head of a long path, so a
   home directory survives the `…` it prints. That is `B23`, spec-first and unscheduled, and this gate makes no claim
   about it.

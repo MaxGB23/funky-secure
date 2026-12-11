@@ -121,3 +121,8 @@ is false. PR 2's gate is green at the tip and red on every mutation.
   spawn belongs inside the test body through the existing `trackedFiles` helper, because a git refusal must redden one
   test and not unload the file; and that `docs/validation.md` records an act that has happened, so it is written after
   the mutations run rather than promised in the same commit.
+- L5 — landed as #670 (`fdd9adc`) and #671 (`088bf31`), six commits in all: `0234df7`, `39982a2`, `7eab1a7`,
+  `238f55e`, `5cceeaf`, and the merges that carried them. When this Log was written it named none of them, and the
+  previous batch's `L15` had already called that a defect; this entry closes it. The gate stands at 376 text files,
+  46 hits and 0 offences, and its red path is proved by mutation — deleting the line that records an offence reddens
+  the test — rather than by the memory of a mutation someone ran once.

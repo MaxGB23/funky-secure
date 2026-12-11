@@ -46,7 +46,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
-| `B21` | Take the account name out of the tree and out of the artifact, and gate it | — | before `B1`, which would republish it | docs |
 | `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
 | `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
 
@@ -328,49 +327,6 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
-## B21 — The account name is in the tree, and inside the artifact
-
-**Problem.** A search for the maintainer's Windows account name answers **20** occurrences across 8 tracked
-files, and six of them shipped inside
-the `v0.16.0` tarball — `docs/learn/commands/init.md` five times and `docs/learn/commands/migrate.md` once —
-because `docs/learn/` is in the `files` contract. The name is the maintainer's Windows account, and it arrives
-whenever a capture is pasted from a real session.
-
-**Justification.** A package that tells the world the account name of the machine that built it is a small leak
-that grows with every pasted transcript, and the repository already wrote the convention that fixes it:
-`docs/cli.md:403` prints `C:\Users\…\pnpm.exe` and `docs/learn/01-before-you-start.md:22` prints
-`C:\Users\you>`. The fix is applying a rule this page already carries.
-
-**Success criterion.** The account-name search returns nothing; the home-path search returns only `…`, `you` or
-`<user>`; a test fails when a tracked file carries a home path whose segment is none of those; the packed set
-shrinks by a few bytes and no ceiling moves.
-
-**Amended** (2026-12-11, `L16`): the criterion above lists three placeholders, and the tree already carries six —
-`…`, `...`, `you`, `me`, `someone` and `<user>`, the last being the one the cleanup writes. `runneradmin` was a
-real captured account: its `Users` position became `<user>`, and its bare mentions — no `Users` in front —
-remain, which is exactly the blind spot the gate must declare. What closes this row is the gate reading the list from `docs/README.md`,
-not a count.
-
-**Cost, honestly.** The substitution is minutes. The gate is the work: it belongs with the drift tests, and it
-must accept the three placeholders above rather than banning the string `Users`. The **history is out of scope**:
-17 commits introduced or removed it, a rewrite needs the force-push this repository does not allow, and `0.16.0` already
-carries the name on the registry, immutably.
-
-**Measured** (appended 2026-12-11, `L15`): the search answers **18 occurrences across 6 files at `6e05d1d`**,
-**19 across 7 on `main` at `a8e1b2d`**, and **20 across 8 at `1a23622`** — the last being the state in which this
-batch had published two of them itself and then removed them. The number this row must close is the one on the
-commit the cleanup starts from, and the first version of this text quoted the batch's own.
-
-**Trigger.** Before `B1`, because that release republishes what `v0.16.0` has already shipped.
-
-**Docs.** Modifies `docs/learn/commands/init.md`, `docs/learn/commands/migrate.md`, `odd/evidence/e1-e8.md`,
-`odd/tasks/post-release-debt.md`, `odd/tasks/repository-debts-closeout.md` and
-`odd/tasks/gate-advisories-closeout.md`, `odd/tasks/delivery-truth.md` and `L14` of this page, which quotes
-the owner and is therefore the one occurrence a cleanup must redact with a note instead of deleting. This row
-names the name nowhere, after a review pointed out that it did.
-
-It also creates one test.
-
 ## B22 — The README opening, judged instead of rewritten a third time
 
 **Problem.** Two edits produced an opening the owner still refuses. `4f6a22b` (#663) put a philosophy pointer
@@ -551,5 +507,14 @@ only one that changes what the product prints.
   visibly. It also answers the doctrine `L15` wrote — that a record which edits itself cannot be cited — by making
   this entry the citation: `L14` is cited through `L16` from here, which is why the spot is marked rather than silently
   clean. Every other occurrence in the tree became `<user>`, and `runneradmin` — a real captured account the first
-  allowlist would have blessed — s `Users` position became `<user>`; its bare mentions, with no `Users` in front, remain and are the gate's
+  allowlist would have blessed — its `Users` position became `<user>`; its bare mentions, with no `Users` in front, remain and are the gate's
   declared blind spots.
+- L17 — `B21` landed in the `home-path-hygiene` batch: `0234df7` the redaction (merged as `fdd9adc`, #670), and
+  `39982a2` the gate with its allowlist in `docs/testing.md`, `.gitattributes`' false binary sentence, the
+  `CONTRIBUTING.md` row and `I-118`; `7eab1a7` the mutation record in `docs/validation.md`; `238f55e` `B23`'s
+  admission; `5cceeaf` the red path the first version of the gate never exercised (merged as `088bf31`, #671). The
+  account-name search returns nothing, and the gate is green over 376 text files with 2 binaries skipped, against the
+  eight placeholders it accepts. The artifact grew about 6 B, which corrects this row's own "shrinks". Two numbers in
+  it were edited in place before the merge rather than superseded — the commit count, from 14 to the measured 17, and
+  the placeholder list — and this entry is where they are marked, which is the form `L15` asked for and this batch
+  failed to follow twice.
