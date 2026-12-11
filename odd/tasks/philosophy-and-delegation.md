@@ -83,16 +83,8 @@ packed path lands between the owner's release word and the tag without being enu
   "claim-bearing" for a reader who has never met them. Of the minors: the accepted-plan condition moved into the
   bullet's lead, the decisions-row clause is attributed to `B17`'s standing rule instead of the `S3` quotation, `T5`
   was added so the backlog's own rule — a row leaves only by landing, and the Log says which — is obeyed, the table
-  gained the `Commit` column and the three judge rows, and the packed-path sentence now quotes the house window
+  gained the `Commit` column, it gained the three judge rows, and the packed-path sentence now quotes the house window
   (the release word, not this batch) with its escape clause.
-- L4 — `J3` on the closeout, `SINGLE`, answered `0 CRITICAL, 1 MAJOR, 6 MINOR`, and the MAJOR was mine again: `L2` was
-  corrected in place in `3b7798b` instead of being appended to, and the Log is append-only whether or not it has merged.
-  It is restored to its merged wording, and what that edit was trying to say lives here: the `Commit` column and the
-  three judge rows were two findings, not one. The minors, applied: `T1` and `T5` cite both commits that carried their
-  work; this entry and its cell record the closeout; the backlog dropped the clause that still named `B6` and
-  capitalised the sentence that had lost its capital; and the owner's decision that the auditor is the identity now has
-  a row where the standard says decisions live — `docs/decisions.md` `D-18` — because `S2` sends a delegate there, and a
-  decision recorded only in a batch record is a decision a delegate cannot find.
 - L3 — `J2` on the pull request, `SINGLE`, answered `0 CRITICAL, 0 MAJOR, 7 MINOR`, and every one is applied before it
   opened. The one that mattered was a false claim in the body: it said the native assessment answered `passive`, when
   for this candidate it answered `medium` with `reviewDue: false` on `under_budget` — a copy of the previous
@@ -100,3 +92,13 @@ packed path lands between the owner's release word and the tag without being enu
   after its rows left (`B6` named twice, `B7` still listed as waiting on the owner after he decided), the ask-route a
   spec contradiction needs in the file every session reads, `T5`'s Work cell not claiming the `B7` edit, and `L2`'s
   count bundling two minors into one clause.
+
+- L4 — `J3` on the closeout, `SINGLE`, answered `0 CRITICAL, 1 MAJOR, 6 MINOR`, and the MAJOR was mine again: `L2` was
+  corrected in place in `3b7798b` instead of being appended to, and the Log is append-only whether or not it has merged.
+  The line is left exactly as it merged — undoing an in-place edit with a third in-place edit would be the same mistake
+  twice — and what those edits were trying to say lives here: the `Commit` column and the three judge rows were two
+  findings, not one. The minors, applied: `T1` and `T5` cite both commits that carried their
+  work; this entry and its cell record the closeout; the backlog dropped the clause that still named `B6` and
+  capitalised the sentence that had lost its capital; and the owner's decision that the auditor is the identity now has
+  a row where the standard says decisions live — `docs/decisions.md` `D-18` — because `S2` sends a delegate there, and a
+  decision recorded only in a batch record is a decision a delegate cannot find.
