@@ -59,11 +59,11 @@ holds only the manifest and the workspace block:
 funky-secure init  ·  preset baseline  ·  plan only (nothing has been written)
 
 would write
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\package.json
+  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\package.json
     set packageManager   (sets packageManager to "pnpm@12.3.4")
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\package.json
+  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\package.json
     set devEngines.packageManager   (sets devEngines.packageManager to {"name":"pnpm","version":"12.3.4"} and writes no onFail)
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\pnpm-workspace.yaml
+  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\plan-a\pnpm-workspace.yaml
     managed block   (minimumReleaseAgeStrict: true, minimumReleaseAge: 1440 and savePrefix: '' turn the quarantine into a gate, declare the day the repository waits and stop a later pnpm add from saving a caret; creating pnpm-workspace.yaml makes this repository a pnpm workspace root)
 
 summary  3 writes · 0 already at policy · 0 conflicts
@@ -82,7 +82,7 @@ the only item is a conflict:
 funky-secure init  ·  preset baseline  ·  plan only (nothing has been written)
 
 conflicts
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\conflict-b\pnpm-workspace.yaml
+  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\conflict-b\pnpm-workspace.yaml
     managed block   (pnpm-workspace.yaml already declares minimumReleaseAge outside the managed block; two sources for one setting are not written)
 
 summary  0 writes · 0 already at policy · 1 conflict
@@ -94,7 +94,7 @@ That is exit `0`: a plan you can read, and a refusal you can act on. The same pl
 funky-secure init  ·  preset baseline  ·  applying the plan below
 
 conflicts
-  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\conflict-b\pnpm-workspace.yaml
+  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga94zLPy\fs-learn-capture\conflict-b\pnpm-workspace.yaml
     managed block   (pnpm-workspace.yaml already declares minimumReleaseAge outside the managed block; two sources for one setting are not written)
 
 summary  0 writes · 0 already at policy · 1 conflict
