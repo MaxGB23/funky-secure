@@ -51,6 +51,87 @@ test('a failed check removes its scratch directory instead of exiting past the f
   assert.deepEqual(scratchEntries(), before, 'no funky-secure-pack-* directory outlives the failure');
 });
 
+/**
+ * Run `body` with `npm_config_dry_run` set to `value`, and restore the environment exactly afterwards,
+ * including the case where the variable was absent: a leftover `npm_config_dry_run` would make every
+ * later test believe it runs under a dry run.
+ * @param {string} value
+ * @param {() => void} body
+ */
+function withDryRun(value, body) {
+  const key = 'npm_config_dry_run';
+  const had = Object.hasOwn(process.env, key);
+  const before = process.env[key];
+  process.env[key] = value;
+  try {
+    body();
+  } finally {
+    if (had) process.env[key] = before;
+    else delete process.env[key];
+  }
+  assert.equal(Object.hasOwn(process.env, key), had, 'the variable exists after the test iff it existed before');
+  assert.equal(process.env[key], before, 'the variable carries the value it carried before the test');
+}
+
+/**
+ * The measured defect (S3): with `npm_config_dry_run=true` inherited, `npm pack --json` exits 0, reports
+ * a `filename` and writes no file; `npm install <tgz>` exits 0 printing `added 1 package` and writes no
+ * `node_modules`; the installed binary is then missing and this gate threw a module error three steps
+ * later, which reads as a broken artifact instead of an unsupported rehearsal. The guard answers before
+ * the seam is reached, so the test proves both halves: the message names the dry run, and npm was never
+ * asked. Windows exports the variable in the case the caller wrote, so the name is matched without case.
+ */
+test('refuses to run under a dry run, before npm is reached', () => {
+  withDryRun('true', () => {
+    assert.throws(
+      () => main({ run: () => { throw new Error('npm was reached'); } }),
+      (error) =>
+        /dry run/.test(error.message) &&
+        !/npm was reached/.test(error.message) &&
+        !error.message.includes('\n'),
+      'a dry run must be refused with one line, before the nested pack is attempted',
+    );
+  });
+});
+
+/**
+ * npm reads a value out of the environment its own way: measured on npm 12.2.3, `npm pack` writes no
+ * tarball under `1`, `yes`, `on`, `0`, `no`, `off`, `FALSE` and a lone space as well as under `true`.
+ * A guard that compares the value with `true` is bypassed by every other spelling above, and the raw
+ * module error it exists to replace comes back with them.
+ */
+test('refuses every spelling of a dry run npm reads as true', () => {
+  for (const spelling of ['1', 'yes', 'on', '0', 'no', 'off', 'FALSE', ' ']) {
+    withDryRun(spelling, () => {
+      assert.throws(
+        () => main({ run: () => { throw new Error('npm was reached'); } }),
+        (error) =>
+          /dry run/.test(error.message) &&
+          !/npm was reached/.test(error.message) &&
+          !error.message.includes('\n'),
+        `npm reads "${spelling}" as true, so the guard must refuse it as it refuses true`,
+      );
+    });
+  }
+});
+
+/**
+ * The other half of the same measurement: an empty value is unset to npm and the word `false` is false,
+ * so under either a rehearsal can pass and the guard falls through to the gate. The seam throws
+ * `npm was reached` to prove the check ran instead of refusing.
+ */
+test('falls through to the gate on the values npm reads as false', () => {
+  for (const spelling of ['', 'false']) {
+    withDryRun(spelling, () => {
+      assert.throws(
+        () => main({ run: () => { throw new Error('npm was reached'); } }),
+        /npm was reached/,
+        `npm reads "${spelling}" as false, so the gate must run instead of refusing`,
+      );
+    });
+  }
+});
+
 test('reads the tarball name from the JSON array npm writes', () => {
   assert.equal(packedFilename(JSON.stringify(PACKED, null, 2)), 'funky-secure-0.10.0.tgz');
   assert.equal(packedFilename(JSON.stringify(PACKED)), 'funky-secure-0.10.0.tgz');

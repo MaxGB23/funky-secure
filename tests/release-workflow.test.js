@@ -13,6 +13,21 @@ const RELEASE = join(ROOT, '.github', 'workflows', 'release.yml');
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 /**
+ * A report file as `npm stage publish` leaves one: the gate's own lines, then npm's JSON, because
+ * `prepublishOnly` inherits the stage's stdout. A fixture that carries the JSON alone models the shape a
+ * runner with `ignore-scripts` on produces, which the reader refuses (S2).
+ * @param {string} json
+ * @returns {string}
+ */
+function gated(json) {
+  return [
+    'release-guard: the tag and the packed files agree with the contract',
+    'pack-guard: the packed set is the files contract',
+    json,
+  ].join('\n');
+}
+
+/**
  * The packed set section 14 of the contract names, in that order (S1). The root README is written
  * `./README.md` because npm reads an unanchored `README.md` in `files` as a basename glob and packs
  * `docs/README.md` and `docs/images/README.md` with it (measured with npm 11.15.0); the development
@@ -170,15 +185,17 @@ test('the stage id reaches the step summary, because approval happens after the 
 });
 
 test('the id npm reports is read where npm writes it, under the package name', () => {
-  const measured = JSON.stringify({
-    'funky-secure': {
-      id: 'funky-secure@0.10.2',
-      name: 'funky-secure',
-      version: '0.10.2',
-      filename: 'funky-secure-0.10.2.tgz',
-      stageId: '775c451f-46d5-4d77-b420-e40f0300d829',
-    },
-  });
+  const measured = gated(
+    JSON.stringify({
+      'funky-secure': {
+        id: 'funky-secure@0.10.2',
+        name: 'funky-secure',
+        version: '0.10.2',
+        filename: 'funky-secure-0.10.2.tgz',
+        stageId: '775c451f-46d5-4d77-b420-e40f0300d829',
+      },
+    }),
+  );
 
   const read = readStage(measured);
   assert.equal(read.ok, true, read.problems.join('; '));
@@ -186,7 +203,7 @@ test('the id npm reports is read where npm writes it, under the package name', (
   assert.equal(read.name, 'funky-secure');
   assert.equal(read.version, '0.10.2');
 
-  const flat = readStage(JSON.stringify({ name: 'p', version: '1.0.0', stageId: 'abc' }));
+  const flat = readStage(gated(JSON.stringify({ name: 'p', version: '1.0.0', stageId: 'abc' })));
   assert.equal(flat.ok, true, 'a flattened report is read, so a future npm cannot silence the id');
   assert.equal(flat.id, 'abc');
 });
@@ -208,6 +225,9 @@ test('the report is read from the last JSON document, because the gate writes to
     '',
     '✔ a rule passes (0.42ms)',
     'ℹ tests 597',
+    '',
+    'release-guard: the tag and the packed files agree with the contract',
+    'pack-guard: the packed set is the files contract',
     '',
     JSON.stringify(
       {
@@ -232,6 +252,64 @@ test('the report is read from the last JSON document, because the gate writes to
     'the id survives the gate output npm inherits onto the same stdout',
   );
   assert.equal(read.version, '0.10.2');
+});
+
+/**
+ * The silent half of the failure this batch exists for (S2): `npm stage publish` runs `prepublishOnly`
+ * with its stdio inherited, so a report from a stage that ran the gate carries the gate's own lines —
+ * and this reader found the stage id and exited 0 over a report that carried none of them. A runner with
+ * `ignore-scripts` on answers exactly that shape: one second, exit 0, `prepublishOnly` named zero times,
+ * a queued candidate and a green job.
+ */
+test('a report that carries the stage id and no gate output is refused (S2)', () => {
+  const id = '775c451f-46d5-4d77-b420-e40f0300d829';
+  const document = JSON.stringify({
+    'funky-secure': { id: 'funky-secure@0.10.2', name: 'funky-secure', version: '0.10.2', stageId: id },
+  });
+
+  const ungated = readStage(document);
+  assert.equal(ungated.ok, false, 'the id alone is not enough: the checks the release depends on must have run');
+  assert.match(ungated.problems[0], /no gate output/, 'the problem says what the report carries none of');
+  assert.equal(ungated.id, null, 'nothing is reported from a stage nobody checked');
+
+  const guarded = [
+    '> funky-secure@0.10.2 prepublishOnly',
+    'release-guard: the tag and the packed files agree with the contract',
+    'pack-guard: the packed set is the files contract',
+    document,
+  ].join('\n');
+
+  const passing = readStage(guarded);
+  assert.equal(passing.ok, true, passing.problems.join('; '));
+  assert.equal(passing.id, id, 'a report that carries the gate is read exactly as before');
+  assert.equal(passing.version, '0.10.2');
+});
+
+/**
+ * The report reader matches text this repository prints, and those two sentences are retyped in
+ * `scripts/stage-report.js` rather than derived from the scripts that print them. A reword in either
+ * guard would then leave the reader looking for a sentence nothing writes, and the first stage after
+ * the reword would answer `the report carries no gate output` on a release that ran the whole gate:
+ * a red release and no failing test. So the copy is compared with the script that owns it, here, and a
+ * reword fails the suite instead. The guards are read, never run: the sentence is a string in the
+ * source before anything spawns.
+ */
+test('the gate sentences the report reader matches are the ones the guards print (S2)', () => {
+  const report = readFileSync(join(ROOT, 'scripts', 'stage-report.js'), 'utf8');
+  const declared = report.match(/const GATE_LINES = \[([\s\S]*?)\n\];/);
+  assert.ok(declared, 'scripts/stage-report.js must declare GATE_LINES where this test reads it');
+
+  const lines = [...declared[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.equal(lines.length, 2, 'the reader is written against the two passes the release gate prints');
+
+  for (const line of lines) {
+    const owner = line.split(':')[0];
+    const source = readFileSync(join(ROOT, 'scripts', `${owner}.js`), 'utf8');
+    assert.ok(
+      source.includes(`'${line}\\n'`),
+      `scripts/${owner}.js no longer prints "${line}", which scripts/stage-report.js still reads for`,
+    );
+  }
 });
 
 test('the summary is the one a maintainer needs to approve, and it outlives the job', () => {

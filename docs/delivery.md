@@ -54,8 +54,10 @@ what was tested. Each has a structural answer, and none of them is a policy docu
  bootstrap is therefore stated as a sequence instead of assumed:
 
 1. The owner stages the **first** version once from a local session: `npm login`, then
-   `npm stage publish --access public`. This claims the name and queues the version. A local session
-   cannot produce provenance, which is what makes step 3 safe.
+   `npm stage publish --access public --ignore-scripts=false`. That stage carries
+   `--ignore-scripts=false`, the flag that buys the gate running instead of being skipped. This claims
+   the name and queues the version. A local session cannot produce provenance, which is what makes
+   step 3 safe.
 2. The owner configures the trusted publisher for the package: GitHub Actions, repository
    `MaxGB23/funky-secure`, workflow `release.yml`, `npm stage publish` only. The session expires on its
    own within two hours; no step removes it.
@@ -144,7 +146,8 @@ rewritten.
 
 `prepublishOnly` runs, in this order: the full `node --test` suite, where the drift gate lives; the
 self-scan at `--fail-on warn`; `release-guard`; `pack-guard`; and `pack-smoke`. A package that fails its
-own audit cannot be published, by construction rather than by discipline.
+own audit cannot be published, by construction rather than by discipline, wherever npm may run lifecycle
+scripts.
 
 The packed-file check compares the `npm pack --dry-run --json` file list with the `files` contract of
 section 14: `bin/`, `src/`, `skills/`, `docs/cli.md`, `docs/guide.md`, `docs/concept.md`,
@@ -161,6 +164,12 @@ The smoke test reads the tarball name from `npm pack --json`, never from npm's h
 lifecycle script inherits the npm configuration of the command that invoked it, and
 `npm stage publish --json` exports `npm_config_json=true`: `npm pack` then prints a JSON array, and a
 parser of the human output looked for a file named `]`.
+
+**The skip is silent, measured 2026-12-11.** This maintainer's machine answers `npm config get
+ignore-scripts` with `true`, and under it `npm stage publish` on npm 12.2.3 finished in one second,
+exited `0`, named `prepublishOnly` zero times, and ran the suite, the self-scan and the three guards not
+once. Nothing in that run says so: the candidate is queued and the exit is `0`, and the only witness is
+the report, which is why the step that reads one refuses a report carrying none of the gate's own lines.
 
 Two rules bound the artifact rather than only its file list.
 
@@ -200,15 +209,35 @@ and performs **two steps and only two**: `npm login`, because the session is the
 Every other step is run for them and reported with its evidence — the gate, the tag, watching the stage,
 reviewing the artifact against the tree at the tag, the release body and the Release itself. A doubt
 about one of those is settled by reading its evidence; it is never a reason to hand the step back, and
-no step waits for a second operator. The pipeline decides whether the tag may produce a tarball.
-Provenance proves who built what from which commit, never that the code is safe — and this document says
-so explicitly, because a supply-chain auditor that overclaims its own guarantees is making the mistake it
-reports.
+no step waits for a second operator. The pipeline decides whether the tag may produce a tarball. A stage
+run from a local session carries `--ignore-scripts=false`, which is what makes the gate run instead of
+being skipped. Provenance proves who built what from which commit, never that the code is safe — and
+this document says so explicitly, because a supply-chain auditor that overclaims its own guarantees is
+making the mistake it reports.
 
 ### 17.7 The release path is tested
 
 A test asserts the workflow's shape (15.4): it triggers on tags only, it never runs on
 `pull_request`, `id-token: write` appears in the release job and nowhere else, and no token name
 appears in the file. A delivery contract that no test reads is a comment.
+
+### 17.8 A red gate and a bad publication have two different recoveries
+
+Recovery is two cases, and the difference is whether a candidate exists: one costs time, the other
+costs a version number.
+
+**A red gate, before a candidate exists.** Nothing is staged, so nothing can be approved, and the tag
+stays where it is as the record of what was not released (17.3): a tag never moves. No version is
+burned, because `name@version` was never published — the immutability facts below belong to the other
+case — and the correction is a patch cut from `main` after the tagged commit.
+
+**A defect found after the version is approved.** The version is burned, because `name@version` is
+immutable even after an unpublish and an unpublish locks the name for 24 hours. The cure is a patch,
+`+1`, and the failure becomes a test before the next stage, so the same defect cannot reach a candidate
+twice. The wrong published version is deprecated with `npm deprecate <name>@<version>`, never
+unpublished: a deprecation warns every installer and leaves the tag and the bytes where they are, while
+an unpublish destroys the record and locks the name. A leftover candidate is rejected with
+`npm stage reject <id>`, and only once a real version is published, because rejecting a package whose
+only content is the placeholder unpublishes it and takes its trusted publisher with it (17.2).
 
 ---

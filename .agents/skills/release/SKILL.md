@@ -68,7 +68,8 @@ configured on a package and a package exists only after a first publish.
 
 1. **Green gate on that commit** — the agent. `node --test`,
    `node bin/funky-secure.js scan --scope repo --fail-on warn`, `node scripts/release-guard.js --tag
-   vX.Y.Z`, `node scripts/pack-smoke.js`. All of it runs again inside `prepublishOnly` at stage time.
+   vX.Y.Z`, `node scripts/pack-smoke.js`. All of it runs again inside `prepublishOnly` at stage time,
+   wherever npm may run lifecycle scripts.
 2. **Push the tag** — the agent, once the gate is green. `git tag vX.Y.Z && git push origin vX.Y.Z`, on
    the commit from step 1. `release-guard` compares the tag with `package.json`; a mismatch exits `2` and
    stages nothing.
@@ -108,6 +109,9 @@ directory and delete the file afterwards: it is not gitignored.
    When the tag already exists, `gh release create` records `target_commitish` as the default branch
    rather than the commit: the binding an auditor should compare is the immutable tag and the
    provenance, both of which name the SHA.
+
+A defect found after the approval is §17.8 of [`docs/delivery.md`](../../../docs/delivery.md): the
+version is burned, the cure is a patch `+1`, and the published one is deprecated rather than unpublished.
 
 A prerelease version is staged with `--tag next` and its Release takes `--prerelease`; both are off by
 default.
