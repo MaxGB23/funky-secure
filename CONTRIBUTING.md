@@ -145,6 +145,14 @@ native review of the frozen candidate before merge, and the review never replace
 tests, drift gate, goldens and the self-scan run either way. Expect findings to be fixed in a bounded
 correction commit rather than argued away.
 
+### Judges
+
+A batch is judged before its first source write (`J1`), each **claim-bearing** pull request — one whose body asserts a
+measurement, a count or a citation — before it opens (`J2`), and the closeout once every task row is done (`J3`). A
+judge is blind: it receives the artifact and the tree, never the author's conclusion. A batch that does not judge
+before opening records the waiver in its Log and names the pull requests that merged unjudged, because a judge after
+merge can correct a claim and never stop one.
+
 ## Local checks
 
 ```sh

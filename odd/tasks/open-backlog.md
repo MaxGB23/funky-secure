@@ -38,9 +38,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
 | `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
-| `B6` | Make `docs/concept.md` findable as the philosophy page | — | with `B10`, or with `B1`'s `README.md` edit | docs |
 | `B7` | Decide the product's emphasis, then carry it spec-first | `B1` (it edits packed text) | the owner's word | owner's |
-| `B8` | Decide the `J2` policy after the deviation | — | the next batch that opens a pull request | process |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
@@ -49,7 +47,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
-| `B17` | The decision rule a delegate reasons from, in `AGENTS.md` | — | with `B6` | process |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B6`, `B7` and `B10` all
 touch packed files (`README.md`, `src/cli.js`, `docs/guide.md`), so a release either waits for them or enumerates
@@ -190,29 +187,6 @@ nothing. The harness must satisfy it; the assertions land with the harness that 
 **Docs.** Modifies `docs/field-loop.md`, adding the rule, the recipe and the exception; the harness header repeats it,
 because the person running it reads the script.
 
-## B6 — Make the philosophy findable, and say what it is
-
-**Problem.** `docs/concept.md` holds the philosophy — "Not an installer", "Not a network client", "Not stateful",
-"Not a writer, except when asked" — and nobody points at it **as that**. `AGENTS.md`, the file every agent session
-reads first, does not name it; `docs/README.md`'s map has no row for it; `skills/funky-secure/SKILL.md` does not
-mention it. `README.md` links it twice — `:51` as the source for attack dates, `:218` as one line in a nine-item list —
-so a reader who arrives looking for the product's position does not find it, and the owner called "Concept" a weak cue.
-
-**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the re-derivation
-is never the same twice. The owner's standing rule makes this structural rather than cosmetic: a delegated decision is
-judged by whether it goes against the philosophy, which requires the delegate to have met it.
-
-**Success criterion.** Three pointers, each naming the page as what it is: a row in `docs/README.md`'s map, a **concise**
-line in `AGENTS.md` (the rule that line introduces is `B17`), and a `README.md` link beside the opening paragraph that
-says the product's position rather than sources. **The rename is `B16` and comes later** — this row does not move the
-file.
-
-**Trigger.** Now: it is the cheapest row here, and every other row is executed by a delegate that would otherwise work
-without it.
-
-**Docs.** Modifies `docs/README.md`, `AGENTS.md` and `README.md`. Creates nothing. `README.md` is packed, so nothing that
-writes it lands between the release word and the tag without being enumerated there.
-
 ## B7 — Decide the product's emphasis, then carry it spec-first
 
 **Problem.** The tagline reads "supply-chain auditor and initializer" in `docs/cli.md:3` and in `package.json:4` —
@@ -226,6 +200,14 @@ surfaces disagree with the owner's sentence.
 `package.json`'s description and `docs/cli.md:3` all stating the same emphasis, with the tagline pinned by a test so
 it cannot drift silently.
 
+**Decided 2026-12-11 — the auditor is the identity.** The owner chose the audit as what the product *is*, with
+initialization as the route in for a repository that is starting. `start` stays the first command, because being the
+entry point and being the identity are different things; the tagline stops calling the product an initializer, and
+the wording that carries it is part of this row rather than of the batch that recorded the decision. The reasoning
+that settled it: the question `docs/concept.md:3` opens with is an audit question; `start` is read-only and writes
+nothing; and the four refusals — not an installer, not a network client, not stateful, not a writer except when asked
+— make "initializer" a promise of scaffolding the tool does not keep.
+
 **Two rows, not one.** The decision is the owner's; carrying it is a behaviour change that starts in `docs/spec/` in
 its own pull request, per `AGENTS.md`. They do not land together.
 
@@ -236,22 +218,6 @@ its own pull request, per `AGENTS.md`. They do not land together.
 `README.md`'s opening paragraph — which says something else today — plus `docs/spec/identity.md` if the position is
 identity rather than presentation. It **creates** the test that pins the tagline: none exists, and
 `grep -rn "supply-chain auditor and initializer" tests/` finds only fixture descriptions.
-
-## B8 — Decide the `J2` policy
-
-**Problem.** In the debts batch, `J2` ran after four pull requests had merged (`repository-debts-closeout.md`,
-`L21`). The spec says "before it opens", and running late can only correct a claim, never stop one.
-
-**Justification.** A judge after merge is an audit, not a gate. Either the spec was wrong or the practice was.
-
-**Success criterion.** `CONTRIBUTING.md` states the pre-open rule and each batch records a waiver when it is not
-followed, **or** the practice is written down where the convention actually lives. It does not today: the
-batch-document convention has no textual home (`grep -rn "batch" AGENTS.md CONTRIBUTING.md docs/README.md` finds
-only `AGENTS.md:48`, about approval) — so naming that absence, and creating the paragraph, is itself the deliverable.
-
-**Trigger.** The next batch that opens a pull request.
-
-**Docs.** Modifies `CONTRIBUTING.md`; creates the batch-convention paragraph if the absence is confirmed.
 
 ## B9 — Revisit `pack-smoke`'s pack-stage catch
 
@@ -388,25 +354,6 @@ would make the notes describe a move nobody asked for.
 **Docs.** Creates the new page and removes the old one; modifies every page that links it (`README.md` twice,
 `CONTRIBUTING.md`, `docs/README.md`, `AGENTS.md`) and `package.json`'s `files` list if the path is named there.
 
-## B17 — The decision rule a delegate reasons from
-
-**Problem.** The owner's rule — whenever a decision is taken for an issue or a pull request, the question is whether it
-goes against the philosophy — is the ground a delegated decision stands on, and it is written nowhere. `AGENTS.md`
-carries process and nothing about the authority a delegate reasons from, so an agent told to decide has no stated basis
-and defaults to asking.
-
-**Justification.** A delegate that consults only when the case is unclear, direction-changing or critical is possible
-only if the standard is written down. Without it, every decision is a question and the cost lands on him.
-
-**Success criterion.** `AGENTS.md` states, in a few lines: the philosophy is `docs/concept.md` and the decided positions
-are `docs/decisions.md`; a delegated decision is grounded in both and recorded in the pull request that carries it; a
-delegate asks only when the case is unclear, when the answer could change the project's direction, or when it is
-critical. Concise enough to live in the file every session reads, precise enough that "critical" is not every question.
-
-**Trigger.** With `B6` — the pointer and the rule are one edit apart.
-
-**Docs.** Modifies `AGENTS.md` only.
-
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it.
@@ -478,3 +425,9 @@ critical. Concise enough to live in the file every session reads, precise enough
   delegate given permission to decide must reason from it instead of asking at every step — consulting him only when
   the case is unclear, when the answer could change the project's direction, or when it is critical. That rule is
   `B17`, and it lands with `B6` because the pointer and the rule are one edit apart.
+- L8 — `B6`, `B8` and `B17` left this list on 2026-12-11, landed as one documentation batch
+  (`odd/tasks/philosophy-and-delegation.md`): the philosophy gained a row in the map, a line in `AGENTS.md` and a
+  pointer in `README.md` that calls it the product's position; `CONTRIBUTING.md` gained the judges' paragraph the
+  repository had been running without; and the rule a delegate reasons from names the standard, the four asks, and the
+  sentence that keeps "not critical" from becoming licence to break the contract. `B7` was decided the same day and
+  stays on this list: the auditor is the identity, the wording moves after the tag.
