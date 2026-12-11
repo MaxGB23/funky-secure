@@ -32,7 +32,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
-| `B1` | Ship `0.16.1` | `B2`, `B3` | the owner's words | owner's |
+| `B1` | Ship the next release once the accumulated packed changes are worth a number | `B2`, `B3` | the owner's words | owner's |
 | `B2` | Prove where `pack-smoke` runs under `npm stage publish` | — | before `B1` | delivery |
 | `B3` | Document a gate failing after publication | — | before `B1` | delivery |
 | `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
@@ -376,10 +376,14 @@ saying the limit stands as measured for the shapes that were tested.
 
 ## Waiting on the owner
 
-- `B1` — the release, and only he can start it.
-- **The escalated lineages** — `odd/tasks/the-prefix-crosses-the-drive.md:148` records provider-authority work "no
-  agent may clear", naming `review-dfb9b75f4dfc1b19` and a second lineage that is the owner's open work. No batch can
-  absorb them.
+- `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that shipped
+  `0.16.1` moved 177 bytes, so a version is worth cutting when the set is worth a number, not when a file moved.
+- **The escalated lineages** — `odd/tasks/the-prefix-crosses-the-drive.md:143-149` records provider-authority work "no
+  agent may clear"; `L9` re-read both on 2026-12-11: `review-dfb9b75f4dfc1b19` is `superseded` by
+  `review-640d5f082edbc13e` — itself `escalated` — and `review-be60ea5646d0c7df` escalated again after its successor
+  burned. They are inert while no review of their target is due, `reclaim` is refused by construction and
+  `repair --preflight` answers `unsupported`; only a maintainer-authorized `recover` or `abandon` clears them, and both
+  are owner-only. No batch can absorb them, and nothing is disabled.
 
 ## Deferred, and not settled
 
@@ -455,3 +459,12 @@ saying the limit stands as measured for the shapes that were tested.
   of two items, T5 open` and whose Log carries the verdict the judge wrote. The two orphans it found are `B18` (the
   `rfcs/0041` errata and its amendment row — the CRITICAL) and `B19` (the shell matrix — the MAJOR), so nothing it
   uncovered is owned by nobody any more.
+- L10 — two facts recorded on 2026-12-11, both from the owner's own words. **The release waits**: he chose to accumulate
+  packed changes until the set is worth a number, so `B1` is no longer triggered by his word alone — the batch that would
+  have shipped `0.16.1` moved 177 bytes, and a version is not worth cutting because a file moved. **The lineages are
+  inert, not pending**: a read-only audit of the native state (`the-prefix-crosses-the-drive.md` `L9`) recovered both
+  ids — `review-dfb9b75f4dfc1b19` is superseded by an escalated successor, `review-be60ea5646d0c7df` escalated again
+  after its successor burned — and found `reclaim` refusing an entry that held authority, `repair --preflight` answering
+  `unsupported`, and only a maintainer-authorized `recover` or `abandon` able to clear them. Nothing was disabled: `rdd`
+  still reads `on`, because a gate that catches real defects is the last thing this repository should switch off to tidy
+  a record.
