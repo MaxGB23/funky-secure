@@ -8,7 +8,9 @@
  * a directory that contains nothing else, and asks the installed binary for its version and a report.
  *
  * It runs from `prepublishOnly`, and by hand as `node scripts/pack-smoke.js`. It uses no network: the
- * package has no dependencies, so the install only links the tarball's own files.
+ * package has no dependencies, so the install only links the tarball's own files. It refuses to run under
+ * `--dry-run`, because a dry-run pack writes no tarball and a dry-run install writes no `node_modules`:
+ * nothing this check looks for could exist, and the missing binary reads as a broken artifact.
  *
  * The tarball name is read from `npm pack --json`, never from its human output: a lifecycle script
  * inherits the npm configuration of the command that invoked it, so the output shape is not this
@@ -108,10 +110,36 @@ function packedEntries(packed) {
 }
 
 /**
+ * The npm variable a dry run exports into every call this script makes (§S3, measured on npm 12.2.3).
+ * Windows exports it in the case the caller wrote, so the name is matched without case.
+ */
+const DRY_RUN = 'npm_config_dry_run';
+
+/**
+ * Answer before anything is read or written when the environment cannot pass this gate by construction.
+ *
+ * Under `npm_config_dry_run=true`, which the nested npm calls inherit, `npm pack --json` exits 0, reports
+ * a `filename` and writes no file, and `npm install <tgz>` exits 0 printing `added 1 package` and writes
+ * no `node_modules`. The installed binary is then missing and this script throws a module error three
+ * steps later, which reads as a broken artifact instead of an unsupported rehearsal — the class I-67
+ * records for `npm_config_json`. The rehearsal is not this gate's to fix, so it is named and refused.
+ */
+function refuseDryRun() {
+  const name = Object.keys(process.env).find((each) => each.toLowerCase() === DRY_RUN);
+  if (name === undefined) return;
+  if (String(process.env[name]).trim().toLowerCase() !== 'true') return;
+
+  fail(
+    'a dry run cannot pass this gate: npm_config_dry_run is inherited by the nested calls, where `npm pack` writes no tarball and `npm install` writes no node_modules; run it without --dry-run, or stage a throwaway from a spent tag and reject it',
+  );
+}
+
+/**
  * @param {{ run?: (args: string[], cwd: string) => string }} [deps] `run` is the seam the test drives:
  *   a check that fails before npm is ever reached, which is the path that used to leak the scratch tree.
  */
 export function main({ run = npmRun } = {}) {
+  refuseDryRun();
   const { version } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   const scratch = mkdtempSync(join(tmpdir(), 'funky-secure-pack-'));
   try {

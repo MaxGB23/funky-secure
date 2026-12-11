@@ -51,6 +51,38 @@ test('a failed check removes its scratch directory instead of exiting past the f
   assert.deepEqual(scratchEntries(), before, 'no funky-secure-pack-* directory outlives the failure');
 });
 
+/**
+ * The measured defect (S3): with `npm_config_dry_run=true` inherited, `npm pack --json` exits 0, reports
+ * a `filename` and writes no file; `npm install <tgz>` exits 0 printing `added 1 package` and writes no
+ * `node_modules`; the installed binary is then missing and this gate threw a module error three steps
+ * later, which reads as a broken artifact instead of an unsupported rehearsal. The guard answers before
+ * the seam is reached, so the test proves both halves: the message names the dry run, and npm was never
+ * asked. Windows exports the variable in the case the caller wrote, so the name is matched without case.
+ */
+test('refuses to run under a dry run, before npm is reached', () => {
+  const key = 'npm_config_dry_run';
+  const had = Object.hasOwn(process.env, key);
+  const before = process.env[key];
+  process.env[key] = 'true';
+  try {
+    assert.throws(
+      () => main({ run: () => { throw new Error('npm was reached'); } }),
+      (error) =>
+        /dry run/.test(error.message) &&
+        !/npm was reached/.test(error.message) &&
+        !error.message.includes('\n'),
+      'a dry run must be refused with one line, before the nested pack is attempted',
+    );
+  } finally {
+    // The environment is restored exactly, including the case where the variable was absent: a leftover
+    // `npm_config_dry_run` would make every later test believe it runs under a dry run.
+    if (had) process.env[key] = before;
+    else delete process.env[key];
+  }
+  assert.equal(Object.hasOwn(process.env, key), had, 'the variable exists after the test iff it existed before');
+  assert.equal(process.env[key], before, 'the variable carries the value it carried before the test');
+});
+
 test('reads the tarball name from the JSON array npm writes', () => {
   assert.equal(packedFilename(JSON.stringify(PACKED, null, 2)), 'funky-secure-0.10.0.tgz');
   assert.equal(packedFilename(JSON.stringify(PACKED)), 'funky-secure-0.10.0.tgz');
