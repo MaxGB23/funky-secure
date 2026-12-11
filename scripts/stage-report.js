@@ -15,6 +15,19 @@ import { pathToFileURL } from 'node:url';
 const ENVELOPE_PROBLEM = 'npm reported no stageId';
 
 /**
+ * The two sentences this repository's gate prints when it passes, in the gate's own words. `npm stage
+ * publish` runs `prepublishOnly` with its stdio inherited, so a report from a stage that ran the gate
+ * carries them in the same file as npm's JSON.
+ */
+const GATE_LINES = [
+  'release-guard: the tag and the packed files agree with the contract',
+  'pack-guard: the packed set is the files contract',
+];
+
+const NO_GATE_PROBLEM =
+  'the report carries no gate output, which means the stage ran without the checks the release depends on';
+
+/**
  * The stage id and the version it names, from the JSON npm wrote.
  * @param {string} text the contents of the report file
  * @returns {{ ok: boolean, id: string|null, name: string|null, version: string|null, problems: Array<string> }}
@@ -33,6 +46,14 @@ export function readStage(text) {
   const id = candidate.stageId;
   if (typeof id !== 'string' || id === '') {
     return { ok: false, id: null, name: null, version: null, problems: [ENVELOPE_PROBLEM] };
+  }
+
+  // An id is not a gate. A runner whose npm is configured with `ignore-scripts` stages in one second,
+  // exits 0 naming `prepublishOnly` zero times, and lands here with the id and no gate at all: reading
+  // that as a pass is a queued, ungated candidate behind a green job. One problem is enough, because the
+  // cure is the same whether the gate ran and said nothing or never ran.
+  if (!carriesGate(text)) {
+    return { ok: false, id: null, name: null, version: null, problems: [NO_GATE_PROBLEM] };
   }
 
   return {
@@ -71,6 +92,16 @@ function report(text) {
   }
 
   return undefined;
+}
+
+/**
+ * Whether the report text carries the gate's own output. Read from the whole file, because the gate
+ * writes before npm does and never in one place: the answer is presence, not position.
+ * @param {string} text
+ * @returns {boolean}
+ */
+function carriesGate(text) {
+  return GATE_LINES.some((line) => text.includes(line));
 }
 
 /**
