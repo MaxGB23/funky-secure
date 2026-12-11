@@ -123,14 +123,23 @@ const DRY_RUN = 'npm_config_dry_run';
  * no `node_modules`. The installed binary is then missing and this script throws a module error three
  * steps later, which reads as a broken artifact instead of an unsupported rehearsal — the class I-67
  * records for `npm_config_json`. The rehearsal is not this gate's to fix, so it is named and refused.
+ *
+ * The value is judged the way npm judges it, not by comparing it with `true`: measured on npm 12.2.3,
+ * `npm pack` writes no tarball under `true`, `1`, `yes`, `on`, `0`, `no`, `off`, `FALSE` and a lone
+ * space, and writes one under `false` and an empty value. A guard that named `true` alone was bypassed
+ * by every other spelling npm accepts, which is the raw module error coming back.
  */
 function refuseDryRun() {
   const name = Object.keys(process.env).find((each) => each.toLowerCase() === DRY_RUN);
   if (name === undefined) return;
-  if (String(process.env[name]).trim().toLowerCase() !== 'true') return;
+
+  const value = String(process.env[name] ?? '');
+  // npm treats an empty value as unset and the word `false` as false; it trims that word before
+  // reading it, and it does read a value that is only whitespace as true.
+  if (value === '' || value.trim() === 'false') return;
 
   fail(
-    'a dry run cannot pass this gate: npm_config_dry_run is inherited by the nested calls, where `npm pack` writes no tarball and `npm install` writes no node_modules; run it without --dry-run, or stage a throwaway from a spent tag and reject it',
+    'a dry run cannot pass this gate: npm_config_dry_run is inherited by the nested calls, where `npm pack` writes no tarball and `npm install` writes no node_modules; run it without --dry-run, or stage a throwaway from a spent tag and reject it once a real version is published',
   );
 }
 

@@ -285,6 +285,33 @@ test('a report that carries the stage id and no gate output is refused (S2)', ()
   assert.equal(passing.version, '0.10.2');
 });
 
+/**
+ * The report reader matches text this repository prints, and those two sentences are retyped in
+ * `scripts/stage-report.js` rather than derived from the scripts that print them. A reword in either
+ * guard would then leave the reader looking for a sentence nothing writes, and the first stage after
+ * the reword would answer `the report carries no gate output` on a release that ran the whole gate:
+ * a red release and no failing test. So the copy is compared with the script that owns it, here, and a
+ * reword fails the suite instead. The guards are read, never run: the sentence is a string in the
+ * source before anything spawns.
+ */
+test('the gate sentences the report reader matches are the ones the guards print (S2)', () => {
+  const report = readFileSync(join(ROOT, 'scripts', 'stage-report.js'), 'utf8');
+  const declared = report.match(/const GATE_LINES = \[([\s\S]*?)\n\];/);
+  assert.ok(declared, 'scripts/stage-report.js must declare GATE_LINES where this test reads it');
+
+  const lines = [...declared[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.equal(lines.length, 2, 'the reader is written against the two passes the release gate prints');
+
+  for (const line of lines) {
+    const owner = line.split(':')[0];
+    const source = readFileSync(join(ROOT, 'scripts', `${owner}.js`), 'utf8');
+    assert.ok(
+      source.includes(`'${line}\\n'`),
+      `scripts/${owner}.js no longer prints "${line}", which scripts/stage-report.js still reads for`,
+    );
+  }
+});
+
 test('the summary is the one a maintainer needs to approve, and it outlives the job', () => {
   const text = stageSummary({
     name: 'funky-secure',

@@ -54,9 +54,10 @@ what was tested. Each has a structural answer, and none of them is a policy docu
  bootstrap is therefore stated as a sequence instead of assumed:
 
 1. The owner stages the **first** version once from a local session: `npm login`, then
-   `npm stage publish --access public`. That stage passes `--ignore-scripts=false`, the flag that buys
-   the gate running instead of being skipped. This claims the name and queues the version. A local
-   session cannot produce provenance, which is what makes step 3 safe.
+   `npm stage publish --access public --ignore-scripts=false`. That stage carries
+   `--ignore-scripts=false`, the flag that buys the gate running instead of being skipped. This claims
+   the name and queues the version. A local session cannot produce provenance, which is what makes
+   step 3 safe.
 2. The owner configures the trusted publisher for the package: GitHub Actions, repository
    `MaxGB23/funky-secure`, workflow `release.yml`, `npm stage publish` only. The session expires on its
    own within two hours; no step removes it.
