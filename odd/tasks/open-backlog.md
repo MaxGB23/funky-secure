@@ -396,7 +396,7 @@ diagram.
 ## B23 — The renderer keeps the head of a shortened path
 
 **Problem.** `src/lib/render-human.js` shortens a path longer than its room by keeping the **head**, so
-`C:\Users\<user>\AppData\Local\pnpm\bin\pnpm.exe` prints as `C:\Users\<user>\AppData\Loc…pnpm.exe`
+`C:\Users\<user>\AppData\Local\pnpm\bin\pnpm.exe` prints as `C:\Users\<user>\AppData\Lo…pnpm\bin\pnpm.exe`
 and the account survives the cut; a short path is not shortened at all. `docs/spec/report.md` 10.3 says only
 "shortened in the middle with `…`", so nothing forbids it, and `docs/cli.md:403` prints `C:\Users\…\pnpm.exe`, a
 shape the code does not produce.
@@ -417,7 +417,6 @@ only one that changes what the product prints.
 **Docs.** Modifies `docs/spec/report.md`, `src/lib/render-human.js`, `docs/cli.md` and the goldens; creates nothing.
 
 ## Waiting on the owner
-
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
   shipped `0.16.1` moved 177 bytes, so a version is worth cutting when the set is worth a number, not when a file moved.

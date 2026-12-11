@@ -50,7 +50,7 @@ append-only rule yields, and it yields visibly and in writing.
 
 **S6 — the source is out of scope and named as the ceiling.** `src/lib/render-human.js` shortens a long path by
 keeping its **head**: `C:\Users\<user>\AppData\Local\pnpm\bin\pnpm.exe` renders as
-`C:\Users\<user>\AppData\Loc…pnpm.exe`, so the account survives the shortening and every future capture from a
+`C:\Users\<user>\AppData\Lo…pnpm\bin\pnpm.exe`, so the account survives the shortening and every future capture from a
 Windows machine is born carrying it. That is a behaviour change with a spec behind it (`docs/spec/report.md` 10.3
 says only "shortened in the middle with `…`"), so it does not ride in this batch: it becomes `B23`, and this plan
 says so rather than claiming the tree is now clean by construction.

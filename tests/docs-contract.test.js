@@ -503,6 +503,33 @@ const PLACEHOLDERS = ['…', '...', 'you', 'me', 'someone', '<user>', '<name>', 
 /** The smallest tracked set this gate is written for: a smaller answer came from the wrong directory. */
 const TRACKED_FLOOR = 300;
 
+/**
+ * What one line contributes to this gate: how many hits it carried, and the offences described without ever
+ * printing the segment. Pure, and outside the test body, so the red path is proved on a string assembled here
+ * instead of on a mutation somebody ran once by hand and never again.
+ * @param {string} line
+ * @returns {{ hits: number, offences: { column: number, message: string, placeholderTail: boolean }[] }}
+ */
+function scanLine(line) {
+  const found = [...line.matchAll(HOME)];
+  const offences = [];
+  for (const match of found) {
+    const segment = match[1];
+    const atEnd = match.index + match[0].length === line.length;
+    // A placeholder is accepted where it finishes a path. A capture that reaches the end of the line has no
+    // byte after it to say where the segment stopped, and S3 makes that a defect in this gate: reported, never
+    // answered by accepting whatever it captured.
+    if (!atEnd && PLACEHOLDERS.includes(segment)) continue;
+    const tail = PLACEHOLDERS.find((entry) => segment.length > entry.length && segment.startsWith(entry));
+    offences.push({
+      column: match.index + 1,
+      placeholderTail: tail !== undefined,
+      message: `${found.length} hit${found.length === 1 ? '' : 's'} on this line, capture length ${segment.length}, reaches the end of the line: ${atEnd ? 'yes' : 'no'}${tail === undefined ? '' : `, and the capture is the placeholder ${tail} followed by ${segment.length - tail.length} more byte(s): a period after a placeholder is the line's to fix, not the list's`}`,
+    });
+  }
+  return { hits: found.length, offences };
+}
+
 test('no tracked file names a home directory that is not a placeholder', async () => {
   const collector = createCollector();
 
@@ -554,9 +581,19 @@ test('no tracked file names a home directory that is not a placeholder', async (
     if (fields[index + 2] === 'set') binary.add(fields[index]);
   }
 
+  // The red path is exercised here, on a string assembled a piece at a time, for the reason the fixture above
+  // exists: a gate whose only red is a mutation run once by hand is a gate nobody has to keep working.
+  const refused = scanLine(['C:', '\\', 'Users', '\\', 'acct', 'nowhere'].join(''));
+  assert.equal(
+    refused.offences.length,
+    1,
+    `the line this gate exists to refuse produced ${refused.offences.length} offence(s), and it must produce exactly one: without this, deleting the push below leaves the floor and the fixture green over a gate that compares nothing`,
+  );
+
   const offences = [];
   let compared = 0;
   let hits = 0;
+  let placeholderTails = 0;
 
   for (const file of files) {
     if (binary.has(file)) continue;
@@ -572,24 +609,19 @@ test('no tracked file names a home directory that is not a placeholder', async (
     // A line is the unit, so a match may not cross a line break: a path wrapped across two lines is the two
     // halves it is, and the halves are what this reads.
     for (const [index, line] of text.split('\n').entries()) {
-      const found = [...line.matchAll(HOME)];
-      hits += found.length;
-
-      for (const match of found) {
-        const segment = match[1];
-        const atEnd = match.index + match[0].length === line.length;
-        // A placeholder is accepted where it finishes a path. A capture that reaches the end of the line has
-        // no byte after it to say where the segment stopped, and `S3` makes that a defect in this gate —
-        // reported, never answered by accepting whatever it captured.
-        if (!atEnd && PLACEHOLDERS.includes(segment)) continue;
-        // The message names a location and a shape, never the segment: printing it would put the account into
-        // the log of the run that exists to keep it out of the tree.
-        offences.push(
-          `${file}:${index + 1}:${match.index + 1} — ${found.length} hit${found.length === 1 ? '' : 's'} on this line, capture length ${segment.length}, reaches the end of the line: ${atEnd ? 'yes' : 'no'}`,
-        );
+      const scanned = scanLine(line);
+      hits += scanned.hits;
+      for (const offence of scanned.offences) {
+        offences.push(`${file}:${index + 1}:${offence.column} — ${offence.message}`);
+        if (offence.placeholderTail) placeholderTails += 1;
       }
     }
   }
+
+  assert.ok(
+    compared >= TRACKED_FLOOR,
+    `${compared} text files were compared and this gate is written for at least ${TRACKED_FLOOR}: a .gitattributes that marked every file binary would empty this comparison and leave it green`,
+  );
 
   assert.deepEqual(
     offences,
@@ -598,7 +630,9 @@ test('no tracked file names a home directory that is not a placeholder', async (
       `${offences.length} home-directory hit(s) over ${compared} text files (${hits} hits compared, ${binary.size} binaries skipped) are not a placeholder:`,
       ...offences,
       `accepted placeholders, compared for equality with the capture: ${PLACEHOLDERS.join(', ')}; the criterion and every entry are in docs/testing.md, beside the admission rule`,
-      'a hit that ends outside a path byte is a defect in this gate, reported rather than answered by widening the list',
+      ...(placeholderTails === 0
+        ? ['a hit that ends outside a path byte is a defect in this gate, reported rather than answered by widening the list']
+        : []),
       'a real home directory is written <user> in the file; it is never an entry above',
     ].join('\n'),
   );

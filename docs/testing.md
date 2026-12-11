@@ -72,7 +72,7 @@ exceptions named.
 
 4. **It is deterministic**, with three named exceptions and no others: no clock and no network appear anywhere in
    the suite (measured: zero files), and a bare `spawnSync('pnpm')` is banned outright (the three mentions are
-   comments saying why; eight files use the project's resolver).
+   comments saying why; nine files use the project's resolver).
    - An **absolute literal path** that is never dialled is admissible — twelve files use `/repo/...` fixtures to
      test string handling, and no file system is touched.
    - The **documentation-contract tests read the repository by absolute path**, and since `I-118` one of them
@@ -104,8 +104,10 @@ equal one of eight entries, and a ninth is admitted here first.
 | `someone` | a fixture of `tests/report.test.js` that needs a home directory belonging to nobody in particular |
 | `<user>`, `<name>`, `<username>` | inside markup, which is what the redaction writes |
 
-**The criterion.** A placeholder is ASCII, copyable, inside markup or an ellipsis, and never a plausible account
-string. `me` and `someone` are the two entries that are neither markup nor an ellipsis, and they are kept because
+**The criterion, which governs the ninth entry and every one after it.** A placeholder is ASCII, copyable, inside
+markup or an ellipsis, and never a plausible account string. The eight entries above predate the criterion, and
+`me` and `someone` are the two that are neither markup nor an ellipsis: they are kept by a second rule, the
+register, and not by the sentence above. They survive because
 of what they are: words a person writes for a person, in the register of `you`, in fixtures that never ship —
 `tests/` is outside `package.json`'s `files`. They are the words of a sentence about somebody, not bytes a shell
 printed, which is what an account name is, and `I-118` says so in the log.
