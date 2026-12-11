@@ -131,7 +131,7 @@ this record depends on it.
 | --- | --- | --- |
 | `J1` — the plan, before any source write | **done, twice refuted** | v1 `83677b4` by `jd-judge-a` and `jd-judge-b` (both NO SHIP, L2); v2 `3b80e05` by `jd-judge-b` (one CRITICAL, L3). v3 is written from both verdicts and is not re-judged: two rounds are the limit. |
 | `J2` — the commit that touches `docs/` | **stop** | the docs PR (T4) and the code PR (T1-T3) each quote a number and touch `docs/`, so both carry a round. |
-| `J3` — every `T*` landed | pending | after T1-T4 |
+| `J3` — every `T*` landed | **done — T4 short of two items, T5 open** | `L8`: T1-T3 verified green at `82f14cc`; T4 landed as `e796477` except 0041's errata and row 10; T5's worker never returned |
 - **L6 — the code unit, and the lineage that stopped on it.** `b4d23a4` (probe guard, three grammars, `''`
   in both routes, the CLI input surface) plus `3a7a0db` (the correction). T1-T3 landed; the suite reads
   1016 tests, 1015 pass, 0 fail, 1 pre-existing skip. Lineage `review-be60ea5646d0c7df` (tier high, 315
@@ -147,3 +147,24 @@ this record depends on it.
   the lineage escalated to `stop` / `native_stop_required` with **no continuation offered**, and it is the
   owner's open work like `review-dfb9b75f4dfc1b19`. No second lineage was started over this candidate.
 - **L7 — delivered.** PR [#554](https://github.com/MaxGB23/funky-secure/pull/554) merged as `8ef9e7f` with seven checks `SUCCESS`, `runtime-claims-windows` among them. The authority did not need the switch turned off: lineage `review-be60ea5646d0c7df` was recovered into the successor `review-c9d4f312d7d54d91` (`disposition: escalated`, audited, actor `pi`), the successor re-reviewed the corrected candidate, approved it and burned. Two lineages remain escalated over the same superseded target — `review-dfb9b75f4dfc1b19` and `review-d0d20…` — and that pair is what makes the target's authority *ambiguous*; each is closed the only non-maintainer way there is: recover into a fresh successor, then `review invalidate` while that successor is still pristine.
+- **L8 — the closeout (`J3`), run 2026-12-11 against `82f14cc`.** The verdict: not every `T*` landed,
+  and the row at :134 could never have been filled with a plain done. T1-T3 are on `main` and green —
+  `tests/cli.test.js:171` refuses the four flag spellings and the positional, `tests/config.test.js:32`
+  refuses a `root` config key, `scripts/probe-remediation.js:314` takes its fixtures as an argument and
+  answers a problem for one that prints no command, and `tests/rules/exact-versions.test.js:605` drives
+  the empty importer through both prose routes; `tests/docs-contract.test.js` with them, the five files, 136
+tests, 0 fail. T4 landed as #558
+  (`e796477`, carrying `93edeb6` and `3a9d251`) and this Log never said so: S6 is complete — the 0042
+  errata paragraph, `I-98`, the 0042 row and the four present-tense pages — and S8 landed in three of
+  its four places (`docs/spec/report.md:307`, `docs/cli.md:82`, `docs/validation.md:105`), but the dated
+  errata `rfcs/0041` owes and the 0041 amendment row (`docs/spec/README.md:120`) are not in the tree:
+  0041 carries one errata, the 96-column one of the earlier #518 work, and nothing about a shell
+  reaching the repository's volume. T5 never ran — the measurement worker never returned, no matrix of
+  `cd`, `cd /d`, `pushd` and `-C` exists anywhere in the tree, and no other document owns the row. The
+  counts: one CRITICAL — T4's commit exists while two of the items its row names do not; one MAJOR —
+  T5, open and owned by nothing; two MINOR — the docs PR this Log never recorded, and the pre-landing
+  rewrites that replaced v1's `L2` and `L3` instead of appending, whose superseded text survives in
+  `83677b4` and `3b80e05`. What is left open, each with its home: the 0041 errata and the row-10
+  reference, and the T5 matrix — orphans until a backlog row takes them — and the two escalated lineages
+  the owner alone can clear, which `open-backlog.md`'s waiting list already names. The honest `J3` cell
+  is `done — T4 short of two items, T5 open`, and this entry is its evidence.

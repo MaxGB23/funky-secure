@@ -43,10 +43,11 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
-| `B13` | Run the `J3` that `the-prefix-crosses-the-drive.md` still lists as pending, or record why not | — | with the next closeout | process |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
+| `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
+| `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -286,22 +287,6 @@ closed.
 
 **Docs.** Modifies `docs/spec/report.md` and the skip-message surface in `src/rules/`, plus the golden it renders.
 
-## B13 — The `J3` that never ran
-
-**Problem.** `odd/tasks/the-prefix-crosses-the-drive.md:134` still reads `| J3 — every T* landed | pending | after
-T1-T4 |`, while `L7` says the work merged as `8ef9e7f`. The debts batch cured one instance of this (`S6`, `L22`) and
-left this one standing.
-
-**Justification.** A checkpoint recorded as pending in a closed record reads as unfinished work forever, and the next
-reader cannot tell whether it is real.
-
-**Success criterion.** `J3` run for that document with its verdict appended to its Log, or one appended entry
-recording that it will not run and why.
-
-**Trigger.** With the next closeout.
-
-**Docs.** Modifies `odd/tasks/the-prefix-crosses-the-drive.md`, its Log only.
-
 ## B14 — Point at the product defers
 
 **Problem.** `docs/spec/rules.md:588` is "What is still deferred, in the order of expected value" — six rules, with
@@ -353,6 +338,41 @@ would make the notes describe a move nobody asked for.
 
 **Docs.** Creates the new page and removes the old one; modifies every page that links it (`README.md` twice,
 `CONTRIBUTING.md`, `docs/README.md`, `AGENTS.md`) and `package.json`'s `files` list if the path is named there.
+
+## B18 — Land the `rfcs/0041` errata and its amendment row
+
+**Problem.** `odd/tasks/the-prefix-crosses-the-drive.md` `T4` names two items that never landed, and its own closeout
+(`L8`, 2026-12-11) records it as that batch's CRITICAL: `rfcs/0041-the-report-says-where-it-runs/rfc.md` carries exactly
+one errata — the 96-column one of the earlier #518 work — and says nothing about a shell that can reach the
+repository's volume; `docs/spec/README.md:120`, the 0041 amendment row, was never edited for it.
+
+**Justification.** `docs/spec/report.md:307`, `docs/cli.md:82` and `docs/validation.md:105` land S8 in three of its four
+places, and the fourth is the record the limit came from. A reader who follows the citation lands on a page that does
+not say it.
+
+**Success criterion.** A dated `## Errata` paragraph in 0041 naming what the prefix assumes and what it does not claim,
+with the amendment row referencing it — or one appended sentence in that batch's Log recording that §10.3 and `cli.md`
+were judged sufficient and the errata was consciously dropped. Either way the CRITICAL stops being silent.
+
+**Trigger.** The next `docs/spec/` or `rfcs/` edit.
+
+**Docs.** Modifies `rfcs/0041-the-report-says-where-it-runs/rfc.md` and `docs/spec/README.md`; or the batch Log only.
+
+## B19 — The shell matrix
+
+**Problem.** `odd/tasks/the-prefix-crosses-the-drive.md` `T5` waited on a measurement worker that never returned, and no
+matrix of `cd`, `cd /d`, `pushd` and `-C` per shell and root shape exists anywhere in the tree — at `82f14cc`, `pushd` appears only in that document. The same closeout records it as that batch's MAJOR: open, and owned by nothing.
+
+**Justification.** The prefix rule §10.3 states depends on which shell resolves it and from which drive; the four forms
+were named as needing measurement, and an unmeasured claim in a normative page is the kind this repository pins.
+
+**Success criterion.** The matrix measured on this host for `cmd`, `bash` and `pwsh` across drive-absolute, UNC and
+relative roots, recorded where §10.3 can cite it — or the owner's word retiring the row, with one sentence in that Log
+saying the limit stands as measured for the shapes that were tested.
+
+**Trigger.** The measurement worker returns, or the owner retires it.
+
+**Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
 ## Waiting on the owner
 
@@ -430,3 +450,8 @@ would make the notes describe a move nobody asked for.
   repository had been running without; and the rule a delegate reasons from names the standard, the four asks, and the
   sentence that keeps "not critical" from becoming licence to break the contract. `B7` was decided the same day and
   stays on this list: the auditor is the identity, the wording moves after the tag.
+- L9 — `B13` left this list on 2026-12-11, discharged rather than dropped: the audit it promised ran and answered
+  `1 CRITICAL, 1 MAJOR, 2 MINOR` against `the-prefix-crosses-the-drive.md`, whose `J3` cell now reads `done — T4 short
+  of two items, T5 open` and whose Log carries the verdict the judge wrote. The two orphans it found are `B18` (the
+  `rfcs/0041` errata and its amendment row — the CRITICAL) and `B19` (the shell matrix — the MAJOR), so nothing it
+  uncovered is owned by nobody any more.
