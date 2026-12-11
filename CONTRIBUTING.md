@@ -90,6 +90,10 @@ issue reference, exactly one checked type, the evidence of what you ran, and the
       [`docs/field-loop.md`](docs/field-loop.md) lands in `tests/` as a case. Tests
       assert every observable effect (exit code, exact stdout and stderr, and that rejected input
       leaves stored files and counters untouched) through the public interface.
+- [ ] No tracked file names a home directory that is not a placeholder: the segment after `Users` and a
+      separator is one of the eight listed in [`docs/testing.md`](docs/testing.md), and a real one becomes
+      `<user>` — the list grows only with a placeholder, never with an account name, and a person is the
+      mechanism (`I-118`).
 - [ ] A rule or library change has its `docs/rules/<id>.md` page updated; a command, flag or message
       change has `docs/cli.md` and the help text updated.
 - [ ] The drift gate passes: `node --test tests/drift.test.js` (help, `explain`, rule pages, README
