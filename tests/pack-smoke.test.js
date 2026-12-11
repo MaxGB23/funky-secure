@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as packSmoke from '../scripts/pack-smoke.js';
 
-const { packedFilename } = packSmoke;
+const { main, packedFilename } = packSmoke;
 const ROOT = join(import.meta.dirname, '..');
 const PACK_SMOKE = join(ROOT, 'scripts', 'pack-smoke.js');
+
+/** Every scratch directory the smoke test has, or has not, left in the system temp directory. */
+function scratchEntries() {
+  return readdirSync(tmpdir())
+    .filter((name) => name.startsWith('funky-secure-pack-'))
+    .sort();
+}
 
 /**
  * What `npm pack --pack-destination <dir> --json` writes under npm 11: an array of one entry. Measured
@@ -30,6 +37,19 @@ const PACKED = [
     bundled: [],
   },
 ];
+
+test('a failed check removes its scratch directory instead of exiting past the finally', () => {
+  // `process.exit` does not unwind, so a `fail()` that exits skips the `finally` that removes the
+  // scratch tree and leaves it behind on the one run nobody repeats (#653). The failure travels as an
+  // error now: the `finally` runs, and the entry point still answers with a status and one line.
+  const before = scratchEntries();
+  assert.throws(
+    () => main({ run: () => { throw new Error('npm pack said no'); } }),
+    /npm pack said no/,
+    'the failure reaches the caller as an error, which is what lets the finally run',
+  );
+  assert.deepEqual(scratchEntries(), before, 'no funky-secure-pack-* directory outlives the failure');
+});
 
 test('reads the tarball name from the JSON array npm writes', () => {
   assert.equal(packedFilename(JSON.stringify(PACKED, null, 2)), 'funky-secure-0.10.0.tgz');
