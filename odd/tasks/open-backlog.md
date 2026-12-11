@@ -1,0 +1,429 @@
+# The open backlog — what is pending, why, and how we would know it is done
+
+The living list the batch documents cannot be: `defect-backlog.md` and `open-task-ledger.md` decided a set of
+defects and closed with them, and a feature document that never closes stops being a record. This one is the
+opposite object — work that is **not** scheduled, each row carrying what admits it, why it ranks where it does, and
+the criterion that closes it. Nothing here is a plan to execute all of it.
+
+## How this list is worked
+
+- **A row is admitted by a measurement, a named experiment, or a decision only the owner can take.** A command and
+  its output, a path and a line, or an explicit "this cannot be measured until it runs" — never "it would be nice",
+  which is a conversation and belongs in the Log.
+- **Every row states a success criterion a reader could check without asking us.** If the criterion is "it feels
+  better", the row is not ready.
+- **Each batch gets its own `odd/tasks/<feature>.md`**, with numbered specs, a task table and its own Log. This page
+  names the batch and points at it; it never carries the specs of a batch in progress.
+- **A batch is judged before its first source write** (`J1`), each claim-bearing pull request before it opens
+  (`J2`), and the closeout once every task row is done (`J3`). A row leaving this list takes that machinery with it.
+- **A row is removed only by landing it or by the owner's word**, and the Log says which. A row that goes quiet is
+  still a row.
+- **Every row names the pages it would modify or create**, so a batch can be sized before it starts.
+- **A batch that changes a rule's detection names the `docs/validation.md` rows it invalidates**, in its own
+  document, so the obligation lives with the batch instead of being remembered by everyone.
+- **A diagram only when it carries something the prose cannot.** This document has none: its rows are independent
+  and a drawing would restate the table in a worse medium. A batch document draws one when a flow, an order or a
+  state machine is the thing being argued, never to decorate a list.
+- **Evidence carries an age.** Any row that generates a measurement states the commit and the date it was taken and
+  the condition that makes it stale, because the failure this repository has already paid for twice is a table that
+  nobody can tell is out of date.
+
+## Index
+
+| ID | Pending work | Blocked by | Trigger to act | Batch type |
+| --- | --- | --- | --- | --- |
+| `B1` | Ship `0.16.1` | `B2`, `B3` | the owner's words | owner's |
+| `B2` | Prove where `pack-smoke` runs under `npm stage publish` | — | before `B1` | delivery |
+| `B3` | Document a gate failing after publication | — | before `B1` | delivery |
+| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
+| `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
+| `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
+| `B6` | Make `docs/concept.md` findable as the philosophy page | — | with `B10`, or with `B1`'s `README.md` edit | docs |
+| `B7` | Decide the product's emphasis, then carry it spec-first | `B1` (it edits packed text) | the owner's word | owner's |
+| `B8` | Decide the `J2` policy after the deviation | — | the next batch that opens a pull request | process |
+| `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
+| `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
+| `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
+| `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
+| `B13` | Run the `J3` that `the-prefix-crosses-the-drive.md` still lists as pending, or record why not | — | with the next closeout | process |
+| `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
+| `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
+
+**Nothing that writes a packed path lands between the owner's release word and the tag.** `B6`, `B7` and `B10` all
+touch packed files (`README.md`, `src/cli.js`, `docs/guide.md`), so a release either waits for them or enumerates
+every packed file it changed.
+
+## B1 — Ship `0.16.1`
+
+**Problem.** The packed set differs from `v0.16.0` in exactly **two** files. `src/lib/render-human.js` (+9/-3) is the
+behavioural one — the collapsed skip line that counted findings and called them rules — and `docs/cli.md` (+4/-4) is
+the bullet that restates it; both landed in #656, and both are packed (`package.json` `files` lists `docs/cli.md`). `CONTRIBUTING.md`, `.agents/` and
+`scripts/` are outside the 83 packed paths, so the flow fixes of the debts batch publish nothing. But a version bump
+is not one file: `README.md:22` (`pnpm dlx funky-secure@0.16.0`), `docs/guide.md:265`
+(`pnpm add -D funky-secure@0.16.0 --save-exact`) and `skills/funky-secure/SKILL.md:3` (`version: 0.16.0`) all carry
+the number, and `tests/docs-contract.test.js:343` refuses a skill file whose frontmatter disagrees with the manifest.
+All four are packed.
+
+**Justification.** Every report with two skips of one rule prints `2 rules not verified` and names the same label
+twice. The fix is merged and unreleased, which is the one state a release exists to leave.
+
+**Success criterion.** A `v0.16.1` tag whose tarball contains the deduping renderer and whose four version strings
+agree; `node scripts/pack-guard.js` green on the release commit; release notes naming the two changed packed files
+and the four that carry the version.
+
+**What it cannot promise.** The only real test of a publish is the publish. A wrong one is irreversible for 24 hours
+by the registry's own lock, which is what `B3` exists for.
+
+**Trigger.** The owner's words — it is the only row he alone can start.
+
+**Docs.** Modifies `package.json`, `README.md`, `docs/guide.md`, `skills/funky-secure/SKILL.md`; creates the GitHub
+Release for `v0.16.1`, whose notes come from the transient `RELEASE_NOTES.md` the release skill defines — the page is
+not a path in this tree, so this row names the skill rather than inventing a file. `CHANGELOG.md` does not exist and
+this row does not create one.
+
+## B2 — Prove where `pack-smoke` runs under `npm stage publish`
+
+**Problem.** `scripts/pack-smoke.js` documents "It runs from `prepublishOnly`", and `I-69` (`docs/decisions.md:114`)
+measured it the hard way at `v0.10.2`: `npm stage publish` runs `prepublishOnly` with its stdio inherited, which is why
+the suite, the self-scan and the smoke test ended up inside npm's `--json` payload. A second judge was right to call the
+original "never measured" false. What is **not** pinned is that the same holds on the npm the maintainer runs today:
+the incident was measured on the npm of that day, and the skill's assertion is a sentence, not a test.
+
+**Justification.** If `prepublishOnly` does not fire there, the gate that installs the tarball and runs it never runs
+on the path that actually publishes, and its guarantee is documentation rather than a check.
+
+**Success criterion.** One recorded answer for the current npm — re-read from `I-69` and, if the version has moved, one
+reproduction — so the docstring and the skill state the same truth on the toolchain that will ship `B1`. If the answer
+ever comes back no, an issue plus a ritual step that runs the smoke explicitly before staging.
+
+**Cost, honestly.** If `I-69`'s measurement still describes the npm in use, this row is a re-read and a docstring. If it
+does not, the reproduction needs a burnable candidate and the owner's publishing authority, and the row is bigger than
+"minutes".
+
+**Trigger.** Before `B1`, because that release is the first to rely on it.
+
+**Docs.** Modifies `scripts/pack-smoke.js` (its docstring) and `.agents/skills/release/SKILL.md`; creates an issue if
+the answer is no.
+
+## B3 — Document a gate failing after publication
+
+**Problem.** `docs/delivery.md` §17.2 already says what the registry does not forgive (`:74`, `name@version` is immutable
+even after an unpublish) and records the recovery it actually ran (`:84`, "Recovery measured 2026-11-07"), and the
+release skill states the 24-hour lock. What no page states is the **ordered procedure for a gate that fails after the
+candidate is approved** — burned, patch `+1`, the failure becomes a test, never unpublish. `docs/field-loop.md`
+excludes the registry by its own words, so the gap is real even though the facts are scattered.
+
+**Justification.** The version is burned and the improvisation the situation invites — `npm unpublish` — is both
+blocked by the registry and destructive to the trusted publisher. A maintainer at two in the morning should not be
+reasoning from first principles.
+
+**Success criterion.** One section stating, in order, that the version is burned, that the cure is a patch `+1`, that
+the failure becomes a test, and that the published version is never unpublished; the release skill points at it; a
+`decisions.md` row records the decision.
+
+**Trigger.** Before `B1`. **Not** "at the first late failure" — a recovery policy scheduled after the bad publish is
+a policy written by the incident.
+
+**Docs.** `docs/delivery.md` is the home: it is normative, it is titled "Delivery and release", and §17.2 already holds
+the immutability and the measured recovery — this row adds the procedure next to them. Modifies it,
+`.agents/skills/release/SKILL.md` and `docs/decisions.md`; creates nothing.
+
+## B4a — The field harness
+
+**Problem.** `docs/validation.md:34` records the ten clones gone since 2026-12-08 (`ls -d M:/pruebas/real` answers
+`No such file or directory`, exit `2`) and `:129` states what restoring one measurement would take. Nothing in the
+tree can re-take the photo.
+
+**Justification.** Evidence that cannot be re-run decays into anecdote, and a rule change today cannot say which rows
+it invalidated.
+
+**Success criterion.** One command that clones repositories at pinned commits and runs `scan --only <ids>` against
+them, plus a **trigger map** — a table from a touched rule or command to the clones and rows it invalidates — plus a
+partial mode (`field-round --only <id>`) so a batch runs the slice its diff owes and never the whole set. The map is
+the deliverable the owner's "only when required" needs; prose is not a map.
+
+**Measured before it is written.** `N`, the wall clock of one full run and the disk it needs are unknown today. This
+row is not ready to execute until it carries them, and the owner has already called the full run expensive.
+
+**Trigger.** A batch that changes a rule's detection, read through the map.
+
+**Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
+
+## B4b — The generated measurement
+
+**Problem.** `docs/validation.md` holds two different photos and they age differently: the ten-clone totals table
+(`:28`, `:34`, `:69`) and the four-repository `workflow-run-artifact` measurement (`:129`, "None of the four is on
+disk", naming the command and the fixture state that would restore it).
+
+**Justification.** A table written by hand is a table nobody can date, and the one measurement whose rule changed is
+the one nobody re-ran.
+
+**Success criterion.** The measured section regenerates between markers from `B4a`'s output, with `--only
+workflow-run-artifact` covering the four-repository row separately; two runs on the same state produce byte-identical
+output; the section states `measured at <commit> on <date>` and the staleness condition — stale after the first rule
+change since that commit.
+
+**Trigger.** With `B4a`.
+
+**Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
+
+## B5 — The clone strategy, as a rule, before the harness exists
+
+**Problem.** The anti-malware stance is implicit. `docs/validation.md:28` records that nothing from the clones was
+executed, but the strategy is written nowhere — and one product probe already breaks the naive version of it:
+`scan` runs `pnpm config list --json` (`src/lib/probes.js:17`) with the scanned directory as its working directory
+(`src/lib/scan.js:90`).
+
+**Justification.** The project's thesis is that a repository's own bytes can attack the machine that reads them. A
+script that clones arbitrary repositories and runs a package manager near them is the exact failure the tool exists
+to prevent.
+
+**Success criterion.** `docs/field-loop.md` states the rule and the recipe — depth 1 at a pinned sha, hooks disabled,
+no resolving or installing package manager ever, files read as data, one sandbox directory deleted after — and names
+the **one exception** the product already makes: `pnpm config list --json`, which reads configuration and installs
+nothing. The harness must satisfy it; the assertions land with the harness that can honour them.
+
+**Trigger.** With `B4a`, and it is written first.
+
+**Docs.** Modifies `docs/field-loop.md`, adding the rule, the recipe and the exception; the harness header repeats it,
+because the person running it reads the script.
+
+## B6 — Make `docs/concept.md` findable as the philosophy page
+
+**Problem.** It holds the philosophy — "Not an installer", "Not a network client", "Not stateful", "Not a writer,
+except when asked" — and `docs/README.md`'s map has no row for it. The repository README does link it twice
+(`README.md:51` and `:218`), but neither link sits where a reader meets the tagline, and the owner's own question was
+whether a decision-maker would find it, not whether a search would.
+
+**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the
+re-derivation is never the same twice.
+
+**Success criterion.** A row in `docs/README.md`'s "I changed something. Where does it belong?" table naming it the
+page for the project's position; a link from `README.md` near the tagline; one hop from the front page.
+
+**Trigger.** With `B10`, or with `B1`'s `README.md` edit if it lands first. Both files are packed, so the release rule
+at the top of the index applies.
+
+**Docs.** Modifies `docs/README.md` and `README.md`. Creates nothing.
+
+## B7 — Decide the product's emphasis, then carry it spec-first
+
+**Problem.** The tagline reads "supply-chain auditor and initializer" in `docs/cli.md:3` and in `package.json:4` —
+which is what the registry shows — and `start`, "the ordered steps to a first scan", is the first of the seven
+commands. The owner's own words put the accent on initialising a project and call the rest optional.
+
+**Justification.** The first sentence a reader meets decides what they believe the tool is for, and three shipped
+surfaces disagree with the owner's sentence.
+
+**Success criterion.** The decision recorded; then the tagline, the opening of `docs/concept.md`, the `--help` order,
+`package.json`'s description and `docs/cli.md:3` all stating the same emphasis, with the tagline pinned by a test so
+it cannot drift silently.
+
+**Two rows, not one.** The decision is the owner's; carrying it is a behaviour change that starts in `docs/spec/` in
+its own pull request, per `AGENTS.md`. They do not land together.
+
+**Trigger.** The owner's word.
+
+**Docs.** The decision touches `docs/decisions.md`. The carrying PR modifies `src/cli.js:271` (the tagline),
+`docs/concept.md:3`, `docs/cli.md:3` (the seven commands and their order), `package.json`'s description and
+`README.md`'s opening paragraph — which says something else today — plus `docs/spec/identity.md` if the position is
+identity rather than presentation. It **creates** the test that pins the tagline: none exists, and
+`grep -rn "supply-chain auditor and initializer" tests/` finds only fixture descriptions.
+
+## B8 — Decide the `J2` policy
+
+**Problem.** In the debts batch, `J2` ran after four pull requests had merged (`repository-debts-closeout.md`,
+`L21`). The spec says "before it opens", and running late can only correct a claim, never stop one.
+
+**Justification.** A judge after merge is an audit, not a gate. Either the spec was wrong or the practice was.
+
+**Success criterion.** `CONTRIBUTING.md` states the pre-open rule and each batch records a waiver when it is not
+followed, **or** the practice is written down where the convention actually lives. It does not today: the
+batch-document convention has no textual home (`grep -rn "batch" AGENTS.md CONTRIBUTING.md docs/README.md` finds
+only `AGENTS.md:48`, about approval) — so naming that absence, and creating the paragraph, is itself the deliverable.
+
+**Trigger.** The next batch that opens a pull request.
+
+**Docs.** Modifies `CONTRIBUTING.md`; creates the batch-convention paragraph if the absence is confirmed.
+
+## B9 — Revisit `pack-smoke`'s pack-stage catch
+
+**Problem.** `catch (error) { fail(error.message); }` turns any error from the pack call into a one-line check
+failure without a stack. `I-113` accepted it as pre-existing, because `packedFilename`'s own failures are the case
+the catch exists for.
+
+**Justification.** A defect caught there reads as a clean gate failure — the class of bug that hides for months and
+then closes a release for the wrong reason.
+
+**Success criterion.** The catch distinguishes `packedFilename`'s own message from anything else — the second keeps
+its stack and its status — with a test that drives a foreign error through it; or a decision row states the accepted
+risk in one sentence, which is a decision and not a silence.
+
+**Trigger.** A defect ever being misreported from that line.
+
+**Docs.** Modifies `scripts/pack-smoke.js` and `tests/pack-smoke.test.js`; if accepted instead, one row in
+`docs/decisions.md` and no code.
+
+## B10 — Fix the legend in `docs/guide.md:76`
+
+**Problem.** "read the reason: it says why and what would verify it" is imprecise for a collapsed skip line, which
+hides its reasons behind `--verbose`. Found by `J2` while judging the skip-collapse spec; the record of that batch does
+not carry the finding (`grep -n "legend" repository-debts-closeout.md` finds nothing), so it is recorded here rather
+than cited there.
+
+**Justification.** A legend that points at text which is not printed sends the reader to the wrong place, in the page
+written for the reader who needs the legend most.
+
+**Success criterion.** The legend is true for both shapes — its own block and the collapsed line — or it names
+`--verbose` the way the collapsed line does.
+
+**Trigger.** The next `docs/guide.md` touch; the file is packed, so the release rule applies.
+
+**Docs.** Modifies `docs/guide.md`, its legend line only.
+
+## B11 — The per-rule in-depth loop
+
+**Problem.** `odd/tasks/post-release-debt.md` defers it explicitly — "each rule's four sides — fails, passes, skips for
+want of a fact, off by policy — with its own fixture, its own parity check and the truth of its remediation… its own
+feature with its own document, one task per rule" — "until this batch lands". The batch landed (`9bcb48b`). Nothing
+else carries it; `B4a` measures repositories, not rules.
+
+**Justification.** A rule that has only been seen failing is half-tested, and the half nobody wrote is the one a
+release changes.
+
+**Success criterion.** One `odd/tasks/rule-sides.md` per rule, each with its four fixtures and its parity assertions,
+and the set of rules that have one naming the set that does not.
+
+**Trigger.** The first rule change after this list.
+
+**Docs.** Creates one document per rule under `odd/tasks/`; modifies `docs/testing.md` if the admission tests move.
+
+## B12 — Land `#333` and `#334`
+
+**Problem.** `odd/tasks/post-release-debt.md:216-217`: "Two of `T5b`'s findings carry a recorded decision and no commit
+yet: **#333**, whose cure is a paragraph in the report spec, and **#334**, whose cure is the skip message naming the
+exclusion." `docs/validation.md:237` still records `#333` as the open cure for the unserialized `quarantine` pass.
+
+**Justification.** This is the exact class the page exists for: decided, unexecuted, and forgotten the moment a batch
+closed.
+
+**Success criterion.** Both issues closed by the committed text they name, with the test or golden that pins each.
+
+**Trigger.** The next `docs/spec/report.md` edit.
+
+**Docs.** Modifies `docs/spec/report.md` and the skip-message surface in `src/rules/`, plus the golden it renders.
+
+## B13 — The `J3` that never ran
+
+**Problem.** `odd/tasks/the-prefix-crosses-the-drive.md:134` still reads `| J3 — every T* landed | pending | after
+T1-T4 |`, while `L7` says the work merged as `8ef9e7f`. The debts batch cured one instance of this (`S6`, `L22`) and
+left this one standing.
+
+**Justification.** A checkpoint recorded as pending in a closed record reads as unfinished work forever, and the next
+reader cannot tell whether it is real.
+
+**Success criterion.** `J3` run for that document with its verdict appended to its Log, or one appended entry
+recording that it will not run and why.
+
+**Trigger.** With the next closeout.
+
+**Docs.** Modifies `odd/tasks/the-prefix-crosses-the-drive.md`, its Log only.
+
+## B14 — Point at the product defers
+
+**Problem.** `docs/spec/rules.md:588` is "What is still deferred, in the order of expected value" — six rules, with
+`hook-drift` "out of every release until a decision admits it" — and `docs/decisions.md` `I-94` closes with an
+un-taken decision about whether the report becomes cwd-dependent. A living list that carries only maintainer chores
+would be a fiction about scope.
+
+**Justification.** Either this page is the single place a pending thing can be found, or it must say plainly which
+pendings live elsewhere and where.
+
+**Success criterion.** One row, or one sentence in this header, naming `docs/spec/rules.md:588` and `I-94` as the
+homes of product defers — and a reader who arrives here and does not find their item knowing where to go next.
+
+**Trigger.** The next `docs/spec/rules.md` edit.
+
+**Docs.** Modifies this page, or `docs/spec/rules.md` if a decision admits a rule.
+
+## B15 — Two binaries answer to one name
+
+**Problem.** `odd/tasks/release-0.16.0-batch.md:242-244` records it and leaves it unfixed: inside a fixture,
+`pnpm patch-commit` reports `v12.23.0` while `pnpm --version` on the PATH says `12.3.4`, so two binaries answer to one
+name depending on where the call is made.
+
+**Justification.** Every measurement in this repository trusts a version string. One that depends on the directory it
+was called from is a measurement that can be wrong without failing — the same class as the dated photo, one layer
+down.
+
+**Success criterion.** Either the two paths are reconciled into one answering version, recorded, or every place that
+reads a package manager's version states which binary it reads and why that one is the truth.
+
+**Trigger.** The next measurement that trusts a `--version` string; `B4a` is one.
+
+**Docs.** Modifies `docs/validation.md` if its rows name a manager version, and `docs/field-loop.md` if the recipe must
+say which binary to trust.
+
+## Waiting on the owner
+
+- `B1` — the release, and only he can start it.
+- `B7` — the product's emphasis, which is an identity decision.
+- **The escalated lineages** — `odd/tasks/the-prefix-crosses-the-drive.md:148` records provider-authority work "no
+  agent may clear", naming `review-dfb9b75f4dfc1b19` and a second lineage that is the owner's open work. No batch can
+  absorb them.
+
+## Deferred, and not settled
+
+- **The mutation campaign** — deferred by `open-task-ledger.md` `S7`, not decided against. `docs/validation.md`
+  records why it is live: two of the five surviving mutation findings are "held by exactly one test each… a mutation
+  one test holds dies with the next refactor of that test."
+
+## Settled, and not coming back
+
+- **The portfolio** — out of every batch by the owner's standing rule.
+- **The 183 older merged branches** — the owner's word was "LAS VIEJAS SE QUEDAN"; only a batch's own branches are
+  pruned when they merge. (`repository-debts-closeout.md` `L17` carries the count as an erratum: `187 - 4`.)
+- **`docs/validation.md`'s clone rows** — a dated photo since 2026-12-08, declared as one; `B4b` replaces it.
+- **Seven claims in `repository-debts-closeout.md` `L15`** are `UNVERIFIED` by nature — wall-clock timings,
+  pre-change outputs nobody re-ran, and facade metadata the tree cannot hold. They will never become checkable, and
+  that is recorded rather than pending.
+
+## Log
+
+- L1 — the owner's request, verbatim:
+
+  > Crea un mega doc de pendientes, ya que tenemos Varios y debemosndocumentarlos para no olvidarlos, ya que
+  > iremos implementando en lotes, odd dedicados para no abrumarnos de lanzar todo de golpe, requiere revisiones,
+  > jueces, planes, afirmaciones, etc. Todo a su tiempo.
+
+  and, in the same message, what he wants automated and when:
+
+  > eso de Clonar repos a un commit es increíble, automatiza todo, tener un flujo bien pensado únicamente cuando
+  > sea requerido, cuando una feature toque cierto comando o funcioalidad para no correr todo, es carisimo, ademas
+  > de estrategia para no clonar malware, somo anti supply chain e infectarnos sería el colmo.
+
+- L2 — the list's first state, written the day the debts batch closed: ten rows.
+- L3 — corrected before the first commit, on the owner's word: every row gained problem, justification, success
+  criterion, trigger and the pages it touches, because a row without a checkable criterion can only be forgotten.
+- L4 — two rules added on his word: a diagram only where it carries what prose cannot, and every row naming the
+  documents it modifies or creates.
+- L5 — rewritten after the first blind judge, who was right on every load-bearing count: a version bump touches four
+  packed files, not one (`README.md:22`, `docs/guide.md:265`, `skills/funky-secure/SKILL.md:3`, and the manifest the
+  contract test binds them to); `scan` already runs `pnpm config list --json` **inside** the scanned repository
+  (`src/lib/probes.js:17`), so the clone rule has one exception and it is shipped; `B5` could not land first with an
+  acceptance criterion that needed `B4a`'s code; `B4` was three batches under one ID and is now `B4a`/`B4b`; the
+  mutation campaign was misfiled as settled when `open-task-ledger.md` defers it. Four rows were missing and are now
+  here: the per-rule loop (`B11`), `#333`/`#334` decided and unexecuted (`B12`), a `J3` recorded as pending in a
+  closed record (`B13`), and the product defers of `docs/spec/rules.md:588` (`B14`). The index also gained a
+  `Blocked by` column, because the interaction that bites — a release shipping before its own gate is proven — was
+  left in prose.
+- L6 — rewritten again after the second judge, whose CRITICAL was a measurement error of mine: `docs/cli.md` is packed
+  (`package.json` `files`) and changed +4/-4 in #656, so a version bump carries **two** changed packed files, not one —
+  the first draft had excluded `docs/` while measuring and reported the consequence as a fact. Three more were his and
+  all true: `B2` claimed an experiment had never run when `I-69` (`docs/decisions.md:114`) measured
+  `npm stage publish` running `prepublishOnly` at `v0.10.2`, so the row now asks what is actually unpinned — the same
+  behaviour on the npm of today; `B6` said no README pointer existed when `README.md:51` and `:218` both link the page;
+  and `B7` described editing a tagline in `README.md`, which does not carry one, and a test that pins it, which does
+  not exist. `B3` also narrowed: `docs/delivery.md` §17.2 already holds the immutability and the measured recovery, so
+  the gap is the ordered procedure and nothing else. `B15` is new — the `pnpm` drift recorded and never fixed in
+  `release-0.16.0-batch.md:242`, which corrupts measurements rather than features.
