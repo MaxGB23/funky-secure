@@ -107,3 +107,14 @@ refuses a body that links no issue, one `type:*` label and a `type/description` 
   guard's case-insensitive name match, its whitespace-trimmed `false`, and `carriesGate` accepting one gate line have
   no test of their own. They are test coverage for behaviour that is already right, they belong with `B21`'s guard
   work, and adding them now would spend a third review of this candidate to prove what the code already does.
+- L6 — `J3` audited the merged batch and found three things this Log had wrong or silent, and the record keeps them
+  rather than tidying them. **The batch is eight commits, not four**: `fa9c3d7`, `1ae778b`, `a65aed6`, `955d8ec`,
+  `1a23622`, `c4076af`, `286014c`, `cda8b95`. `L4` was written before `c4076af` existed, so it credits `fa9c3d7`
+  with the dry-run guard when the nine-spelling measurement, the wider predicate, the gate-sentence drift test and
+  the `§17.2` flag are all `c4076af`'s work. **S4 overclaims**: `npm stage reject` was already named twice before
+  this batch, at `.agents/skills/release/SKILL.md:95` and `docs/delivery.md:91`; only `npm deprecate` was absent,
+  and what the batch added is the ordered recoveries rather than the verb. `I-117` records that. **The first
+  review's applied advisories had no Log entry**: the narrow guard, the bootstrap command that did not carry its
+  flag, the refusal that read as advice to reject early and the absolute path in a decision row were applied at
+  `c4076af` and existed only in its commit message. `L5` said two advisories were acted on where it meant one
+  advisory in two files.
