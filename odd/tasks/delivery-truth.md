@@ -24,7 +24,7 @@ the reason S3 names. Measured in the wild on 11.21.3: release run `47771025133`,
 `npm: 11.21.3` and `npm notice Staging to https://registry.npmjs.org/ with tag latest and public access`.
 
 **S2 — the skip is silent, and nothing in the release job notices.** This machine answers
-`npm config get ignore-scripts` with `true`, set at `C:\Users\cb147\.npmrc:1`; the repository has no `.npmrc`,
+`npm config get ignore-scripts` with `true`, set in the user's npmrc; the repository has no `.npmrc`,
 and the release runner points `NPM_CONFIG_USERCONFIG` at a runner temp file with no such key. Under it,
 `npm stage publish --dry-run --force --access public` finished in **1 second**, **exit 0**, printed the tarball
 contents and named `prepublishOnly` **zero** times. On the release path the same condition is worse, not
@@ -101,3 +101,9 @@ refuses a body that links no issue, one `type:*` label and a `type/description` 
   them. T5 and T6 landed too — `B2` and `B3` left the Index under `L13`, the two active lineages joined the
   owner's bullet, and `B7` was left blocked, because both judges were right that unblocking it is the owner's
   answer rather than a batch's.
+- L5 — a second native review approved the corrections and named four advisories, all non-blocking. Two are acted on
+  here: it caught that this batch's own `B21` row published the account name it exists to remove, and `S2` carried it
+  too, so both now speak generically and `B21` lists the files it touches. Three are recorded and **not** done: the
+  guard's case-insensitive name match, its whitespace-trimmed `false`, and `carriesGate` accepting one gate line have
+  no test of their own. They are test coverage for behaviour that is already right, they belong with `B21`'s guard
+  work, and adding them now would spend a third review of this candidate to prove what the code already does.

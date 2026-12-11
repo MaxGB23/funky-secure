@@ -329,7 +329,8 @@ saying the limit stands as measured for the shapes that were tested.
 
 ## B21 — The account name is in the tree, and inside the artifact
 
-**Problem.** `git grep -i cb147` answers **20** occurrences across 8 tracked files, and six of them shipped inside
+**Problem.** A search for the maintainer's Windows account name answers **20** occurrences across 8 tracked
+files, and six of them shipped inside
 the `v0.16.0` tarball — `docs/learn/commands/init.md` five times and `docs/learn/commands/migrate.md` once —
 because `docs/learn/` is in the `files` contract. The name is the maintainer's Windows account, and it arrives
 whenever a capture is pasted from a real session.
@@ -339,7 +340,7 @@ that grows with every pasted transcript, and the repository already wrote the co
 `docs/cli.md:403` prints `C:\Users\…\pnpm.exe` and `docs/learn/01-before-you-start.md:22` prints
 `C:\Users\you>`. The fix is applying a rule this page already carries.
 
-**Success criterion.** `git grep -i cb147` returns nothing; the home-path search returns only `…`, `you` or
+**Success criterion.** The account-name search returns nothing; the home-path search returns only `…`, `you` or
 `<user>`; a test fails when a tracked file carries a home path whose segment is none of those; the packed set
 shrinks by a few bytes and no ceiling moves.
 
@@ -352,7 +353,11 @@ carries the name on the registry, immutably.
 
 **Docs.** Modifies `docs/learn/commands/init.md`, `docs/learn/commands/migrate.md`, `odd/evidence/e1-e8.md`,
 `odd/tasks/post-release-debt.md`, `odd/tasks/repository-debts-closeout.md` and
-`odd/tasks/gate-advisories-closeout.md`; creates one test.
+`odd/tasks/gate-advisories-closeout.md`, `odd/tasks/delivery-truth.md` and `L14` of this page, which quotes
+the owner and is therefore the one occurrence a cleanup must redact with a note instead of deleting. This row
+names the name nowhere, after a review pointed out that it did.
+
+It also creates one test.
 
 ## B22 — The README opening, judged instead of rewritten a third time
 
