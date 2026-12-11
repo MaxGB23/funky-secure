@@ -24,10 +24,18 @@ import { npmCli } from './pack-guard.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** @param {string} message */
+/** A check that answered `no`: its message is the report, never a stack. */
+class SmokeFailure extends Error {}
+
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
-  process.stderr.write(`✖ ${message}\n`);
-  process.exit(1);
+  // Thrown, never exited: `process.exit` does not unwind, so exiting here skipped the `finally` that
+  // removes the scratch tree and left it behind on the one run nobody repeats (#653). The entry point
+  // below turns this into the same one line and status the gate always answered with.
+  throw new SmokeFailure(message);
 }
 
 /**
@@ -99,13 +107,17 @@ function packedEntries(packed) {
   return Object.values(packed);
 }
 
-function main() {
+/**
+ * @param {{ run?: (args: string[], cwd: string) => string }} [deps] `run` is the seam the test drives:
+ *   a check that fails before npm is ever reached, which is the path that used to leak the scratch tree.
+ */
+export function main({ run = npmRun } = {}) {
   const { version } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   const scratch = mkdtempSync(join(tmpdir(), 'funky-secure-pack-'));
   try {
     let packed;
     try {
-      packed = packedFilename(npmRun(['pack', '--pack-destination', scratch, '--json'], repo));
+      packed = packedFilename(run(['pack', '--pack-destination', scratch, '--json'], repo));
     } catch (error) {
       fail(error.message);
     }
@@ -114,7 +126,7 @@ function main() {
     const consumer = join(scratch, 'consumer');
     mkdirSync(consumer);
     writeFileSync(join(consumer, 'package.json'), '{ "name": "consumer", "version": "1.0.0", "private": true }\n');
-    npmRun(['install', tarball, '--no-audit', '--no-fund', '--ignore-scripts', '--loglevel', 'error'], consumer);
+    run(['install', tarball, '--no-audit', '--no-fund', '--ignore-scripts', '--loglevel', 'error'], consumer);
 
     const binary = join(consumer, 'node_modules', 'funky-secure', 'bin', 'funky-secure.js');
     const reported = execFileSync(process.execPath, [binary, '--version'], { encoding: 'utf8' }).trim();
@@ -145,5 +157,12 @@ function main() {
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  try {
+    main();
+  } catch (error) {
+    // A check that failed is one line and a status; anything else is a defect and keeps its stack.
+    if (!(error instanceof SmokeFailure)) throw error;
+    process.stderr.write(`✖ ${error.message}\n`);
+    process.exitCode = 1;
+  }
 }
