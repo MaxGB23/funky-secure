@@ -48,6 +48,8 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B13` | Run the `J3` that `the-prefix-crosses-the-drive.md` still lists as pending, or record why not | — | with the next closeout | process |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
+| `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
+| `B17` | The decision rule a delegate reasons from, in `AGENTS.md` | — | with `B6` | process |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B6`, `B7` and `B10` all
 touch packed files (`README.md`, `src/cli.js`, `docs/guide.md`), so a release either waits for them or enumerates
@@ -364,6 +366,65 @@ reads a package manager's version states which binary it reads and why that one 
 **Docs.** Modifies `docs/validation.md` if its rows name a manager version, and `docs/field-loop.md` if the recipe must
 say which binary to trust.
 
+## B6 — Make the philosophy findable, and say what it is
+
+**Problem.** `docs/concept.md` holds the philosophy — "Not an installer", "Not a network client", "Not stateful",
+"Not a writer, except when asked" — and nobody points at it **as that**. `AGENTS.md`, the file every agent session
+reads first, does not name it; `docs/README.md`'s map has no row for it; `skills/funky-secure/SKILL.md` does not
+mention it. `README.md` links it twice — `:51` as the source for attack dates, `:218` as one line in a nine-item list —
+so a reader who arrives looking for the product's position does not find it, and the owner called "Concept" a weak cue.
+
+**Justification.** Philosophy that cannot be found is re-derived by every reader and every agent, and the re-derivation
+is never the same twice. The owner's standing rule makes this structural rather than cosmetic: a delegated decision is
+judged by whether it goes against the philosophy, which requires the delegate to have met it.
+
+**Success criterion.** Three pointers, each naming the page as what it is: a row in `docs/README.md`'s map, a **concise**
+line in `AGENTS.md` (the rule that line introduces is `B17`), and a `README.md` link beside the opening paragraph that
+says the product's position rather than sources. **The rename is `B16` and comes later** — this row does not move the
+file.
+
+**Trigger.** Now: it is the cheapest row here, and every other row is executed by a delegate that would otherwise work
+without it.
+
+**Docs.** Modifies `docs/README.md`, `AGENTS.md` and `README.md`. Creates nothing. `README.md` is packed, so nothing that
+writes it lands between the release word and the tag without being enumerated there.
+
+## B16 — Rename `docs/concept.md`
+
+**Problem.** "Concept" is a weak retrieval cue: a reader looking for the philosophy types *philosophy*, *position* or
+*principles*, and the page is reachable today only by someone who already knows it is there. `B6` fixes the pointers and
+leaves the name.
+
+**Justification.** A name is the first pointer, and this one does not carry its own meaning.
+
+**Success criterion.** One name that says what the page is; every link to it updated; the map and `AGENTS.md` naming it
+in the same words; and the old name absent from the next tarball, since the file is packed.
+
+**Trigger.** After `B1`. Packed-path churn is cheapest immediately after a tag, and a rename inside the release window
+would make the notes describe a move nobody asked for.
+
+**Docs.** Creates the new page and removes the old one; modifies every page that links it (`README.md` twice,
+`CONTRIBUTING.md`, `docs/README.md`, `AGENTS.md`) and `package.json`'s `files` list if the path is named there.
+
+## B17 — The decision rule a delegate reasons from
+
+**Problem.** The owner's rule — whenever a decision is taken for an issue or a pull request, the question is whether it
+goes against the philosophy — is the ground a delegated decision stands on, and it is written nowhere. `AGENTS.md`
+carries process and nothing about the authority a delegate reasons from, so an agent told to decide has no stated basis
+and defaults to asking.
+
+**Justification.** A delegate that consults only when the case is unclear, direction-changing or critical is possible
+only if the standard is written down. Without it, every decision is a question and the cost lands on him.
+
+**Success criterion.** `AGENTS.md` states, in a few lines: the philosophy is `docs/concept.md` and the decided positions
+are `docs/decisions.md`; a delegated decision is grounded in both and recorded in the pull request that carries it; a
+delegate asks only when the case is unclear, when the answer could change the project's direction, or when it is
+critical. Concise enough to live in the file every session reads, precise enough that "critical" is not every question.
+
+**Trigger.** With `B6` — the pointer and the rule are one edit apart.
+
+**Docs.** Modifies `AGENTS.md` only.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it.
@@ -427,3 +488,11 @@ say which binary to trust.
   not exist. `B3` also narrowed: `docs/delivery.md` §17.2 already holds the immutability and the measured recovery, so
   the gap is the ordered procedure and nothing else. `B15` is new — the `pnpm` drift recorded and never fixed in
   `release-0.16.0-batch.md:242`, which corrupts measurements rather than features.
+- L7 — decided by the owner on 2026-12-11, after asking whether the philosophy page had been easy to find: **the cheap
+  fix, not the rename**. `B6` is now the three pointers and says so; `B16` carries the rename and is blocked by `B1`,
+  because a packed path should not move inside the release window and the old name leaving the tarball is cheapest
+  right after a tag. He also supplied the reason the pointer is structural and not cosmetic, verbatim: whenever a
+  decision is taken for an issue or a pull request the question is whether it goes against the philosophy, and a
+  delegate given permission to decide must reason from it instead of asking at every step — consulting him only when
+  the case is unclear, when the answer could change the project's direction, or when it is critical. That rule is
+  `B17`, and it lands with `B6` because the pointer and the rule are one edit apart.
