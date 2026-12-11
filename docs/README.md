@@ -12,6 +12,7 @@ Where a change goes. This page is a map, not a contract: the contract is
 | a rule's detection, severity or remediation | [`rules/<id>.md`](rules/), then `explain <id>` in a diff to prove the rendered text moved with it |
 | a behaviour the spec already states differently | [`spec/`](spec/README.md) **first**. A behaviour the record never decided starts the next numbered [`rfc`](../rfcs/README.md) |
 | a decision I made while implementing | a row in [`decisions.md`](decisions.md). If it changes behaviour, the record too |
+| a product position, a non-goal, or a refusal | [`concept.md`](concept.md) — the page for what the product is and refuses to be, and the standard a delegated decision reasons from |
 | the layout, a file's role, or a data path | [`architecture.md`](architecture.md) |
 | a reader who has never opened a terminal, or one command explained for a beginner | [`learn/`](learn/README.md), the page that answers their question |
 | the first ten minutes of a new project | [`guide.md`](guide.md) |

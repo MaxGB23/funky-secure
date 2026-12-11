@@ -13,6 +13,9 @@ you read before anything is applied. For a new repository it starts earlier: `st
 ordered steps that make the answer `yes`, and writes nothing itself. It never installs, never resolves
 a version, never touches the network and never keeps state.
 
+What it is, and what it refuses to be, is [`docs/concept.md`](docs/concept.md) — the product's position, and the
+standard every decision in this repository reasons from.
+
 The point is a verdict you can defend: every finding names the file it read, and the line where the
 rule can point at one; every action is a command or an edit; and the report says whether the policy
 came from this repository or from the laptop that ran it.

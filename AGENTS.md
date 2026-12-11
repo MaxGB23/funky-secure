@@ -10,6 +10,7 @@ settled; the present is edited freely, in its own pull request.
 |---|---|
 | `docs/spec/` | **The normative contract.** Where it and the record disagree, the spec wins. |
 | `docs/README.md` | The map from a change to the page that must move with it. Start here. |
+| `docs/concept.md` | **The product's position** — what it is and what it refuses to be. The standard a delegated decision reasons from. |
 | `docs/learn/` | **The learning path**: seven concept pages and a page per command, for a reader who has never opened a terminal. Starts at `docs/learn/README.md`. |
 | `docs/decisions.md` | The decision log, `D-n` product and `I-n` implementation, with the measurements. |
 | `rfcs/` | The record: `rfcs/README.md` is the registry, and a settled RFC is never rewritten. |
@@ -21,6 +22,13 @@ settled; the present is edited freely, in its own pull request.
 
 ## Working rules
 
+- **A delegated decision reasons from the standard: [`docs/concept.md`](docs/concept.md) for what the product is,
+  [`docs/decisions.md`](docs/decisions.md) for what is already decided, [`docs/spec/`](docs/spec/README.md) for the
+  contract it may not contradict.** Record the decision in the pull request that carries it. Ask only when the answer
+  is irreversible, leaves this repository or speaks in the owner's name, would change the product's direction, or the
+  standard does not answer it; merging here, including to `main`, is none of those while the batch executes an
+  approved plan. Not critical means no permission is needed, never that the standard may be broken: a change that
+  contradicts the standard is a decision about the standard, and is asked.
 - **A behaviour change starts in `docs/spec/`**, in its own pull request. Behaviour the record never
   decided starts with the next numbered RFC under `rfcs/`, opened as `draft`.
 - **The record is append-only.** A settled RFC is corrected by a dated `## Errata` or the next record;
