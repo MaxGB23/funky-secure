@@ -307,6 +307,42 @@ has a shape a test over the repository can see. What the relations do catch is t
 path: a link to nowhere, a table short a row, an id that does not exist, an order that stops being one, and a page
 nobody ordered.
 
+## The home-path gate, and its mutations
+
+`tests/docs-contract.test.js` compares every tracked file that is not binary against one pattern: `Users`, one or more
+separators, then a segment that must equal one of eight placeholders, which are listed with their criterion in
+[`docs/testing.md`](testing.md). Eight mutations ran in a scratch clone of this repository — ten rows, because two of
+them had two shapes and the launch from `src/` was run twice — each through the real suite, and the record carries the
+message and never the account, because the gate's own message never prints it:
+
+| Mutation | The red it produced |
+|---|---|
+| a pasted `Users` separator and a sample account, appended to `docs/guide.md` | `1 home-directory hit(s) over 376 text files (44 hits compared, 2 binaries skipped) are not a placeholder:` then `docs/guide.md:292:22 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
+| a doubled-backslash JSON path — the same account behind four separators, inside a JSON string | `docs/guide.md:291:17 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
+| `c:/users/` in lowercase, the same account under it | `docs/guide.md:291:19 — 1 hit on this line, capture length 8, reaches the end of the line: no` |
+| `<user>` inside a JSON string, the shape the redaction writes | **green**, and that is the mutation's point: a gate that reddens on the fix forbids the cure. `✔ no tracked file names a home directory that is not a placeholder`, `pass 15`, `fail 0` |
+| a segment followed by a full stop | `docs/guide.md:291:8 — 1 hit on this line, capture length 9, reaches the end of the line: no` — `.` is in the pattern's segment class, so the capture carries the sentence's period, one byte longer than the account |
+| the same shape around a placeholder — a prompt's last word, then a full stop | `docs/guide.md:291:8 — 1 hit on this line, capture length 4, reaches the end of the line: no` — a **false positive** on a correct line: `you.` is not `you` |
+| a path wrapped right after the separator | **green**: the halves are two lines, neither carries a segment, and the hit is not there to be found |
+| a path wrapped right after the segment | `docs/guide.md:291:16 — 1 hit on this line, capture length 8, reaches the end of the line: yes` |
+| the same test launched from `src/` | green, `pass 15`: the repository root is passed to `trackedFiles` rather than inherited from the process. With that argument dropped the floor answers instead: `git ls-files answers 45 tracked files, and this gate is written for at least 300` |
+| two hits on one line | **two** locations, not one, each carrying the line's count: `docs/guide.md:291:9 — 2 hits on this line, capture length 9, reaches the end of the line: no` and `docs/guide.md:291:32 — 2 hits on this line, capture length 9, reaches the end of the line: no` |
+
+**What this gate does not see.** It is a comparison over one spelling, not a proof about a tree, and the holes are
+written down so that a reader who needs them does not have to find them:
+
+- **Another spelling of a home directory.** `/home/…`, `%USERPROFILE%`, `~` and a path that stops at the separator
+  itself are not matched at all: the pattern knows `Users` followed by separators, and nothing else.
+- **A name in prose with no `Users` in front of it.** `logged in as …`, a name in a commit message, a name in an
+  issue, and the account inside `v0.16.0`'s tarball are all outside what a pattern over the tracked files can say.
+- **A path wrapped between the separator and the segment**, measured in the table above: the two halves are two
+  lines and the gate reads a line at a time.
+- **A period after a segment**, also measured: it joins the capture, so a correct line that ends a prompt in a full
+  stop fails with a capture one byte longer than the placeholder. The cure is the line, never the list.
+- **The tool's own shortening of a captured path.** `src/lib/render-human.js` keeps the head of a long path, so a
+  home directory survives the `…` it prints. That is `B23`, spec-first and unscheduled, and this gate makes no claim
+  about it.
+
 ## The round at `0.13.0`, on both migration paths
 
 A real round, not a fixture: the owner's agent ran `start` on two generated projects — one leaving npm, one leaving

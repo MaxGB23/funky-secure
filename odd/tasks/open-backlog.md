@@ -48,6 +48,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
 | `B21` | Take the account name out of the tree and out of the artifact, and gate it | — | before `B1`, which would republish it | docs |
 | `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
+| `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -391,6 +392,29 @@ diagram.
 **Trigger.** The owner's word. It is nobody's release dependency.
 
 **Docs.** Modifies `README.md` (packed); creates nothing.
+
+## B23 — The renderer keeps the head of a shortened path
+
+**Problem.** `src/lib/render-human.js` shortens a path longer than its room by keeping the **head**, so
+`C:\Users\<user>\AppData\Local\pnpm\bin\pnpm.exe` prints as `C:\Users\<user>\AppData\Lo…pnpm\bin\pnpm.exe`
+and the account survives the cut; a short path is not shortened at all. `docs/spec/report.md` 10.3 says only
+"shortened in the middle with `…`", so nothing forbids it, and `docs/cli.md:403` prints `C:\Users\…\pnpm.exe`, a
+shape the code does not produce.
+
+**Justification.** `B21` took 20 occurrences out of the tree and could not touch the source that makes them: every
+future capture from a Windows machine is born carrying the account, and the gate can only audit the sink. A lint is
+not a substitute for rendering the home segment as a placeholder.
+
+**Success criterion.** A sentence in `report.md` 10.3 stating that a home-directory segment renders as `…` wherever
+the cut falls; the renderer obeying it; a render test pinning that output for a long path and for a short one;
+goldens regenerated; and `docs/cli.md:403` then describing what the code does.
+
+**Cost, honestly.** Spec first, then a rendered shape people rely on: the biggest single item on this page, and the
+only one that changes what the product prints.
+
+**Trigger.** The next `docs/spec/` change to 10.3, or the first capture that leaks again.
+
+**Docs.** Modifies `docs/spec/report.md`, `src/lib/render-human.js`, `docs/cli.md` and the goldens; creates nothing.
 
 ## Waiting on the owner
 

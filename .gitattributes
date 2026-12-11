@@ -3,7 +3,8 @@
 # the failure message would send a contributor to regenerate the goldens with the wrong line endings.
 * text=auto eol=lf
 
-# Nothing here ships a binary today; the day one does, it must not be normalised.
+# A binary does ship — `docs/images/diagram.jpg` is tracked and in the `files` contract — and a binary must
+# never be normalised, so every extension the package may carry is marked here.
 *.png binary
 *.jpg binary
 *.jpeg binary

@@ -72,11 +72,14 @@ exceptions named.
 
 4. **It is deterministic**, with three named exceptions and no others: no clock and no network appear anywhere in
    the suite (measured: zero files), and a bare `spawnSync('pnpm')` is banned outright (the three mentions are
-   comments saying why; eight files use the project's resolver).
+   comments saying why; nine files use the project's resolver).
    - An **absolute literal path** that is never dialled is admissible — twelve files use `/repo/...` fixtures to
      test string handling, and no file system is touched.
-   - The **documentation-contract tests read the repository by absolute path**. That is the input under test, not
-     ambient state.
+   - The **documentation-contract tests read the repository by absolute path**, and since `I-118` one of them
+     asks `git` for the tracked set it compares — `ls-files`, then `check-attr --stdin -z binary` over that whole
+     list in one call. That is the input under test, not ambient state: the set *is* what the gate is about, and a
+     hand-kept list of files, or of binary extensions, would be the second source of truth this repository does not
+     keep. Both commands are read-only, offline, and entries in `src/lib/probes.js`'s closed probe list.
    - **`t.skip` is admissible only with a reason that names the host** — ten today, each printing why. A skip
      without a reason is a green test that measures nothing.
 
@@ -85,6 +88,41 @@ exceptions named.
 
 5. **It is named for the contract.** Six existing names begin `parseArgs`, `renderHelp` or `severityRank`
    (`tests/cli.test.js`, `tests/report.test.js`); they predate this rule and are debt, not precedent.
+
+### The one allowlist a test consults: home-path placeholders
+
+`tests/docs-contract.test.js` carries the suite's only allowlist, and it is explained here rather than inside the
+test because the list belongs to a person, not to the gate. The gate reads every tracked file that is not binary,
+one line at a time, and matches `Users`, one or more separators, and then a segment; the captured segment must
+equal one of eight entries, and a ninth is admitted here first.
+
+| Entry | Why it is not an account |
+|---|---|
+| `…`, `...` | the middle of a shortened path — the shape the tool prints itself (`docs/cli.md:403`) |
+| `you` | the second person of a prompt: a home path that ends in `>` is what a reader copies |
+| `me` | the first person of the same register, in five fixtures of `tests/probes.test.js` that answer where pnpm lives for the person running them |
+| `someone` | a fixture of `tests/report.test.js` that needs a home directory belonging to nobody in particular |
+| `<user>`, `<name>`, `<username>` | inside markup, which is what the redaction writes |
+
+**The criterion, which governs the ninth entry and every one after it.** A placeholder is ASCII, copyable, inside
+markup or an ellipsis, and never a plausible account string. The eight entries above predate the criterion, and
+`me` and `someone` are the two that are neither markup nor an ellipsis: they are kept by a second rule, the
+register, and not by the sentence above. They survive because
+of what they are: words a person writes for a person, in the register of `you`, in fixtures that never ship —
+`tests/` is outside `package.json`'s `files`. They are the words of a sentence about somebody, not bytes a shell
+printed, which is what an account name is, and `I-118` says so in the log.
+
+**The rule the list cannot enforce.** A real account name is never an entry: it becomes `<user>` in every file,
+shipped or not. The gate cannot tell `someone` from an account, because an account is an ordinary word too —
+`runneradmin` was one — so the distinction is a person's, and it lives in `CONTRIBUTING.md`'s checklist as well as
+here. `v0.16.0`'s tarball still carries the name this batch replaced and cannot be repaired (`I-118`); the
+placeholders are the convention from here.
+
+Two assertions keep the gate from being green for ever: the tracked set must hold at least 300 files, and a
+fixture the test assembles itself must yield exactly one hit, with the expected segment. The message names every
+offending location in one run — `path:line:col`, the hits on that line, the capture length, and whether the match
+reaches the end of the line — and never the segment itself, because a log is not the place to publish the name the
+gate exists to keep out of the tree.
 
 ## The test that duplicates another
 

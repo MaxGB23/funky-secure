@@ -7,7 +7,10 @@
  * `FLAGS`, the catalog, `package.json` — so a failure names the page that drifted instead of a line in
  * a rule module.
  *
- * Everything here is deterministic, reads files and writes none, and never spawns a process.
+ * Everything here is deterministic, writes nothing, and spawns one program and only one: `git`. The home-path gate
+ * asks it for the tracked set and, in a second read-only call, for which of those files are binary. That set is the
+ * input under test rather than ambient state, nothing here reaches the network or the clock, and both commands are
+ * entries in the closed probe list of `src/lib/probes.js`. Nothing else in this file spawns a process.
  */
 
 import test from 'node:test';
@@ -17,6 +20,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { COMMANDS, FLAGS, renderHelp } from '../src/cli.js';
+import { trackedFiles } from '../src/lib/git.js';
+import { createCollector } from '../src/lib/probes.js';
 import { catalog } from '../src/rules/index.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -475,5 +480,160 @@ test('the packed set §17.4 enumerates is `files` plus what npm always packs', (
     [...new Set(named)].sort(),
     [...new Set([...declared, 'LICENSE', 'package.json'])].sort(),
     'the packed set §17.4 enumerates is not the one `files` declares',
+  );
+});
+
+/// The home-path gate (`S3` of `odd/tasks/home-path-hygiene.md`, `I-118`). A capture pastes whatever the shell
+/// printed, and this repository's own captures carried the account name of the machine they were taken on into
+/// nineteen lines of seven tracked files, six of which ship inside the packed tarball. The substitution is done;
+/// this is the sentence that keeps the next capture out. It reads the tracked set, so an untracked scratch copy
+/// cannot decide it, and it reads it through `git`, the one process this file spawns: the set that comes back is
+/// the input under test, not ambient state.
+
+/** The pattern `S3` pins, with its two alternatives named rather than left to one character class. */
+const HOME = /Users[\\/]+(<[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)/gi;
+
+/**
+ * Every segment a hit may carry, compared for equality with the capture and never by prefix, so `members` is
+ * not `me`. The criterion the list is admitted by, and the defence of each entry, are in `docs/testing.md`
+ * beside the admission rule; a real home directory is written `<user>` and is never added here.
+ */
+const PLACEHOLDERS = ['…', '...', 'you', 'me', 'someone', '<user>', '<name>', '<username>'];
+
+/** The smallest tracked set this gate is written for: a smaller answer came from the wrong directory. */
+const TRACKED_FLOOR = 300;
+
+/**
+ * What one line contributes to this gate: how many hits it carried, and the offences described without ever
+ * printing the segment. Pure, and outside the test body, so the red path is proved on a string assembled here
+ * instead of on a mutation somebody ran once by hand and never again.
+ * @param {string} line
+ * @returns {{ hits: number, offences: { column: number, message: string, placeholderTail: boolean }[] }}
+ */
+function scanLine(line) {
+  const found = [...line.matchAll(HOME)];
+  const offences = [];
+  for (const match of found) {
+    const segment = match[1];
+    const atEnd = match.index + match[0].length === line.length;
+    // A placeholder is accepted where it finishes a path. A capture that reaches the end of the line has no
+    // byte after it to say where the segment stopped, and S3 makes that a defect in this gate: reported, never
+    // answered by accepting whatever it captured.
+    if (!atEnd && PLACEHOLDERS.includes(segment)) continue;
+    const tail = PLACEHOLDERS.find((entry) => segment.length > entry.length && segment.startsWith(entry));
+    offences.push({
+      column: match.index + 1,
+      placeholderTail: tail !== undefined,
+      message: `${found.length} hit${found.length === 1 ? '' : 's'} on this line, capture length ${segment.length}, reaches the end of the line: ${atEnd ? 'yes' : 'no'}${tail === undefined ? '' : `, and the capture is the placeholder ${tail} followed by ${segment.length - tail.length} more byte(s): a period after a placeholder is the line's to fix, not the list's`}`,
+    });
+  }
+  return { hits: found.length, offences };
+}
+
+test('no tracked file names a home directory that is not a placeholder', async () => {
+  const collector = createCollector();
+
+  // Inside the body and never at module scope: a `git` that refuses must redden this one test, not unload the
+  // file and take the other assertions with it.
+  const files = await trackedFiles(collector, ROOT);
+  assert.notEqual(
+    files,
+    null,
+    'git ls-files did not answer from the repository root, so the tracked set this gate is about could not be read at all',
+  );
+  assert.ok(
+    files.length >= TRACKED_FLOOR,
+    `git ls-files answers ${files.length} tracked files, and this gate is written for at least ${TRACKED_FLOOR}: a set that small is a listing taken from the wrong directory, and every assertion below would be green over almost nothing`,
+  );
+
+  // A gate that compares nothing is green for ever, so the pattern and the list are proved on a string
+  // assembled here, a piece at a time: written out whole in this file it would be a hit of this gate's own
+  // making, which is how the first version of this plan failed on its own document.
+  const fixture = ['C:', '\\', 'Users', '\\', '<user>', '\\', 'AppData', '\\', 'Local'].join('');
+  const probed = [...fixture.matchAll(HOME)];
+  assert.equal(
+    probed.length,
+    1,
+    `the pattern finds ${probed.length} hits in the fixture it exists to match, and it must find exactly one: a pattern that finds none is a gate that is green over every tree`,
+  );
+  assert.equal(
+    probed[0][1],
+    '<user>',
+    'the pattern captured something other than the placeholder whole, and a placeholder split at its own `>` is the form that made a real line fail once',
+  );
+
+  // Binary is decided by the repository's own attribute, over the whole set in one call: a hand-kept
+  // extension list drifts from `.gitattributes` and starts reading image bytes as text.
+  const attributes = await collector.git(['check-attr', '--stdin', '-z', 'binary'], {
+    cwd: ROOT,
+    input: files.map((file) => `${file}\0`).join(''),
+  });
+  assert.ok(
+    attributes.ok && attributes.code === 0,
+    `git check-attr did not answer for the tracked set, so this gate cannot tell a binary from a text file: ${(attributes.stderr ?? '').trim()}`,
+  );
+
+  const fields = (attributes.stdout ?? '').split('\0');
+  const binary = new Set();
+  for (let index = 0; index + 2 < fields.length; index += 3) {
+    // A triple is the path, the attribute, and the answer: `set` is what `.gitattributes` says for a pattern
+    // like `*.jpg binary`, and any other answer leaves the path in the comparison.
+    if (fields[index + 2] === 'set') binary.add(fields[index]);
+  }
+
+  // The red path is exercised here, on a string assembled a piece at a time, for the reason the fixture above
+  // exists: a gate whose only red is a mutation run once by hand is a gate nobody has to keep working.
+  const refused = scanLine(['C:', '\\', 'Users', '\\', 'acct', 'nowhere'].join(''));
+  assert.equal(
+    refused.offences.length,
+    1,
+    `the line this gate exists to refuse produced ${refused.offences.length} offence(s), and it must produce exactly one: without this, deleting the push below leaves the floor and the fixture green over a gate that compares nothing`,
+  );
+
+  const offences = [];
+  let compared = 0;
+  let hits = 0;
+  let placeholderTails = 0;
+
+  for (const file of files) {
+    if (binary.has(file)) continue;
+
+    let text;
+    try {
+      text = readFileSync(join(ROOT, file), 'utf8');
+    } catch (error) {
+      assert.fail(`${file} is tracked and not binary, and this gate could not read it: ${error.message}`);
+    }
+    compared += 1;
+
+    // A line is the unit, so a match may not cross a line break: a path wrapped across two lines is the two
+    // halves it is, and the halves are what this reads.
+    for (const [index, line] of text.split('\n').entries()) {
+      const scanned = scanLine(line);
+      hits += scanned.hits;
+      for (const offence of scanned.offences) {
+        offences.push(`${file}:${index + 1}:${offence.column} — ${offence.message}`);
+        if (offence.placeholderTail) placeholderTails += 1;
+      }
+    }
+  }
+
+  assert.ok(
+    compared >= TRACKED_FLOOR,
+    `${compared} text files were compared and this gate is written for at least ${TRACKED_FLOOR}: a .gitattributes that marked every file binary would empty this comparison and leave it green`,
+  );
+
+  assert.deepEqual(
+    offences,
+    [],
+    [
+      `${offences.length} home-directory hit(s) over ${compared} text files (${hits} hits compared, ${binary.size} binaries skipped) are not a placeholder:`,
+      ...offences,
+      `accepted placeholders, compared for equality with the capture: ${PLACEHOLDERS.join(', ')}; the criterion and every entry are in docs/testing.md, beside the admission rule`,
+      ...(placeholderTails === 0
+        ? ['a hit that ends outside a path byte is a defect in this gate, reported rather than answered by widening the list']
+        : []),
+      'a real home directory is written <user> in the file; it is never an entry above',
+    ].join('\n'),
   );
 });
