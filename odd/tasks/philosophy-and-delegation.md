@@ -53,11 +53,11 @@ The rename is `B16` in the backlog and does not happen here.
 
 | ID | Spec | Work | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S2, S3, S4 | `AGENTS.md`: the concise pointer to the philosophy, and the rule — the standard, what is critical, what is not | inline, docs only | — |
-| T2 | S4 | `docs/README.md`: one row in the map naming the page for the project's position | inline, docs only | — |
-| T3 | S4 | `README.md`: the pointer beside the opening paragraph, naming it the product's position, without disturbing the sentence and the rule table the drift gate pins | inline, docs only | — |
-| T4 | S1 | `CONTRIBUTING.md`: **no judging section exists today** — create one under `### Review` (`:141`) that defines `J1`, `J2`, `J3` and "claim-bearing" in place, states that `J2` runs before a pull request opens, and names the waiver a batch records when it does not | inline, docs only | — |
-| T5 | S1-S4 | `odd/tasks/open-backlog.md`: remove `B6`, `B8` and `B17` from the index and append the Log entry naming this batch | inline, docs only | — |
+| T1 | S2, S3, S4 | `AGENTS.md`: the concise pointer to the philosophy, and the rule — the standard, what is critical, what is not | inline, docs only | 4f6a22b |
+| T2 | S4 | `docs/README.md`: one row in the map naming the page for the project's position | inline, docs only | 4f6a22b |
+| T3 | S4 | `README.md`: the pointer beside the opening paragraph, naming it the product's position, without disturbing the sentence and the rule table the drift gate pins | inline, docs only | 4f6a22b |
+| T4 | S1 | `CONTRIBUTING.md`: **no judging section exists today** — create one under `### Review` (`:141`) that defines `J1`, `J2`, `J3` and "claim-bearing" in place, states that `J2` runs before a pull request opens, and names the waiver a batch records when it does not | inline, docs only | 4f6a22b |
+| T5 | S1-S4 | `odd/tasks/open-backlog.md`: remove `B6`, `B8` and `B17` from the index and append the Log entry naming this batch | inline, docs only | 4f6a22b |
 | J1 | S2, S3 | this document judged blind before the first edit | `jd-judge-a` | `0 CRITICAL, 3 MAJOR, 6 MINOR`, adjudicated in `L2` |
 | J2 | S1 | the pull request judged blind before it opens — the rule this batch writes, applied to itself | `jd-judge-a` | — |
 | J3 | S2 | closeout audit once every task row is done | `jd-judge-a` | — |
