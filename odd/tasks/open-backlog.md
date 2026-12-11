@@ -38,7 +38,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
 | `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
-| `B7` | Decide the product's emphasis, then carry it spec-first | `B1` (it edits packed text) | the owner's word | owner's |
+| `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
@@ -48,9 +48,9 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 
-**Nothing that writes a packed path lands between the owner's release word and the tag.** `B6`, `B7` and `B10` all
-touch packed files (`README.md`, `src/cli.js`, `docs/guide.md`), so a release either waits for them or enumerates
-every packed file it changed.
+**Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
+touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
+it changed; `B6`'s `README.md` pointer landed already, with the philosophy batch.
 
 ## B1 — Ship `0.16.1`
 
@@ -340,8 +340,8 @@ say which binary to trust.
 ## B16 — Rename `docs/concept.md`
 
 **Problem.** "Concept" is a weak retrieval cue: a reader looking for the philosophy types *philosophy*, *position* or
-*principles*, and the page is reachable today only by someone who already knows it is there. `B6` fixes the pointers and
-leaves the name.
+*principles*, and the page is reachable today only by someone who already knows it is there. the pointers landed with the
+philosophy batch; the name remains.
 
 **Justification.** A name is the first pointer, and this one does not carry its own meaning.
 
@@ -357,7 +357,6 @@ would make the notes describe a move nobody asked for.
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it.
-- `B7` — the product's emphasis, which is an identity decision.
 - **The escalated lineages** — `odd/tasks/the-prefix-crosses-the-drive.md:148` records provider-authority work "no
   agent may clear", naming `review-dfb9b75f4dfc1b19` and a second lineage that is the owner's open work. No batch can
   absorb them.

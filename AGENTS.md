@@ -27,7 +27,8 @@ settled; the present is edited freely, in its own pull request.
   contract it may not contradict.** Record the decision in the pull request that carries it. Ask only when the answer
   is irreversible, leaves this repository or speaks in the owner's name, would change the product's direction, or the
   standard does not answer it; merging here, including to `main`, is none of those while the batch executes an
-  approved plan. Not critical means no permission is needed, never that the standard may be broken.
+  approved plan. Not critical means no permission is needed, never that the standard may be broken: a change that
+  contradicts the standard is a decision about the standard, and is asked.
 - **A behaviour change starts in `docs/spec/`**, in its own pull request. Behaviour the record never
   decided starts with the next numbered RFC under `rfcs/`, opened as `draft`.
 - **The record is append-only.** A settled RFC is corrected by a dated `## Errata` or the next record;

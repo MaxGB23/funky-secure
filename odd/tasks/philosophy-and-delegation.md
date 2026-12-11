@@ -57,9 +57,9 @@ The rename is `B16` in the backlog and does not happen here.
 | T2 | S4 | `docs/README.md`: one row in the map naming the page for the project's position | inline, docs only | 4f6a22b |
 | T3 | S4 | `README.md`: the pointer beside the opening paragraph, naming it the product's position, without disturbing the sentence and the rule table the drift gate pins | inline, docs only | 4f6a22b |
 | T4 | S1 | `CONTRIBUTING.md`: **no judging section exists today** — create one under `### Review` (`:141`) that defines `J1`, `J2`, `J3` and "claim-bearing" in place, states that `J2` runs before a pull request opens, and names the waiver a batch records when it does not | inline, docs only | 4f6a22b |
-| T5 | S1-S4 | `odd/tasks/open-backlog.md`: remove `B6`, `B8` and `B17` from the index and append the Log entry naming this batch | inline, docs only | 4f6a22b |
+| T5 | S1-S4 | `odd/tasks/open-backlog.md`: remove `B6`, `B8` and `B17` from the index, record the owner's `B7` decision in its row, and append the Log entry naming this batch | inline, docs only | 4f6a22b |
 | J1 | S2, S3 | this document judged blind before the first edit | `jd-judge-a` | `0 CRITICAL, 3 MAJOR, 6 MINOR`, adjudicated in `L2` |
-| J2 | S1 | the pull request judged blind before it opens — the rule this batch writes, applied to itself | `jd-judge-a` | — |
+| J2 | S1 | the pull request judged blind before it opens — the rule this batch writes, applied to itself | `jd-judge-a` | `0 CRITICAL, 0 MAJOR, 7 MINOR`, adjudicated in `L3` |
 | J3 | S2 | closeout audit once every task row is done | `jd-judge-a` | — |
 
 `T1` carries the two rules because they are one paragraph in one file; splitting them would produce two edits to the
@@ -83,5 +83,12 @@ packed path lands between the owner's release word and the tag without being enu
   "claim-bearing" for a reader who has never met them. Of the minors: the accepted-plan condition moved into the
   bullet's lead, the decisions-row clause is attributed to `B17`'s standing rule instead of the `S3` quotation, `T5`
   was added so the backlog's own rule — a row leaves only by landing, and the Log says which — is obeyed, the table
-  gained the `Commit` column and the three judge rows, and the packed-path sentence now quotes the house window
+  gained the `Commit` column, it gained the three judge rows, and the packed-path sentence now quotes the house window
   (the release word, not this batch) with its escape clause.
+- L3 — `J2` on the pull request, `SINGLE`, answered `0 CRITICAL, 0 MAJOR, 7 MINOR`, and every one is applied before it
+  opened. The one that mattered was a false claim in the body: it said the native assessment answered `passive`, when
+  for this candidate it answered `medium` with `reviewDue: false` on `under_budget` — a copy of the previous
+  candidate's answer, which is exactly the claim a judge exists to stop. The rest: the references the backlog kept
+  after its rows left (`B6` named twice, `B7` still listed as waiting on the owner after he decided), the ask-route a
+  spec contradiction needs in the file every session reads, `T5`'s Work cell not claiming the `B7` edit, and `L2`'s
+  count bundling two minors into one clause.
