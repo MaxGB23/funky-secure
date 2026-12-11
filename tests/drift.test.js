@@ -173,12 +173,38 @@ test('the README states the catalog size it actually has', () => {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
     eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
   };
-  const stated = README.match(/([A-Za-z]+|\d+)\s+stateless rules/);
-  assert.ok(stated, 'the README no longer states how many stateless rules the catalog has');
+  // Every mention, not the first one: the image alt text also says "the stateless rules", and a gate
+  // that reads document order fails when the picture moves above the prose. Exactly one mention must
+  // carry a number, so a README that states two different sizes fails here instead of passing on the first.
+  const mentions = [...README.matchAll(/([A-Za-z]+|\d+)\s+stateless rules/g)];
+  // A word this gate cannot read is a count it cannot check, so it fails instead of being filtered
+  // away: "Eighteen stateless rules" used to pass while the README also said Thirteen. A lowercase
+  // token is prose ("the stateless rules" in the image alt text), never a count.
+  const unreadable = mentions.filter(([, token]) =>
+    !/^\d+$/.test(token) && WORDS[token.toLowerCase()] === undefined && /^[A-Z]/.test(token));
+  assert.deepEqual(unreadable.map(([phrase]) => phrase), [],
+    'the README states a count this gate cannot read, so it cannot be checked');
 
-  const count = /^\d+$/.test(stated[1]) ? Number(stated[1]) : WORDS[stated[1].toLowerCase()];
-  assert.ok(count !== undefined, `the README count "${stated[1]}" is not a number this gate understands`);
-  assert.equal(count, catalog.length, `the README says ${stated[1]} and the catalog has ${catalog.length}`);
+  const stated = mentions.filter(([, token]) =>
+    /^\d+$/.test(token) || WORDS[token.toLowerCase()] !== undefined);
+  assert.equal(stated.length, 1, `the README states its catalog size ${stated.length} times, not once`);
+
+  const [, count0] = stated[0];
+  const count = /^\d+$/.test(count0) ? Number(count0) : WORDS[count0.toLowerCase()];
+  assert.equal(count, catalog.length, `the README says ${count0} and the catalog has ${catalog.length}`);
+});
+
+/// docs/testing.md 19-21: a presentation change gets a test too, because a line that misleads is the defect.
+/// The owner's rule is L11 on odd/tasks/open-backlog.md: the picture is the hook, and it comes before the prose.
+
+test('the diagram is the hook, and it precedes the prose it introduces', () => {
+  const image = README.indexOf('](docs/images/diagram.jpg)');
+  const prose = README.indexOf('We decided pnpm:');
+  const firstSection = README.indexOf('\n## ');
+  assert.ok(image !== -1, 'the README no longer shows the diagram');
+  assert.ok(prose !== -1, 'the README no longer carries the paragraph the diagram introduces');
+  assert.ok(image < prose, 'the diagram must come before the prose that follows it (L11)');
+  assert.ok(image < firstSection, 'the diagram belongs in the opening, above the first section (L11)');
 });
 
 test('the package description carries no rule count that can drift', () => {
