@@ -110,6 +110,9 @@ directory and delete the file afterwards: it is not gitignored.
    rather than the commit: the binding an auditor should compare is the immutable tag and the
    provenance, both of which name the SHA.
 
+A defect found after the approval is §17.8 of [`docs/delivery.md`](../../../docs/delivery.md): the
+version is burned, the cure is a patch `+1`, and the published one is deprecated rather than unpublished.
+
 A prerelease version is staged with `--tag next` and its Release takes `--prerelease`; both are off by
 default.
 

@@ -220,4 +220,23 @@ A test asserts the workflow's shape (15.4): it triggers on tags only, it never r
 `pull_request`, `id-token: write` appears in the release job and nowhere else, and no token name
 appears in the file. A delivery contract that no test reads is a comment.
 
+### 17.8 A red gate and a bad publication have two different recoveries
+
+Recovery is two cases, and the difference is whether a candidate exists: one costs time, the other
+costs a version number.
+
+**A red gate, before a candidate exists.** Nothing is staged, so nothing can be approved, and the tag
+stays where it is as the record of what was not released (17.3): a tag never moves. No version is
+burned, because `name@version` was never published — the immutability facts below belong to the other
+case — and the correction is a patch cut from `main` after the tagged commit.
+
+**A defect found after the version is approved.** The version is burned, because `name@version` is
+immutable even after an unpublish and an unpublish locks the name for 24 hours. The cure is a patch,
+`+1`, and the failure becomes a test before the next stage, so the same defect cannot reach a candidate
+twice. The wrong published version is deprecated with `npm deprecate <name>@<version>`, never
+unpublished: a deprecation warns every installer and leaves the tag and the bytes where they are, while
+an unpublish destroys the record and locks the name. A leftover candidate is rejected with
+`npm stage reject <id>`, and only once a real version is published, because rejecting a package whose
+only content is the placeholder unpublishes it and takes its trusted publisher with it (17.2).
+
 ---
