@@ -33,8 +33,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B2` | Prove where `pack-smoke` runs under `npm stage publish` | — | whenever the delivery batch runs | delivery |
-| `B3` | Document a gate failing after publication | — | with `B2` | delivery |
 | `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
 | `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
@@ -80,53 +78,6 @@ by the registry's own lock, which is what `B3` exists for.
 Release for `v0.16.1`, whose notes come from the transient `RELEASE_NOTES.md` the release skill defines — the page is
 not a path in this tree, so this row names the skill rather than inventing a file. `CHANGELOG.md` does not exist and
 this row does not create one.
-
-## B2 — Prove where `pack-smoke` runs under `npm stage publish`
-
-**Problem.** `scripts/pack-smoke.js` documents "It runs from `prepublishOnly`", and `I-69` (`docs/decisions.md:114`)
-measured it the hard way at `v0.10.2`: `npm stage publish` runs `prepublishOnly` with its stdio inherited, which is why
-the suite, the self-scan and the smoke test ended up inside npm's `--json` payload. A second judge was right to call the
-original "never measured" false. What is **not** pinned is that the same holds on the npm the maintainer runs today:
-the incident was measured on the npm of that day, and the skill's assertion is a sentence, not a test.
-
-**Justification.** If `prepublishOnly` does not fire there, the gate that installs the tarball and runs it never runs
-on the path that actually publishes, and its guarantee is documentation rather than a check.
-
-**Success criterion.** One recorded answer for the current npm — re-read from `I-69` and, if the version has moved, one
-reproduction — so the docstring and the skill state the same truth on the toolchain that will ship `B1`. If the answer
-ever comes back no, an issue plus a ritual step that runs the smoke explicitly before staging.
-
-**Cost, honestly.** If `I-69`'s measurement still describes the npm in use, this row is a re-read and a docstring. If it
-does not, the reproduction needs a burnable candidate and the owner's publishing authority, and the row is bigger than
-"minutes".
-
-**Trigger.** Before `B1`, because that release is the first to rely on it.
-
-**Docs.** Modifies `scripts/pack-smoke.js` (its docstring) and `.agents/skills/release/SKILL.md`; creates an issue if
-the answer is no.
-
-## B3 — Document a gate failing after publication
-
-**Problem.** `docs/delivery.md` §17.2 already says what the registry does not forgive (`:74`, `name@version` is immutable
-even after an unpublish) and records the recovery it actually ran (`:84`, "Recovery measured 2026-11-07"), and the
-release skill states the 24-hour lock. What no page states is the **ordered procedure for a gate that fails after the
-candidate is approved** — burned, patch `+1`, the failure becomes a test, never unpublish. `docs/field-loop.md`
-excludes the registry by its own words, so the gap is real even though the facts are scattered.
-
-**Justification.** The version is burned and the improvisation the situation invites — `npm unpublish` — is both
-blocked by the registry and destructive to the trusted publisher. A maintainer at two in the morning should not be
-reasoning from first principles.
-
-**Success criterion.** One section stating, in order, that the version is burned, that the cure is a patch `+1`, that
-the failure becomes a test, and that the published version is never unpublished; the release skill points at it; a
-`decisions.md` row records the decision.
-
-**Trigger.** Before `B1`. **Not** "at the first late failure" — a recovery policy scheduled after the bad publish is
-a policy written by the incident.
-
-**Docs.** `docs/delivery.md` is the home: it is normative, it is titled "Delivery and release", and §17.2 already holds
-the immutability and the measured recovery — this row adds the procedure next to them. Modifies it,
-`.agents/skills/release/SKILL.md` and `docs/decisions.md`; creates nothing.
 
 ## B4a — The field harness
 
@@ -384,7 +335,9 @@ saying the limit stands as measured for the shapes that were tested.
   (status `superseded`), `review-640d5f082edbc13e` (status `recovered`), `review-be60ea5646d0c7df` (escalated again
   after its successor burned), `review-d0d20c0eca69eb78` and `review-106c77551b04a4ad` — the last two owned by no row.
   They are inert while no review of their target is due; `reclaim` is refused by construction and `repair --preflight`
-  answers `unsupported`; only a maintainer-authorized `recover` or `abandon` clears them, and both are owner-only.
+  answers `unsupported`; only a maintainer-authorized `recover` or `abandon` clears them, and both are owner-only. The two **active** ones are owner-only for the same reason:
+  `review-4bde784c5bbb85fe` (`correction_required`) and `review-d7a91b78bd760d01` (`reviewing` with no
+  lens results at all), and no batch can absorb them either.
 
 ## Deferred, and not settled
 
@@ -475,3 +428,16 @@ saying the limit stands as measured for the shapes that were tested.
   esto es el enganche a los users, es lo mas llamativo". The line was `4f6a22b` (#663), and the complaint is about
   position rather than content: the image now sits at `README.md:11` and the pointer after it. `B7` inherits the rule —
   the opening is the hook, the prose is context.
+- L12 — the owner's words, 2026-12-11: "El readme aun no me convence, revisa la version de npm, es la ultima publicada,
+  los comandos y luego imagen creo que era mejor, te introduce mejor. Ademas no sé si agregar en ese lugar la filosofia,
+  debemos ser concisos para no inundar el readme, y con posicion estrategica, cuando acabes tus pendientes, delega un
+  subagente a que revise el readme y te de opiniones". It narrows `L11`: the picture belongs after the runnable example,
+  not before it, and the opening stays short. `B7` carries both, and the README review is delegated once this batch
+  closes.
+
+- L13 — `B2` and `B3` landed in the `delivery-truth` batch (commits `fa9c3d7`, `1ae778b`, `a65aed6`,
+  `955d8ec`): `prepublishOnly` was measured running under `npm stage publish` on both npms, `ignore-scripts=true`
+  was measured skipping it in one second with exit 0, and the cure went where it can fail — `pack-smoke` refuses a
+  dry run in one line, and `stage-report` refuses a report that carries no gate output. The prose carries what the
+  tree never named: `npm deprecate` and `npm stage reject`. `B7` stays blocked: its block is the release-window rule
+  and `L8` decided the wording moves after the tag, so whether it unblocks is the owner's answer, not a batch's.
