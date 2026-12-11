@@ -109,14 +109,14 @@ before its branch exists — `T1` is `#647`, which already exists.
 | --- | --- | --- | --- | --- |
 | T1 | S3 | `#647`: full sha passed through unresolved, abbreviated unresolvable refused with a reason; the fallback branch gains its test; one PR | inline, test first | `f8f2f77` (#650) |
 | T2 | S4 | `pack-smoke` invokes npm without a shell through the shared resolution; a test drives a spaced path; one PR | inline, test first | `eab564c` (#652) |
-| T3 | S5 | the spec sentence first, in its own PR amending the skips paragraph at `docs/spec/report.md:242`; then the block counting distinct rules; two PRs | inline, test first | `74a5028` (spec) + this PR (code) |
+| T3 | S5 | the spec sentence first, in its own PR amending the skips paragraph at `docs/spec/report.md:242`; then the block counting distinct rules; two PRs | inline, test first | `8ee6ce7`/`883dbfe` (#655) + `88f39ff`/`59fc88d` (#656), closes #654 |
 | T4 | S6 | two appended entries: the stale citation and the `polish-closeout` checkpoint run or dropped with its reason; one PR | inline, docs only | `ceca3a6` (#648) |
 | T5 | S7 | `docs/validation.md`: a dated statement that the clone rows are a photo and the clones are gone, touching no measured number; one PR | inline, docs only | `79fbc4b` (#649) |
 | T6 | S8 | the prune: dry-run list, owner approval, then deletion by scope; no PR | inline, owner-gated | no commit: 4 branches deleted (L9) |
-| T7 | S9 | the release decision after T1-T5 land: `0.16.1` if T3 shipped, nothing otherwise | owner's words | — |
+| T7 | S9 | the release decision after T1-T5 land: `0.16.1` if T3 shipped, nothing otherwise | owner's words | deferred by the owner, L14; still open |
 | J1 | S1, S2 | this document judged blind, `PAIR`, before the first source write | `jd-judge-a` + `jd-judge-b` | — |
-| J2 | S2 | each claim-bearing PR body judged blind before it opens, `SINGLE` for a one-unit PR | `jd-judge-a` | — |
-| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | — |
+| J2 | S2 | each claim-bearing PR body judged blind before it opens, `SINGLE` for a one-unit PR | `jd-judge-a` | five runs: L6, L12, L15, L16, and the deviation L21 |
+| J3 | S2 | closeout audit, `SINGLE`, once every `T*` row is `done` | `jd-judge-a` | `3 CRITICAL, 1 MAJOR, 7 MINOR`, adjudicated in L22 |
 
 The table groups by kind, never by sequence: `J1` runs before `T1`; `J2` between each `T*` and its pull request; `J3`
 after `T7`.
@@ -201,3 +201,51 @@ after `T7`.
   rule are not that case because they are two reasons, costing the six lines the collapse exists to save. The third was
   the `docs/cli.md` bullet: it travels with the code PR, because it documents the shipped tool and not the contract, and
   `docs/README.md:11` binds it to a §10.3 layout change — so it lands in the same merge as the renderer or not at all.
+- L13 — T3 landed as two pull requests. #655 (`8ee6ce7`, merged `883dbfe`) carried the contract and I-112; #656 (`88f39ff`,
+  merged `59fc88d`) the renderer, its test, the `docs/cli.md` bullet and the record of that moment. The native review of the
+  code unit was deferred on purpose — the plan would have run it twice, once before the contract merged and once after the
+  rebase, for the same four paths — and then run exactly once, on the bytes that merged: lineage `review-ebdb7aeaf8a4fcbb`,
+  tier `medium`, lenses `readability` and `reliability`, 98 changed lines, correction budget 49, closed
+  `native-approved-acknowledgement-completed`. Those fields are what the facade answered; the tree holds the lineage and the
+  hashes, not the metadata. Nothing was amended between that review and the merge, so the reviewed tree is the merged one.
+- L14 — T7 deferred by the owner, verbatim: «vamos con t3 y poda. Release no aun ni portfolio». The row is neither closed nor
+  dropped: T3 shipped the one packed change a release would have been justified by, so the decision is available and waits on
+  his words rather than on any measurement. The portfolio stays out of this batch for the same sentence.
+- L15 — `J2` on the three pull requests that had already merged, `SINGLE`, answered `0 CRITICAL, 0 MAJOR, 4 MINOR,
+  7 UNVERIFIED`. Its corrections are `L17`, `L18` and `L19` below, appended rather than applied in place: the first version of
+  this entry edited the frozen lines it was correcting, and `J3` caught that (L22). The seven UNVERIFIED are UNVERIFIED by
+  nature — the wall-clock `198 ms`, the pre-change outputs nobody re-ran, and the facade's review metadata — which is why they
+  are written as measurements and not as facts.
+- L16 — #653 landed as #657 (`420e657`, merged `195d569`): `fail()` throws instead of exiting, `main()` takes the `run` seam
+  the test drives, and the entry point answers the same `✖` line and status. RED `TypeError: main is not a function` — a shape
+  error, reported as it happened rather than dressed up as a leak demonstration — then GREEN 6/6 with the scratch directory
+  asserted absent, and the real gate re-run end to end: `✓ funky-secure-0.16.0.tgz: 0.16.0 installs and reports fail`, exit 0,
+  no scratch left. The native review closed approved on lineage `review-2131c7c4db948121`, tier `high` on `process_boundary`,
+  lenses `risk` and `resilience`. `J2` on its body returned `0 CRITICAL, 0 MAJOR, 4 MINOR` and none touched the code. Its
+  decision row is `I-113`, landed with this record because a four-line row was not worth a second high-tier review of the same
+  two files.
+- L17 — erratum, `L9`: the older merged heads that stay are **183**, not 184. The measured figures hold — 190 heads before the
+  prune, 187 of them ancestors of `origin/main`, 4 deleted, 186 after, and 186 = 1 + 183 + 2 where the 1 is `origin/main`
+  itself. `L9`'s locals count is a dated snapshot: 9 that day, because two later branches (this record and the #653 fix) are
+  branches too.
+- L18 — erratum, `L11`: the `try` whose `finally` at `:142-143` removes the scratch opens at `:105`, not `:109`, and the four
+  `fail()` call sites in the pre-fix file are `:110`, `:121`, `:136` and `:139`. Issue #653's body carried the looser numbers
+  (`:109-110`, `:125`, `:136-138`), read once from the same file.
+- L19 — erratum, `L8`: its review fields — tier `high`, lenses `risk` and `reliability`, the closure and "no advisory
+  finding" — are what the facade answered, not facts the tree records. The consumed stub under
+  `.git/gentle-ai/review-transactions/terminal-consumption/v1/` carries the lineage and the hashes only. `L13` states its own
+  metadata the same way.
+- L20 — `T6`'s proposal, recorded because `J3` could not audit the narrowing without it: the dry run listed **187** remote
+  heads that were ancestors of `origin/main` — 82 `docs`, 47 `fix`, 19 `test`, 17 `feat`, 13 `chore`, 5 `ci`, 2 `spec`,
+  2 `refactor` — beside the four protected refs. The owner narrowed the scope to this tanda's four, and those four are the
+  only ones deleted (`L9`).
+- L21 — the `J2` deviation, named rather than waived: `J2` did not run before #649, #650, #652 or #656 opened. It ran after
+  they merged, as the claims audit of `L15` for #650, #652 and #656, with #649 inside that same audit's scope. The spec says
+  "before it opens", and running late defeats the purpose a judge exists for — a false claim could no longer be stopped, only
+  corrected. The two that ran as specified are #648 (`L6`) and #657 (`L16`).
+- L22 — `J3` on this record, `SINGLE`, answered `3 CRITICAL, 1 MAJOR, 7 MINOR`. The three CRITICAL were mine and real: the
+  first version of this record rewrote the frozen `L8`, `L9` and `L11` in place instead of appending errata, in the same batch
+  that preaches an append-only Log. They are restored to their `main` text and their corrections are `L17`-`L19`; the MAJOR was
+  the `J2` deviation, now `L21`; the minors are `L17`'s `+1`, `T6`'s proposal (`L20`), the issue `#654` named in the `T3` row,
+  and this audit running with `T7` still open — which is the state the batch closes in, by the owner's word and not by
+  accident.
