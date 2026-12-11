@@ -152,7 +152,8 @@ this record depends on it.
   `tests/cli.test.js:171` refuses the four flag spellings and the positional, `tests/config.test.js:32`
   refuses a `root` config key, `scripts/probe-remediation.js:314` takes its fixtures as an argument and
   answers a problem for one that prints no command, and `tests/rules/exact-versions.test.js:605` drives
-  the empty importer through both prose routes; the five files, 136 tests, 0 fail. T4 landed as #558
+  the empty importer through both prose routes; `tests/docs-contract.test.js` with them, the five files, 136
+tests, 0 fail. T4 landed as #558
   (`e796477`, carrying `93edeb6` and `3a9d251`) and this Log never said so: S6 is complete — the 0042
   errata paragraph, `I-98`, the 0042 row and the four present-tense pages — and S8 landed in three of
   its four places (`docs/spec/report.md:307`, `docs/cli.md:82`, `docs/validation.md:105`), but the dated

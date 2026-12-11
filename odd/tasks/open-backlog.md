@@ -346,8 +346,9 @@ would make the notes describe a move nobody asked for.
 one errata — the 96-column one of the earlier #518 work — and says nothing about a shell that can reach the
 repository's volume; `docs/spec/README.md:120`, the 0041 amendment row, was never edited for it.
 
-**Justification.** §10.3's 96-column limit and `docs/cli.md:82` now state the shell limit in three of four places, and
-the fourth is the record the limit came from. A reader who follows the citation lands on a page that does not say it.
+**Justification.** `docs/spec/report.md:307`, `docs/cli.md:82` and `docs/validation.md:105` land S8 in three of its four
+places, and the fourth is the record the limit came from. A reader who follows the citation lands on a page that does
+not say it.
 
 **Success criterion.** A dated `## Errata` paragraph in 0041 naming what the prefix assumes and what it does not claim,
 with the amendment row referencing it — or one appended sentence in that batch's Log recording that §10.3 and `cli.md`
@@ -360,8 +361,7 @@ were judged sufficient and the errata was consciously dropped. Either way the CR
 ## B19 — The shell matrix
 
 **Problem.** `odd/tasks/the-prefix-crosses-the-drive.md` `T5` waited on a measurement worker that never returned, and no
-matrix of `cd`, `cd /d`, `pushd` and `-C` per shell and root shape exists anywhere in the tree — `pushd` appears only in
-that document. The same closeout records it as that batch's MAJOR: open, and owned by nothing.
+matrix of `cd`, `cd /d`, `pushd` and `-C` per shell and root shape exists anywhere in the tree — at `82f14cc`, `pushd` appears only in that document. The same closeout records it as that batch's MAJOR: open, and owned by nothing.
 
 **Justification.** The prefix rule §10.3 states depends on which shell resolves it and from which drive; the four forms
 were named as needing measurement, and an unmeasured claim in a normative page is the kind this repository pins.
