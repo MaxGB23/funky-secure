@@ -349,6 +349,11 @@ must accept the three placeholders above rather than banning the string `Users`.
 14 commits touched the name, a rewrite needs the force-push this repository does not allow, and `0.16.0` already
 carries the name on the registry, immutably.
 
+**Measured** (appended 2026-12-11, `L15`): the search answers **18 occurrences across 6 files at `6e05d1d`**,
+**19 across 7 on `main` at `a8e1b2d`**, and **20 across 8 at `1a23622`** — the last being the state in which this
+batch had published two of them itself and then removed them. The number this row must close is the one on the
+commit the cleanup starts from, and the first version of this text quoted the batch's own.
+
 **Trigger.** Before `B1`, because that release republishes what `v0.16.0` has already shipped.
 
 **Docs.** Modifies `docs/learn/commands/init.md`, `docs/learn/commands/migrate.md`, `odd/evidence/e1-e8.md`,
@@ -502,3 +507,9 @@ diagram.
   juez, son dos hallazgos nuevos que se ejecutaran despues". `B21` and `B22` are those two findings: the account
   name measured at 20 occurrences with six inside `v0.16.0`'s tarball, and the README opening that `L11` and
   `L12` keep rejecting. Neither is scheduled, and each names the sentence that closes it.
+- L15 — `J3` found that `B21` quoted the batch's own count, and the correction is a second measurement rather than
+  an edit of the first: 18 across 6 files at `6e05d1d`, 19 across 7 on `main` at `a8e1b2d`, 20 across 8 at
+  `1a23622`. It also found `L13` claiming the tree "never named" `npm stage reject`, which is false — it was named
+  twice before this batch — and that `L13` and `L4` named four commits of eight. The corrections live here and in
+  `L6` of the batch document; the lines they correct are left as they were written, because a record that edits
+  itself cannot be cited.
