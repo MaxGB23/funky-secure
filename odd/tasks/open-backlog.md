@@ -46,6 +46,8 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
+| `B21` | Take the account name out of the tree and out of the artifact, and gate it | — | before `B1`, which would republish it | docs |
+| `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -325,6 +327,55 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
+## B21 — The account name is in the tree, and inside the artifact
+
+**Problem.** `git grep -i cb147` answers **20** occurrences across 8 tracked files, and six of them shipped inside
+the `v0.16.0` tarball — `docs/learn/commands/init.md` five times and `docs/learn/commands/migrate.md` once —
+because `docs/learn/` is in the `files` contract. The name is the maintainer's Windows account, and it arrives
+whenever a capture is pasted from a real session.
+
+**Justification.** A package that tells the world the account name of the machine that built it is a small leak
+that grows with every pasted transcript, and the repository already wrote the convention that fixes it:
+`docs/cli.md:403` prints `C:\Users\…\pnpm.exe` and `docs/learn/01-before-you-start.md:22` prints
+`C:\Users\you>`. The fix is applying a rule this page already carries.
+
+**Success criterion.** `git grep -i cb147` returns nothing; the home-path search returns only `…`, `you` or
+`<user>`; a test fails when a tracked file carries a home path whose segment is none of those; the packed set
+shrinks by a few bytes and no ceiling moves.
+
+**Cost, honestly.** The substitution is minutes. The gate is the work: it belongs with the drift tests, and it
+must accept the three placeholders above rather than banning the string `Users`. The **history is out of scope**:
+14 commits touched the name, a rewrite needs the force-push this repository does not allow, and `0.16.0` already
+carries the name on the registry, immutably.
+
+**Trigger.** Before `B1`, because that release republishes what `v0.16.0` has already shipped.
+
+**Docs.** Modifies `docs/learn/commands/init.md`, `docs/learn/commands/migrate.md`, `odd/evidence/e1-e8.md`,
+`odd/tasks/post-release-debt.md`, `odd/tasks/repository-debts-closeout.md` and
+`odd/tasks/gate-advisories-closeout.md`; creates one test.
+
+## B22 — The README opening, judged instead of rewritten a third time
+
+**Problem.** Two edits produced an opening the owner still refuses. `4f6a22b` (#663) put a philosophy pointer
+ahead of the diagram; `#667` moved the picture above the prose, which is `L11`'s shape and not `L12`'s — version,
+then commands, then the picture, because the runnable example introduces the product better than the drawing. His
+words for both rounds are `L11` and `L12`.
+
+**Justification.** The README is the page every visitor reads and it ships inside the tarball, and two attempts by
+one writer with the same blind spot produced two rejected openings. A judge that has only the page and his two
+sentences is cheaper than a third attempt, and it is the one reader who will not rationalise its own work.
+
+**Success criterion.** One delegated review returns **three** candidate openings, each naming what it *removes*;
+the owner picks one; the chosen opening puts the version, then the commands, then the picture; the philosophy
+pointer is findable and not in the opening; a test pins whatever order he picks, in the shape `#667` used for the
+diagram.
+
+**Cost.** One delegated review and one small packed change.
+
+**Trigger.** The owner's word. It is nobody's release dependency.
+
+**Docs.** Modifies `README.md` (packed); creates nothing.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -441,3 +492,8 @@ saying the limit stands as measured for the shapes that were tested.
   dry run in one line, and `stage-report` refuses a report that carries no gate output. The prose carries what the
   tree never named: `npm deprecate` and `npm stage reject`. `B7` stays blocked: its block is the release-window rule
   and `L8` decided the wording moves after the tag, so whether it unblocks is the owner's answer, not a batch's.
+- L14 — the owner's words, 2026-12-11: "Mi user no es critico, es cb147, lo tengo oculto por esto, pero si son
+  necesarias todas las medidas que dices. Añadelo al backlog para no distraernos, tenemos este y lo del readme y
+  juez, son dos hallazgos nuevos que se ejecutaran despues". `B21` and `B22` are those two findings: the account
+  name measured at 20 occurrences with six inside `v0.16.0`'s tarball, and the README opening that `L11` and
+  `L12` keep rejecting. Neither is scheduled, and each names the sentence that closes it.
