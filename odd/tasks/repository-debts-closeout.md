@@ -34,7 +34,7 @@ with a named reason and the next step; the fallback branch gains the test it has
 **S4 — U2: the gate breaks when the machine's temp path has a space.** `scripts/pack-smoke.js:40` joins
 `[npm, ...args]` into one `execSync` line, and its callers hand it paths: `:100` (`['pack','--pack-destination',
 scratch,'--json']`) and `:109` (`['install', tarball, ...]`). **Measured**: with `TEMP` and `TMP` set to
-`C:/Users/cb147/AppData/Local/Temp/space test dir`, `node scripts/pack-smoke.js` exited **1** at the pack call
+`C:/Users/<user>/AppData/Local/Temp/space test dir`, `node scripts/pack-smoke.js` exited **1** at the pack call
 (`:100`) with
 `npm error path M:\funky-secure-v2\dir\funky-secure-pack-hHKyXh\package.json` — the joined line split at the space, so
 npm looked for the package somewhere that does not exist. Requirement: npm is invoked without a shell, through the

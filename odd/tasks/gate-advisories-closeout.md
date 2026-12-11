@@ -140,7 +140,7 @@ and `NEUTRAL`.
   `grep -qx 'ℹ fail 0'` over a log holding `ℹ fail 3` exits 1.
 - L7 — `J2` round 1 on the pull request body at
   `sha256 03afa535bc857e35fc6e156697d147b7b4754764b5fde2b27e8db14373d15aaa`
-  (`sha256sum C:/Users/cb147/AppData/Local/Temp/pr-body-gate-advisories.md`), `PAIR`, blind, two instruments: nine
+  (`sha256sum C:/Users/<user>/AppData/Local/Temp/pr-body-gate-advisories.md`), `PAIR`, blind, two instruments: nine
   rows, all confirmed. Both found the defect that mattered — the `review-stage` citations were the tree's **before**
   the change, so at this head they landed inside `stageShasum`. Corrections: `:179`, `:181`, `:182-185`, `:187` and
   `:132` at head; "all six rules pass" replaced by the run's own summary (`0 errors · 0 warnings · 0 info · 11

@@ -98,7 +98,7 @@ The instrument printed, on both Windows runners and on this machine, the cwd, th
 and both sets at the point of comparison:
 
 > local:  {"cwd":"...\FUNKY-~1","root":"C:/Users/.../funky-secure-t1-...","paths":["package.json","pnpm-workspace.yaml",".gitignore"],"dirty":[" M package.json"]}
-> runner: {"cwd":"...\RUNNER~1\...","root":"C:/Users/runneradmin/...","paths":["pnpm-workspace.yaml",".gitignore"],"dirty":[]}
+> runner: {"cwd":"...\RUNNER~1\...","root":"C:/Users/<user>/...","paths":["pnpm-workspace.yaml",".gitignore"],"dirty":[]}
 
 The intersection is not broken. `package.json` is missing from the plan where pnpm is not found, so
 the guard never looks at it, and exit 0 is the contract working. There is no fail-open to close: the

@@ -344,9 +344,15 @@ that grows with every pasted transcript, and the repository already wrote the co
 `<user>`; a test fails when a tracked file carries a home path whose segment is none of those; the packed set
 shrinks by a few bytes and no ceiling moves.
 
+**Amended** (2026-12-11, `L16`): the criterion above lists three placeholders, and the tree already carries six —
+`…`, `...`, `you`, `me`, `someone` and `<user>`, the last being the one the cleanup writes. `runneradmin` was a
+real captured account: its `Users` position became `<user>`, and its bare mentions — no `Users` in front —
+remain, which is exactly the blind spot the gate must declare. What closes this row is the gate reading the list from `docs/README.md`,
+not a count.
+
 **Cost, honestly.** The substitution is minutes. The gate is the work: it belongs with the drift tests, and it
 must accept the three placeholders above rather than banning the string `Users`. The **history is out of scope**:
-14 commits touched the name, a rewrite needs the force-push this repository does not allow, and `0.16.0` already
+17 commits introduced or removed it, a rewrite needs the force-push this repository does not allow, and `0.16.0` already
 carries the name on the registry, immutably.
 
 **Measured** (appended 2026-12-11, `L15`): the search answers **18 occurrences across 6 files at `6e05d1d`**,
@@ -502,7 +508,7 @@ diagram.
   dry run in one line, and `stage-report` refuses a report that carries no gate output. The prose carries what the
   tree never named: `npm deprecate` and `npm stage reject`. `B7` stays blocked: its block is the release-window rule
   and `L8` decided the wording moves after the tag, so whether it unblocks is the owner's answer, not a batch's.
-- L14 — the owner's words, 2026-12-11: "Mi user no es critico, es cb147, lo tengo oculto por esto, pero si son
+- L14 — the owner's words, 2026-12-11: "Mi user no es critico, es mi usuario [redacted], lo tengo oculto por esto, pero si son
   necesarias todas las medidas que dices. Añadelo al backlog para no distraernos, tenemos este y lo del readme y
   juez, son dos hallazgos nuevos que se ejecutaran despues". `B21` and `B22` are those two findings: the account
   name measured at 20 occurrences with six inside `v0.16.0`'s tarball, and the README opening that `L11` and
@@ -513,3 +519,13 @@ diagram.
   twice before this batch — and that `L13` and `L4` named four commits of eight. The corrections live here and in
   `L6` of the batch document; the lines they correct are left as they were written, because a record that edits
   itself cannot be cited.
+- L16 — the owner's ruling, 2026-12-11, on the one Log line that carried his account name: "esto no tiene sentido,
+  debes reemplazar la palabra por 'mi user' o algo así, esto sigue llegando a upstream. Aunque sea odd, mis palabras
+  se deben corregir tambien, es entendible 'mi user' u otra cosa, no hay que ser tan detallados ni estrictos en algo
+  sensible de un user real de windows". `L14` now reads `mi usuario [redacted]`, and this entry is the override it
+  needs: the append-only rule yielded once, for one word, inside the owner's own quotation, by his instruction and
+  visibly. It also answers the doctrine `L15` wrote — that a record which edits itself cannot be cited — by making
+  this entry the citation: `L14` is cited through `L16` from here, which is why the spot is marked rather than silently
+  clean. Every other occurrence in the tree became `<user>`, and `runneradmin` — a real captured account the first
+  allowlist would have blessed — s `Users` position became `<user>`; its bare mentions, with no `Users` in front, remain and are the gate's
+  declared blind spots.

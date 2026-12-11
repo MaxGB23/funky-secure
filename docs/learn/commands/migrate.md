@@ -124,7 +124,7 @@ funky-secure migrate  ·  from npm  ·  apply
 5. ci follow-up (suggestions only)
    .github/workflows/ci.yml:8  - run: npm ci
 
-remove  C:\Users\cb147\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\migrate-e\package-lock.json
+remove  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\migrate-e\package-lock.json
 step 4 complete: removed package-lock.json
 ```
 

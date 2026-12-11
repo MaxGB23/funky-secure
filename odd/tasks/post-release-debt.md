@@ -48,7 +48,7 @@ it:
   nowhere under `.git/gentle-ai`. Recording it as the lineage's base would be false; the discrepancy is
   recorded instead, because a projection anchored on the current tree no longer distinguishes its candidate.
 - **Only in the status answer this session received:** `action: recover`, `manual_action_required` and a
-  six-input native command. Neither `.git/gentle-ai` nor `C:/Users/cb147/.agents` carries them, so their
+  six-input native command. Neither `.git/gentle-ai` nor `C:/Users/<user>/.agents` carries them, so their
   effect is not verifiable from the record, and T4 records those three **as received**, never as verified.
   L9 measured the half that matters: they are **not inert**, because the escalated one absorbs every
   delivery candidate in this repository.
@@ -91,7 +91,7 @@ Runs, not readings. Each one either survives the plan or corrects it.
 | M2 | `git log -1 --format='%H %p' stash@{0}`; `git merge-base --is-ancestor` on both commits; `git ls-tree -r` on each parent | The stash **is** `1d7abf9`, a commit with three parents — `1e08692 264179e ce8f200`. Its first parent `1e08692` **is** an ancestor of `main`; the stash commit itself **is not**. The third parent, where a stash keeps untracked files, is the empty tree `4b825dc` with zero entries, so the tracked diff is the whole of it. An earlier draft of this row said the opposite and is corrected in L6 |
 | M3 | `grep -rn "  [0-9][0-9]  " tests/start.test.js` | Three two-digit expectations, all `SCAN_STEP` (`:544`, `:614`, `:797`), and all three fixtures carry a foreign lockfile, which is the branch that suppresses the add. No state this plan or the suite exhibits prints the note's step at a two-digit index. **No bound is claimed**: the two judges disagreed about one and neither ran it; what the task needs is that the width is computed once, not that it is exercised |
 | M4 | Twelve header values pushed through `src/lib/workflows.js:331-332` | `\|`, `>-`, `\|0`, `\|10`, `\|12` → no header, indicator `null`; `\|2`, `>2-`, `\|-2`, `\|2-`, `\|+2`, `\|2+` → the **string** `"2"`, which `:335` turns into a number with `Number()`. **`\|+2-` → `null`**. All twelve pass the looser `BLOCK_SCALAR` gate at `:52`, so a rejected header falls back to inference instead of leaving the reader |
-| M5 | `grep -n "funky-judge"` in `.atl/skill-registry.md` and `C:/Users/cb147/.atl/skill-registry.md` | **Both already carry the rewritten descriptions** (`.atl/skill-registry.md:25-26`, `C:/Users/cb147/.atl/skill-registry.md:23-24`). The "stale registry" debt recorded after the skill rewrite is refuted; `references/` files carry no frontmatter and are correctly absent from an index of skills (L4) |
+| M5 | `grep -n "funky-judge"` in `.atl/skill-registry.md` and `C:/Users/<user>/.atl/skill-registry.md` | **Both already carry the rewritten descriptions** (`.atl/skill-registry.md:25-26`, `C:/Users/<user>/.atl/skill-registry.md:23-24`). The "stale registry" debt recorded after the skill rewrite is refuted; `references/` files carry no frontmatter and are correctly absent from an index of skills (L4) |
 | M6 | `node bin/funky-secure.js scan --scope repo --only actions-pinned-sha,foreign-lockfile --format json` | exit `0`, `summary {"pass":2,"skip":0,"verdict":"pass"}`. Both rules' missing side is observable **in this repository**, so T5 needs no clone for them. A full SHA is necessary but not sufficient — the step must also parse, and a `docker://` reference needs its digest — which is why the evidence is the run and not a line scan |
 
 ## Tasks
@@ -124,7 +124,7 @@ reached; keep `tests/workflows.test.js:267`, `:294`, `:317`, `:338` unedited; ci
 (`:329-330`), not in the spec. Route: small, inline. Commit: this PR.
 
 **T3 — the stash exported, then dropped** (`S2.3`). `git stash show -p stash@{0}` into
-`C:/Users/cb147/.agents/backup/stash/park-f4-tree-probe.patch` — outside the repository, as the item says.
+`C:/Users/<user>/.agents/backup/stash/park-f4-tree-probe.patch` — outside the repository, as the item says.
 The parents make the export faithful to what it is: it is the first-parent diff (M2), it carries the **tree**
 and not the staging split, and the third parent is the empty tree, so no untracked file is lost. Then
 `git apply --check` against the extracted tree of **`1e08692`** — the tree the patch was taken against, not
@@ -307,7 +307,7 @@ and valid. The opaque revisions and option values are not reproduced here, on pu
 executed, and *inert* is not a word this record uses any more.
 
 **L11** — T3 closed. `git stash show -p stash@{0}` went to
-`C:/Users/cb147/.agents/backup/stash/park-f4-tree-probe.patch` — 314 562 bytes, 8 198 lines, `sha256
+`C:/Users/<user>/.agents/backup/stash/park-f4-tree-probe.patch` — 314 562 bytes, 8 198 lines, `sha256
 59cd3cd3…` — outside the repository. `git apply --check` against the extracted tree of `1e08692` (57
 files) exited `0`, and only then was the stash dropped: `1d7abf9` is gone and the stash list is empty. The
 patch carries the tree and not the staging split, and the third parent was the empty tree, so nothing
