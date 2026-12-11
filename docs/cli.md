@@ -391,10 +391,10 @@ next     nothing to do: everything at or above the policy passes
   covered — that stays the `not run` line and nothing else. A run with a single counted outcome, a
   pass or a skip or a finding, prints the verdict it always did, and the exit code does not move: a
   run that measured nothing is still `0` (RFC 0038).
-- **Skips collapse by target.** Two or more skipped rules print one `–` line naming the labels that
-  were not verified and the command that expands them; the JSON is untouched. Exactly one skipped
-  rule keeps its own block — symbol `–`, the reason, and the command that verifies it — because a
-  single reason costs three lines and no flag.
+- **Skips collapse by target.** Two or more skipped findings print one `–` line naming the rules
+  that were not verified, each once, and the command that expands them; the JSON is untouched.
+  Exactly one skipped finding keeps its own block — symbol `–`, the reason, and the command that
+  verifies it — because a single reason costs three lines and no flag.
 - **No rendered line exceeds 96 columns, except a command.** Messages wrap, never truncate; a command
   that states the directory it runs in is printed on one line however long it is, because a group
   split across lines is not a command on `cmd` or on `bash` (the spec's 10.3 states the rule). The

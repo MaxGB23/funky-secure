@@ -957,6 +957,28 @@ test('a single skipped rule keeps its own block; two or more collapse into one l
   assert.equal(many.some((line) => line.includes('not verified either')), false, 'the reasons moved behind --verbose');
 });
 
+test('two skips of one rule collapse to one rule and one label', () => {
+  // The collapse exists because one block per skip drowns the report, so it triggers on skips; the
+  // line tells a reader which rules were not verified, so it counts rules. A rule that could not
+  // verify six files is one rule and one name (10.3, I-112).
+  const lines = renderedLines(
+    reportWith([
+      finding({ rule: 'quarantine', status: 'skip', path: null, message: 'not verified' }),
+      finding({ rule: 'quarantine', status: 'skip', path: null, message: 'not verified either' }),
+    ]),
+  );
+  const collapsed = lines.find(
+    (line) => line.includes('not verified:') && line.trimStart().startsWith('–'),
+  );
+  assert.equal(collapsed, '  –  1 rule not verified: Quarantine', 'the count follows the rules, not the skips');
+  assert.equal(
+    collapsed.split('Quarantine').length - 1,
+    1,
+    'a rule skipped twice is named once, not twice',
+  );
+  assert.equal(lines.some((line) => line.includes('not verified either')), false, 'the reasons stay behind --verbose');
+});
+
 test('--verbose restores the ids, the skip reasons and the passing rules', () => {
   const report = reportWith([
     finding({ rule: 'quarantine', status: 'skip', path: null, message: 'not verified' }),

@@ -207,7 +207,7 @@ function renderFinding(finding, options) {
 }
 
 /**
- * A target with too many skipped rules to be useful says how many and which, then how to expand:
+ * A target with too many skipped findings to be useful names the rules once each, then how to expand:
  * `--verbose` is where each reason and its verifying command live (S7). A single skip is cheaper to
  * print than to explain, so it keeps its own block and needs no flag.
  * @param {Array<object>} skipped
@@ -220,8 +220,14 @@ function renderSkipped(skipped, options) {
     return skipped.flatMap((finding) => ['', ...renderFinding(finding, options)]);
   }
 
-  const head = `${PREFIX}${paint(SYMBOL.skip, 'skip', options.color)}  ${plural(skipped.length, 'rule', 'rules')} not verified: `;
-  const names = skipped.map((finding) => labelOf(finding, options.labels)).join(', ');
+  // The collapse triggers on skips, because one block per skip is what it exists to avoid; the line
+  // counts rules, because a name is what it exists to give. `summary.skip` counts findings (10.2) and
+  // this is not `summary`: a rule that could not verify six files is one rule and one name (10.3).
+  const rules = new Map();
+  for (const finding of skipped) if (!rules.has(finding.rule)) rules.set(finding.rule, finding);
+
+  const head = `${PREFIX}${paint(SYMBOL.skip, 'skip', options.color)}  ${plural(rules.size, 'rule', 'rules')} not verified: `;
+  const names = [...rules.values()].map((finding) => labelOf(finding, options.labels)).join(', ');
   const lines = wrap(names, WIDTH - head.length).map((line, index) =>
     index === 0 ? head + line : ' '.repeat(head.length) + line,
   );
