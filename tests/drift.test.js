@@ -173,12 +173,16 @@ test('the README states the catalog size it actually has', () => {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
     eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
   };
-  const stated = README.match(/([A-Za-z]+|\d+)\s+stateless rules/);
-  assert.ok(stated, 'the README no longer states how many stateless rules the catalog has');
+  // Every mention, not the first one: the image alt text also says "the stateless rules", and a gate
+  // that reads document order fails when the picture moves above the prose. Exactly one mention must
+  // carry a number, so a README that states two different sizes fails here instead of passing on the first.
+  const mentions = [...README.matchAll(/([A-Za-z]+|\d+)\s+stateless rules/g)]
+    .filter(([, token]) => /^\d+$/.test(token) || WORDS[token.toLowerCase()] !== undefined);
+  assert.equal(mentions.length, 1, `the README states its catalog size ${mentions.length} times, not once`);
 
-  const count = /^\d+$/.test(stated[1]) ? Number(stated[1]) : WORDS[stated[1].toLowerCase()];
-  assert.ok(count !== undefined, `the README count "${stated[1]}" is not a number this gate understands`);
-  assert.equal(count, catalog.length, `the README says ${stated[1]} and the catalog has ${catalog.length}`);
+  const [, stated] = mentions[0];
+  const count = /^\d+$/.test(stated) ? Number(stated) : WORDS[stated.toLowerCase()];
+  assert.equal(count, catalog.length, `the README says ${stated} and the catalog has ${catalog.length}`);
 });
 
 test('the package description carries no rule count that can drift', () => {

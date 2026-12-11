@@ -6,12 +6,15 @@
 [![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-8a2be2?logo=sigstore&logoColor=white&style=flat-square&labelColor=1f2937)](https://www.npmjs.com/package/funky-secure)
 
 `funky-secure` audits a Node repository and answers one question: **is this project — and the machine
-that builds it — configured the way we decided?** We decided pnpm: a pinned manager, a committed
-lockfile, a quarantine on the age of a release. From npm the scan names the gap and `migrate` prints
-the five steps out. Thirteen stateless rules, the evidence each one read, one verdict, and a write plan
-you read before anything is applied. For a new repository it starts earlier: `start` prints the
-ordered steps that make the answer `yes`, and writes nothing itself. It never installs, never resolves
-a version, never touches the network and never keeps state.
+that builds it — configured the way we decided?**
+
+![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
+
+We decided pnpm: a pinned manager, a committed lockfile, a quarantine on the age of a release. From npm
+the scan names the gap and `migrate` prints the five steps out. Thirteen stateless rules, the evidence
+each one read, one verdict, and a write plan you read before anything is applied. For a new repository it
+starts earlier: `start` prints the ordered steps that make the answer `yes`, and writes nothing itself. It
+never installs, never resolves a version, never touches the network and never keeps state.
 
 What it is, and what it refuses to be, is [`docs/concept.md`](docs/concept.md) — the product's position, and the
 standard every decision in this repository reasons from.
@@ -25,8 +28,6 @@ npx funky-secure start                  # Node 22 or newer and nothing else: tha
 pnpm dlx funky-secure@0.16.0 start      # the same command, in a repository already on pnpm
 npx funky-secure scan --preset starter  # past the start: the same rules as findings, each with a → command
 ```
-
-![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
 
 ## 📦 What you get
 

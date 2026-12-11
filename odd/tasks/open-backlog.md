@@ -470,3 +470,8 @@ saying the limit stands as measured for the shapes that were tested.
   `unsupported`, and only a maintainer-authorized `recover` or `abandon` able to clear them. Nothing was disabled: `rdd`
   still reads `on`, because a gate that catches real defects is the last thing this repository should switch off to tidy
   a record.
+- L11 — the owner's words, 2026-12-11: "Hubo cambios en el readme del repo principal? Veo que se añadió la linea de
+  filosofia de concept.md, y lo qie queremos es que haya poco contenido al inicio, para que la imagen aparezca antes,
+  esto es el enganche a los users, es lo mas llamativo". The line was `4f6a22b` (#663), and the complaint is about
+  position rather than content: the image now sits at `README.md:11` and the pointer after it. `B7` inherits the rule —
+  the opening is the hook, the prose is context.
