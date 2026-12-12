@@ -257,9 +257,18 @@ unverified rule is a skip.
 
 No rendered line but a command exceeds 96 columns, and the `not run` line above is bounded more tightly still, at
 86. Messages wrap, never truncate; a command does not wrap at all (10.3). The single exception is a machine path — the store and
-the executable of the `MACHINE` block, whose absolute form is the fact (10.1) — shortened in the middle
-with `…`, because its length is not ours to bound and a fixed cut point keeps the rendering
-deterministic. `--verbose` prints it whole and the JSON keeps it whole.
+the executable of the `MACHINE` block, whose absolute form is the fact (10.1), a finding's location, a plan item —
+shortened in the middle with `…` when it does not fit, because its length is not ours to bound and a fixed cut
+point keeps the rendering deterministic.
+
+A path segment that follows `Users` or `home` renders as `<user>` — matched case-insensitively, across either
+separator, whatever the length and whatever the flag — on every surface that prints a path: the finding's
+location, a target fact, the plan list and the apply line. The substitution happens before the shortening, and
+the threshold that decides whether a value is shortened never decides whether it is substituted. A directory
+named `Users` or `home` that is not a home is accepted collateral: the rule cannot tell the difference, and a
+wrong `<user>` costs a reader nothing while a leaked account costs them. `--verbose` restores length, not the
+account, and the JSON keeps the path whole. The one exception is a remediation command, which keeps the absolute
+root it needs to be pasteable; that is a known gap, not a licence.
 
 Color is emitted only when `stdout` is a TTY and `NO_COLOR` is unset; the plain text is valid on its
 own (Appendix D.1).
