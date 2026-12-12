@@ -46,8 +46,11 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
-| `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
 | `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
+| `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
+| `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
+| `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
+| `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -327,28 +330,6 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
-## B22 — The README opening, judged instead of rewritten a third time
-
-**Problem.** Two edits produced an opening the owner still refuses. `4f6a22b` (#663) put a philosophy pointer
-ahead of the diagram; `#667` moved the picture above the prose, which is `L11`'s shape and not `L12`'s — version,
-then commands, then the picture, because the runnable example introduces the product better than the drawing. His
-words for both rounds are `L11` and `L12`.
-
-**Justification.** The README is the page every visitor reads and it ships inside the tarball, and two attempts by
-one writer with the same blind spot produced two rejected openings. A judge that has only the page and his two
-sentences is cheaper than a third attempt, and it is the one reader who will not rationalise its own work.
-
-**Success criterion.** One delegated review returns **three** candidate openings, each naming what it *removes*;
-the owner picks one; the chosen opening puts the version, then the commands, then the picture; the philosophy
-pointer is findable and not in the opening; a test pins whatever order he picks, in the shape `#667` used for the
-diagram.
-
-**Cost.** One delegated review and one small packed change.
-
-**Trigger.** The owner's word. It is nobody's release dependency.
-
-**Docs.** Modifies `README.md` (packed); creates nothing.
-
 ## B23 — The renderer keeps the head of a shortened path
 
 **Problem.** `src/lib/render-human.js` shortens a path longer than its room by keeping the **head**, so
@@ -371,6 +352,86 @@ only one that changes what the product prints.
 **Trigger.** The next `docs/spec/` change to 10.3, or the first capture that leaks again.
 
 **Docs.** Modifies `docs/spec/report.md`, `src/lib/render-human.js`, `docs/cli.md` and the goldens; creates nothing.
+
+## B24 — The gate knows one spelling of home
+
+**Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
+`/home/<name>`, `/root`, `~<name>`, `$HOME`, `%USERPROFILE%` and `$env:USERPROFILE` are not, and neither is a path
+inside `\\?\C:\Users\...`. The maintainer works on Windows and on several Linux distributions, so the paste that
+matters next is as likely to be one of those.
+
+**Justification.** The gate exists to make the next paste visible, and today a Linux contributor's paste is
+invisible; `docs/validation.md` records the gap, which is honest but is not a cure.
+
+**Success criterion.** One alternative per family in the same pattern, each with a mutation that reddens it, the
+allowlist unchanged, and the rows `docs/validation.md` can then delete actually deleted.
+
+**Cost, honestly.** Minutes in the pattern and four mutations; the hard part is deciding what a "segment" is after
+`$HOME/` and `~`, where no literal `Users` marks the boundary.
+
+**Trigger.** The next edit to the gate, or the owner's word.
+
+**Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
+
+## B25 — Nothing reads a home path in a body or a message
+
+**Problem.** Every direction in `B21` reads the tree. A pull request body, an issue body and a commit message are
+not the tree, and they are indexed, public and permanent. `scripts/check-pr-policy.js` already receives the body and
+reads it for an issue link and a label; nothing looks for a home path in it.
+
+**Justification.** It is the most likely vector of all: pasting tool output into a body costs nothing, and `B21`'s
+own PRs did exactly that with paths and command output. A gate over the tree cannot see any of it.
+
+**Success criterion.** `check-pr-policy.js` refuses a body carrying a `Users` segment outside the eight placeholders
+— reading the list from `docs/testing.md`, as the tree gate does — with a mutation proving it; and a CI step reads
+the commit messages of the pull request range and applies the same rule.
+
+**Cost, honestly.** The body half is small, in a script that already has the text. The message half needs a step over
+`git log` for the range and a decision on whether a red blocks the pull request or only warns.
+
+**Trigger.** The next pull request that pastes tool output.
+
+**Docs.** Modifies `scripts/check-pr-policy.js` and its workflow, `docs/validation.md`; creates the message step.
+
+## B26 — Nothing catches it before the commit
+
+**Problem.** There is no hook of any kind, so the first look is CI, after the commit exists and after the push. The
+gate itself runs in 451 ms when it is run alone, which is fast enough to sit before a commit.
+
+**Justification.** A commit is cheap to prevent and history is not; `B21` spent effort removing what a hook would have
+stopped on the way in.
+
+**Success criterion.** A versioned `.githooks/pre-commit` running the gate alone, `core.hooksPath` named in
+`CONTRIBUTING.md` with the one command that enables it, and the same page saying plainly that `--no-verify` skips it.
+The repository keeps its zero-dependency rule: a hook is a shell script, not a package.
+
+**Cost, honestly.** Small, and honest about its limit: a hook only exists once a contributor configures it, and any
+contributor may skip it. It narrows the window; it does not close it.
+
+**Trigger.** The owner's word. It is an ergonomics change, not a gate.
+
+**Docs.** Creates `.githooks/pre-commit`; modifies `CONTRIBUTING.md`.
+
+## B27 — The redirect that isolates the machine is itself untested
+
+**Problem.** `tests/rules/quarantine.test.js` now points `LOCALAPPDATA`, `XDG_CONFIG_HOME` and `APPDATA` at one
+empty directory, so a machine that sets a release-age policy outside the project stops leaking into the fixtures.
+Nothing asserts that the redirect works. Delete those three lines and CI stays green, because the CI machine has
+no such file; on a developer machine the two tests go red again, three commits later, with no clue pointing here.
+
+**Justification.** A fixture that silently depends on nothing is the same defect as one that silently depends on
+the machine, only quieter. The fix was made because a leak was measured; the guard should be a measurement too.
+
+**Success criterion.** A test that writes a global pnpm configuration into the sandbox and asserts the probe reads
+it back — proving both that the redirect points where this pnpm version looks, and that machine facts still reach
+`evidence` when they exist.
+
+**Cost, honestly.** The file pnpm reads is `config.yaml` in 12 and `rc` in 11, and CI answers with 11, so the test
+must either branch on the major or assert the pair; that branch is the work, not the writing.
+
+**Trigger.** The next pnpm major bump, or the next edit to `tests/rules/quarantine.test.js`.
+
+**Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
 
 ## Waiting on the owner
 
@@ -518,3 +579,23 @@ only one that changes what the product prints.
   it were edited in place before the merge rather than superseded — the commit count, from 14 to the measured 17, and
   the placeholder list — and this entry is where they are marked, which is the form `L15` asked for and this batch
   failed to follow twice.
+- L18 — the owner's question, 2026-12-11: "donde se atrapa esto, antes de un push, commit, ci. Deberíamos dar soporte
+  para cualquier manera que pudiera colar un user? suelo usar windows y linux en varias distros, macos no pero está
+  bien que cualquier contribuidor tenga su seguridad." The answer, measured: the gate is a test, so it runs in CI and
+  in `prepublishOnly`, and nowhere earlier — there is no hook. `B24`, `B25` and `B26` are the work that answer orders:
+  the renderer first (`B23`, the only one that prevents rather than catches), then the vectors no gate can see
+  (`B25`), then the spellings (`B24`), then the moment (`B26`). What no gate closes — a log, a screenshot, the
+  history, `v0.16.0`'s immutable tarball — stays declared rather than promised away.
+- L19 — `B22` landed, 2026-12-11, in #673 (`dd57120`) — closed by landing, per this page's rule, and the commits
+  are named here: `70f5ac3` (the fixture owns the machine) and `7853407` (the opening, amended once to correct its
+  own arithmetic). A delegated review returned three openings; the owner chose the first and refused to cut a badge:
+  "no quitamos badges", adding that `What you get` must not carry the text moved down. Measured before writing:
+  the opening held 163 words of prose around the diagram (87 + 25 + 51) and **112 were deleted rather than moved**,
+  because four of the five sentences already existed as bullets of `What you get` and as the `start` row of the
+  commands table, and the fifth differed by four words. The other 51 sit below the picture. The catalog size moved
+  to the bullet that already stated it, so the drift gate still reads exactly one numbered mention. Two judges then
+  found what the batch had wrong: the prose budget ignored every fenced region (a paragraph in a ```text fence
+  escaped it), it stopped at the picture (300 words after it were invisible), it pinned the block's language (```sh
+  to ```bash was a false red), and the commit message counted 138 words where the diff carried 163. All four are
+  fixed and mutation-checked. Two things stay declared: the redirect is unasserted (`B27`) and the fixtures stopped
+  being red on a machine that sets a release-age exclusion outside the project (`I-119`).
