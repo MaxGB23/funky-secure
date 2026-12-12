@@ -398,14 +398,18 @@ next     nothing to do: everything at or above the policy passes
 - **No rendered line exceeds 96 columns, except a command.** Messages wrap, never truncate; a command
   that states the directory it runs in is printed on one line however long it is, because a group
   split across lines is not a command on `cmd` or on `bash` (the spec's 10.3 states the rule). The
-  one value shortened is a machine path — the executable in the `MACHINE` block, and the store when it
-  does not
-  fit — cut in the middle with `…` as in `C:\Users\…\pnpm.exe`, because its length is not ours to
-  bound and a fixed cut point stays deterministic. `--verbose` prints it whole, and the JSON keeps
-  it whole.
+  values shortened are machine paths — the executable in the `MACHINE` block, the store, a finding's
+  location, a plan item — cut in the middle with `…` when they do not fit, because their length is
+  not ours to bound and a fixed cut point stays deterministic.
+- **A home directory renders as `<user>`.** A segment after `Users` or `home` is replaced whatever its
+  length and whatever the flag, on every line that prints a path:
+  `C:\Users\<user>\AppData\Lo…pnpm.exe`, never the account. `--verbose` restores the length, not the
+  account, and the JSON keeps the path whole. The one exception is a remediation command, which keeps
+  the absolute root it needs to be pasteable.
 - **`--verbose` is the escape hatch.** It restores the rule id under each finding (`     ·  <id>`),
   the reason and the verifying command of every skipped rule instead of the collapsed line, the ids
-  of the passing rules in one `passing` line, and the machine block's paths unshortened. It changes
+  of the passing rules in one `passing` line, and the machine block's paths unshortened — with the
+  home segment still `<user>`. It changes
   no count, no ordering and no JSON byte (RFC 11.1). The same run as the capture above with it on:
 
 ```text
