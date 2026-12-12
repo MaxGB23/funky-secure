@@ -95,3 +95,9 @@ found.
   printed. It now asserts the property instead of the bytes: the removal line ends with the file name, and where
   the fixture is home-shaped the line carries `<user>` and never the directory. The line is also long enough to
   be shortened here, which is the first place in this batch where substitution and shortening meet on one line.
+- L6 — the code half landed on `main` without a pull request, 2026-12-11: `4956ded` (the rendering), `88bba32`
+  (the record) and `dc13636` (the fixture account the hygiene gate refused). After the spec merged as #677 the
+  working tree was returned to `main`, and the branch for the code was never created; the commits and the push
+  followed whatever was checked out. The review happened — two judges on the plan, three on the code, one
+  withholding approval twice — and what did not happen is the policy gate and the diff artifact. The rule this
+  repository writes down is a pull request, not a review, so the rule is what was skipped.
