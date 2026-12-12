@@ -17,12 +17,16 @@ found.
   the length, whatever the flag. A directory legitimately named `Users` or `home` that is not a home is
   **collateral, accepted**: the rule cannot tell, the hygiene gate has the same blind spot, and a wrong `<user>`
   costs a reader nothing while a leaked account costs them.
-- **S2 — every surface that prints a path.** The finding's location line (`src/lib/render-human.js:193`), a
-  target fact (`:249`), the plan list (`src/lib/plan.js:250`) and the apply line (`:350`). A rule that covers
-  three of four leaves the account in every `init --apply` capture, which is worse than not having the rule.
+- **S2 — every surface that prints a path.** The finding's location line (`renderFinding` in
+  `src/lib/render-human.js`), a target fact (`renderFact`, same file), the plan list (`renderPlanHuman` in
+  `src/lib/plan.js`), a plan item's reason line (`renderPlanHuman`, same file), the apply line (`applyPlan`, same
+  file), a migration's removal line (`applyRemoval` in `src/commands/migrate.js`) and a refusal that names a path
+  (`applyRemoval` again, and the `ConfigError` messages of `applyPlan`). A rule that misses one of the seven leaves
+  the account in every `init --apply` capture, which is worse than not having the rule. The two a first pass
+  misses — the reason line and the refusals — are sentences: substituted, never cut.
 - **S3 — the substitution comes first, and it is not gated by length.** A path is substituted, then shortened if
   it does not fit, keeping today's 60/40 split so the **tail** — the part that identifies the file — survives.
-  The 45-character gate at `render-human.js:249` currently decides whether a token is *visited at all*; it must
+  The 45-character gate in `renderFact` currently decides whether a token is *visited at all*; it must
   decide only whether it is *shortened*, or a short fact path renders the account whole.
 - **S4 — `--verbose` restores length, not the account.** The flag prints the path whole, with the home segment
   still `<user>`, because the account is never the subject. The sentences that promise otherwise —
@@ -83,3 +87,11 @@ found.
 - L4 — the placeholder is `<user>`, overriding `B23`'s own wording ("renders as `…`"), on evidence: it is the
   spelling `I-118` establishes, the gate's allowlist carries it, `~` is invisible to the gate and `<home>`
   reddens it on the tool's own output.
+- L5 — the code found a fifth surface, the removal line `applyRemoval` writes in `src/commands/migrate.js`,
+  printing `remove  <path>` with the absolute path. It is included rather than declared: S2 says every surface,
+  and a spec that lists four while five exist is false the day it merges. Its test — `apply on a clean feature
+  branch removes exactly the foreign lockfile` in `tests/migrate.test.js` — asserted the raw absolute path, and
+  on this machine — where the temporary directory sits under the account — it passed *because* the account was
+  printed. It now asserts the property instead of the bytes: the removal line ends with the file name, and where
+  the fixture is home-shaped the line carries `<user>` and never the directory. The line is also long enough to
+  be shortened here, which is the first place in this batch where substitution and shortening meet on one line.

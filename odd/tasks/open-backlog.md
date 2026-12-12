@@ -46,7 +46,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
-| `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
+| `B28` | A remediation command keeps the absolute root, so a capture taken from below it still carries the account | — | the next edit to the command spelling | delivery |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
 | `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
@@ -330,28 +330,28 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
-## B23 — The renderer keeps the head of a shortened path
+## B28 — A remediation command carries the absolute root
 
-**Problem.** `src/lib/render-human.js` shortens a path longer than its room by keeping the **head**, so
-`C:\Users\<user>\AppData\Local\pnpm\bin\pnpm.exe` prints as `C:\Users\<user>\AppData\Lo…pnpm\bin\pnpm.exe`
-and the account survives the cut; a short path is not shortened at all. `docs/spec/report.md` 10.3 says only
-"shortened in the middle with `…`", so nothing forbids it, and `docs/cli.md:403` prints `C:\Users\…\pnpm.exe`, a
-shape the code does not produce.
+**Problem.** `spellAtRoot` prints `(cd "<root>" && pnpm install)` with the absolute root, because a relative
+spelling after a grouped `cd` resolves one level above it and never runs. When the repository sits under the
+home directory — the common case on a developer machine — that line carries the account, in the default report
+and behind `--verbose` alike, and it is the one line whose purpose is to be pasted.
 
-**Justification.** `B21` took 20 occurrences out of the tree and could not touch the source that makes them: every
-future capture from a Windows machine is born carrying the account, and the gate can only audit the sink. A lint is
-not a substitute for rendering the home segment as a placeholder.
+**Justification.** Every other surface now substitutes `<user>` (`B23`). This one cannot: a placeholder inside a
+command is not a command. The batch that closed the account everywhere declared this surface and excluded it by
+name from its acceptance test, rather than leaving a silence that reads as an oversight.
 
-**Success criterion.** A sentence in `report.md` 10.3 stating that a home-directory segment renders as `…` wherever
-the cut falls; the renderer obeying it; a render test pinning that output for a long path and for a short one;
-goldens regenerated; and `docs/cli.md:403` then describing what the code does.
+**Success criterion.** The command names the root without the account — the distance `pathsAtCwd` already
+computes, or an explicit `--root` — and stays pasteable on `cmd` and on `bash`, with one test that pastes it and
+one that proves no home segment reaches stdout.
 
-**Cost, honestly.** Spec first, then a rendered shape people rely on: the biggest single item on this page, and the
-only one that changes what the product prints.
+**Cost, honestly.** Small code, real risk: the absolute spelling is idempotent and the relative one is not, which
+is why it was chosen. The change has to prove both shells and both root shapes, or it trades a leak for a command
+that silently runs in the wrong directory.
 
-**Trigger.** The next `docs/spec/` change to 10.3, or the first capture that leaks again.
+**Trigger.** The next edit to the command spelling, or the owner's word.
 
-**Docs.** Modifies `docs/spec/report.md`, `src/lib/render-human.js`, `docs/cli.md` and the goldens; creates nothing.
+**Docs.** Modifies `src/lib/render-human.js` (`spellAtRoot`), `tests/report.test.js`, `docs/spec/report.md` 10.3.
 
 ## B24 — The gate knows one spelling of home
 
@@ -599,3 +599,11 @@ must either branch on the major or assert the pair; that branch is the work, not
   to ```bash was a false red), and the commit message counted 138 words where the diff carried 163. All four are
   fixed and mutation-checked. Two things stay declared: the redirect is unasserted (`B27`) and the fixtures stopped
   being red on a machine that sets a release-age exclusion outside the project (`I-119`).
+- L20 — `B23` landed, 2026-12-11, in #677 (`1773623`, the rule) and the pull request that carries this line. The
+  batch closed seven surfaces, not the four the plan first named: a plan item's reason line and a refusal joined
+  the finding location, the target fact, the plan list, the apply line and a migration's removal line, and both
+  were found by a judge after the code existed. Two judges read the plan before any code and broke it; two read
+  the code and one withheld approval twice, once for a home segment containing a space and once for a reason line
+  that printed the path raw. Every finding is fixed and mutation-checked. `B28` carries the one surface this batch
+  declares rather than fixes: a remediation command keeps its absolute root, because a placeholder inside a
+  command is not a command.
