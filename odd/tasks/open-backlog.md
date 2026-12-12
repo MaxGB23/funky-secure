@@ -48,6 +48,9 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
 | `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
 | `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
+| `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
+| `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
+| `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -372,6 +375,65 @@ only one that changes what the product prints.
 
 **Docs.** Modifies `docs/spec/report.md`, `src/lib/render-human.js`, `docs/cli.md` and the goldens; creates nothing.
 
+## B24 — The gate knows one spelling of home
+
+**Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
+`/home/<name>`, `/root`, `~<name>`, `$HOME`, `%USERPROFILE%` and `$env:USERPROFILE` are not, and neither is a path
+inside `\\?\C:\Users\...`. The maintainer works on Windows and on several Linux distributions, so the paste that
+matters next is as likely to be one of those.
+
+**Justification.** The gate exists to make the next paste visible, and today a Linux contributor's paste is
+invisible; `docs/validation.md` records the gap, which is honest but is not a cure.
+
+**Success criterion.** One alternative per family in the same pattern, each with a mutation that reddens it, the
+allowlist unchanged, and the rows `docs/validation.md` can then delete actually deleted.
+
+**Cost, honestly.** Minutes in the pattern and four mutations; the hard part is deciding what a "segment" is after
+`$HOME/` and `~`, where no literal `Users` marks the boundary.
+
+**Trigger.** The next edit to the gate, or the owner's word.
+
+**Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
+
+## B25 — Nothing reads a home path in a body or a message
+
+**Problem.** Every direction in `B21` reads the tree. A pull request body, an issue body and a commit message are
+not the tree, and they are indexed, public and permanent. `scripts/check-pr-policy.js` already receives the body and
+reads it for an issue link and a label; nothing looks for a home path in it.
+
+**Justification.** It is the most likely vector of all: pasting tool output into a body costs nothing, and `B21`'s
+own PRs did exactly that with paths and command output. A gate over the tree cannot see any of it.
+
+**Success criterion.** `check-pr-policy.js` refuses a body carrying a `Users` segment outside the eight placeholders
+— reading the list from `docs/testing.md`, as the tree gate does — with a mutation proving it; and a CI step reads
+the commit messages of the pull request range and applies the same rule.
+
+**Cost, honestly.** The body half is small, in a script that already has the text. The message half needs a step over
+`git log` for the range and a decision on whether a red blocks the pull request or only warns.
+
+**Trigger.** The next pull request that pastes tool output.
+
+**Docs.** Modifies `scripts/check-pr-policy.js` and its workflow, `docs/validation.md`; creates the message step.
+
+## B26 — Nothing catches it before the commit
+
+**Problem.** There is no hook of any kind, so the first look is CI, after the commit exists and after the push. The
+gate itself runs in 451 ms when it is run alone, which is fast enough to sit before a commit.
+
+**Justification.** A commit is cheap to prevent and history is not; `B21` spent effort removing what a hook would have
+stopped on the way in.
+
+**Success criterion.** A versioned `.githooks/pre-commit` running the gate alone, `core.hooksPath` named in
+`CONTRIBUTING.md` with the one command that enables it, and the same page saying plainly that `--no-verify` skips it.
+The repository keeps its zero-dependency rule: a hook is a shell script, not a package.
+
+**Cost, honestly.** Small, and honest about its limit: a hook only exists once a contributor configures it, and any
+contributor may skip it. It narrows the window; it does not close it.
+
+**Trigger.** The owner's word. It is an ergonomics change, not a gate.
+
+**Docs.** Creates `.githooks/pre-commit`; modifies `CONTRIBUTING.md`.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -518,3 +580,10 @@ only one that changes what the product prints.
   it were edited in place before the merge rather than superseded — the commit count, from 14 to the measured 17, and
   the placeholder list — and this entry is where they are marked, which is the form `L15` asked for and this batch
   failed to follow twice.
+- L18 — the owner's question, 2026-12-11: "donde se atrapa esto, antes de un push, commit, ci. Deberíamos dar soporte
+  para cualquier manera que pudiera colar un user? suelo usar windows y linux en varias distros, macos no pero está
+  bien que cualquier contribuidor tenga su seguridad." The answer, measured: the gate is a test, so it runs in CI and
+  in `prepublishOnly`, and nowhere earlier — there is no hook. `B24`, `B25` and `B26` are the work that answer orders:
+  the renderer first (`B23`, the only one that prevents rather than catches), then the vectors no gate can see
+  (`B25`), then the spellings (`B24`), then the moment (`B26`). What no gate closes — a log, a screenshot, the
+  history, `v0.16.0`'s immutable tarball — stays declared rather than promised away.
