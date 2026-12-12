@@ -6,7 +6,7 @@ JSON field lives in [`cli.md`](cli.md), and the normative contract is the
 [spec](spec/README.md).
 
 `funky-secure` answers one question: **is this repository — and the machine that builds it —
-configured the way we decided?** It reads, it never installs, and it never edits your machine. What
+configured the way we recommend?** It reads, it never installs, and it never edits your machine. What
 it can fix, it offers as a plan you read before applying; what it cannot fix, it prints as the exact
 command or edit a human has to make.
 
