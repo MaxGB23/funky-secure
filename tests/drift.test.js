@@ -195,16 +195,47 @@ test('the README states the catalog size it actually has', () => {
 });
 
 /// docs/testing.md 19-21: a presentation change gets a test too, because a line that misleads is the defect.
-/// The owner's rule is L11 on odd/tasks/open-backlog.md: the picture is the hook, and it comes before the prose.
+/// The owner's rule is L11 and L12 on odd/tasks/open-backlog.md: the version, then the commands, then the
+/// picture, and little enough prose beside them that the picture still lands on the first screen.
 
-test('the diagram is the hook, and it precedes the prose it introduces', () => {
+/** Prose words in an opening: badges, pictures and fenced blocks are content the owner asked for. */
+function openingWords(text) {
+  const prose = [];
+  let inBlock = false;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('```')) { inBlock = !inBlock; continue; }
+    if (inBlock || line.startsWith('[![') || line.startsWith('![') || line.startsWith('# ')) continue;
+    prose.push(line);
+  }
+  return prose.join(' ').trim().split(/\s+/).filter(Boolean).length;
+}
+
+test('the diagram follows the first commands, and the opening stays short', () => {
   const image = README.indexOf('](docs/images/diagram.jpg)');
-  const prose = README.indexOf('We decided pnpm:');
+  const firstFence = README.indexOf('```');
   const firstSection = README.indexOf('\n## ');
   assert.ok(image !== -1, 'the README no longer shows the diagram');
-  assert.ok(prose !== -1, 'the README no longer carries the paragraph the diagram introduces');
-  assert.ok(image < prose, 'the diagram must come before the prose that follows it (L11)');
-  assert.ok(image < firstSection, 'the diagram belongs in the opening, above the first section (L11)');
+  assert.ok(firstFence !== -1, 'the README no longer opens with a fenced block');
+  // The fence's language is presentation; the promise is that a runnable block precedes the picture.
+  assert.ok(firstFence < image, 'the first commands precede the diagram (L12: commands, then the picture)');
+  assert.ok(image < firstSection, 'the diagram belongs in the opening, above the first section (L12)');
+
+  // One block is the commands the owner asked for. A second one before the picture would be prose in
+  // disguise, and prose in a fence is prose the budget below cannot see.
+  const fences = README.slice(0, image).split('\n').filter((line) => line.startsWith('```')).length;
+  assert.equal(fences % 2, 0, 'a fenced block in the opening is never closed');
+  assert.equal(fences, 2, `the opening carries ${fences / 2} fenced blocks before the diagram, not one`);
+
+  // The budget covers the whole opening, from the title to the first section: a paragraph dropped after
+  // the picture is still opening prose. Two bounds, because they answer different questions — what stands
+  // beside the hook, and how long the opening is before a reader reaches the first section.
+  const head = README.slice(0, image);
+  const beforePicture = openingWords(head.slice(0, head.lastIndexOf('\n')));
+  assert.ok(beforePicture <= 45,
+    `the prose beside the diagram spends ${beforePicture} words; this test's budget for B22's short opening is 45`);
+  const opening = openingWords(README.slice(0, firstSection));
+  assert.ok(opening <= 90,
+    `the opening spends ${opening} words before the first section; this test's budget for B22's short opening is 90`);
 });
 
 test('the package description carries no rule count that can drift', () => {

@@ -13,6 +13,19 @@ import { createCollector } from '../../src/lib/probes.js';
 import { BEGIN, END } from '../../src/lib/managed-block.js';
 import rule from '../../src/rules/quarantine.js';
 
+/// pnpm 12 keeps its global configuration outside the project — `%LOCALAPPDATA%\pnpm\config\config.yaml`
+/// on Windows, `$XDG_CONFIG_HOME/pnpm/config.yaml` elsewhere — and a machine that sets a quarantine
+/// policy there leaked into every fixture here: a strictness and an exclusion the test never wrote.
+/// A fixture describes the machine it needs, so the child processes see an empty global config.
+const SANDBOX = mkdtempSync(join(tmpdir(), 'funky-secure-pnpm-config-'));
+process.on('exit', () => rmSync(SANDBOX, { recursive: true, force: true }));
+const ISOLATED_ENV = {
+  ...process.env,
+  LOCALAPPDATA: SANDBOX,
+  XDG_CONFIG_HOME: SANDBOX,
+  APPDATA: SANDBOX,
+};
+
 /**
  * A plain context: the rule reads a resolved machine fact and nothing else, so no probe, no
  * filesystem and no clock are involved.
@@ -403,7 +416,7 @@ function capture() {
 async function cliOn(dir, argv) {
   const stdout = capture();
   const stderr = capture();
-  const code = await run(argv, { cwd: dir, env: process.env, stdout, stderr });
+  const code = await run(argv, { cwd: dir, env: ISOLATED_ENV, stdout, stderr });
   return { code, stdout: stdout.text, stderr: stderr.text };
 }
 
@@ -573,7 +586,7 @@ test('passes on this host with the pass counted, and both formats print that cou
 
   const { report } = await collectScan({
     cwd: dir,
-    env: process.env,
+    env: ISOLATED_ENV,
     scope: 'machine',
     only: ['quarantine'],
     catalog: [rule],

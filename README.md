@@ -8,30 +8,21 @@
 `funky-secure` audits a Node repository and answers one question: **is this project — and the machine
 that builds it — configured the way we decided?**
 
-![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
-
-We decided pnpm: a pinned manager, a committed lockfile, a quarantine on the age of a release. From npm
-the scan names the gap and `migrate` prints the five steps out. Thirteen stateless rules, the evidence
-each one read, one verdict, and a write plan you read before anything is applied. For a new repository it
-starts earlier: `start` prints the ordered steps that make the answer `yes`, and writes nothing itself. It
-never installs, never resolves a version, never touches the network and never keeps state.
-
-What it is, and what it refuses to be, is [`docs/concept.md`](docs/concept.md) — the product's position, and the
-standard every decision in this repository reasons from.
-
-The point is a verdict you can defend: every finding names the file it read, and the line where the
-rule can point at one; every action is a command or an edit; and the report says whether the policy
-came from this repository or from the laptop that ran it.
-
 ```sh
 npx funky-secure start                  # Node 22 or newer and nothing else: that is the whole install
 pnpm dlx funky-secure@0.16.0 start      # the same command, in a repository already on pnpm
 npx funky-secure scan --preset starter  # past the start: the same rules as findings, each with a → command
 ```
 
+![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
+
+The point is a verdict you can defend: every finding names the file it read, and the line where the
+rule can point at one; every action is a command or an edit; and the report says whether the policy
+came from this repository or from the laptop that ran it.
+
 ## 📦 What you get
 
-- **A verdict with evidence.** Thirteen rules over what decides what your machine installs and what your
+- **A verdict with evidence.** Thirteen stateless rules over what decides what your machine installs and what your
   CI is allowed to do: the package manager pin, the lockfile, the release-age quarantine, floating
   ranges, tracked `.env` files, the CI pins, the merge path, the workflow triggers.
 - **A plan instead of magic.** `init` prints every write with its absolute path and its reason, and
@@ -43,7 +34,7 @@ npx funky-secure scan --preset starter  # past the start: the same rules as find
   `1` a violation, `2` a question the tool could not answer, `3` a refusal, which wrote nothing — no
   prose to parse and no timestamp unless you ask for one.
 - **Nothing to trust.** Zero runtime dependencies, zero development dependencies, no network, no
-  cache, no daemon. Two runs over the same state produce the same bytes.
+  cache, no daemon, no version it resolves. Two runs over the same state produce the same bytes.
 
 ## 💡 Why this exists
 
