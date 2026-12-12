@@ -228,14 +228,21 @@ test('the diagram follows the first commands, and the opening stays short', () =
 
   // The budget covers the whole opening, from the title to the first section: a paragraph dropped after
   // the picture is still opening prose. Two bounds, because they answer different questions — what stands
-  // beside the hook, and how long the opening is before a reader reaches the first section.
+  // beside the hook, and how long the opening is before a reader reaches the first section. The second
+  // bound is 100 because the owner restored the sentence that says what the tool recommends: a position a
+  // reader can argue with is content, not prose creep, and the bound leaves six words of room rather than
+  // the fourteen it left before.
   const head = README.slice(0, image);
   const beforePicture = openingWords(head.slice(0, head.lastIndexOf('\n')));
   assert.ok(beforePicture <= 45,
     `the prose beside the diagram spends ${beforePicture} words; this test's budget for B22's short opening is 45`);
   const opening = openingWords(README.slice(0, firstSection));
-  assert.ok(opening <= 90,
-    `the opening spends ${opening} words before the first section; this test's budget for B22's short opening is 90`);
+  assert.ok(opening <= 100,
+    `the opening spends ${opening} words before the first section; this test's budget for B22's short opening is 100`);
+
+  // A ceiling cannot notice what it is ceilinged for: without this line the sentence could be deleted
+  // again and the page would ask what "we" recommend with nothing recommending anything, still green.
+  assert.match(README, /^We recommend pnpm\b/m, 'the opening states what "we" recommend, not only that it exists');
 });
 
 test('the package description carries no rule count that can drift', () => {

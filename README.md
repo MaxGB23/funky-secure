@@ -6,7 +6,7 @@
 [![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-8a2be2?logo=sigstore&logoColor=white&style=flat-square&labelColor=1f2937)](https://www.npmjs.com/package/funky-secure)
 
 `funky-secure` audits a Node repository and answers one question: **is this project — and the machine
-that builds it — configured the way we decided?**
+that builds it — configured the way we recommend?**
 
 ```sh
 npx funky-secure start                  # Node 22 or newer and nothing else: that is the whole install
@@ -15,6 +15,8 @@ npx funky-secure scan --preset starter  # past the start: the same rules as find
 ```
 
 ![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
+
+We recommend pnpm: a pinned manager, a committed lockfile and a quarantine on the age of a release.
 
 The point is a verdict you can defend: every finding names the file it read, and the line where the
 rule can point at one; every action is a command or an edit; and the report says whether the policy
