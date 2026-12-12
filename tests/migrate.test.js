@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, w
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+
 import { dirname, join } from 'node:path';
 
 import { run } from '../src/cli.js';
@@ -15,6 +16,39 @@ const IDENTITY = [
   '-c',
   'user.name=MaxGB23',
 ];
+
+/**
+ * The gate's own pattern (`tests/docs-contract.test.js`), widened by the one word its own tree never
+ * carried: `home`. A path is asserted through it and never by substring, so an assertion cannot be
+ * answered by the code under test and cannot pass over a spelling the gate would reject.
+ */
+const HOME_SHAPED = /(?:Users|home)[\\/]+([^\\/:]+)/g;
+
+/** Every home-shaped segment a line carries, as the pattern captured it. */
+function homeCaptures(line) {
+  return [...line.matchAll(HOME_SHAPED)].map((match) => match[1]);
+}
+
+/**
+ * Asserts that every home-shaped segment in `lines` renders `<user>`, through the gate's own pattern.
+ * The offending segment is withheld from the message on purpose: a red test must not be the capture the
+ * gate exists to keep out of the tree.
+ * @param {string[]} lines
+ * @param {string} where what the lines are, for the failure message
+ */
+function assertPlaceholdersOnly(lines, where) {
+  const captures = lines.flatMap((line) => homeCaptures(line));
+  assert.ok(
+    captures.length > 0,
+    `${where}: no home-shaped segment was printed at all, so this assertion measured nothing`,
+  );
+  const offending = captures.filter((capture) => capture !== '<user>');
+  assert.equal(
+    offending.length,
+    0,
+    `${where}: ${offending.length} of ${captures.length} home-shaped segment(s) rendered something other than <user> (the segment is withheld: a red test is not the capture this rule exists to keep out)`,
+  );
+}
 
 function scratch(t) {
   const dir = mkdtempSync(join(tmpdir(), 'funky-secure-migrate-'));
@@ -43,15 +77,33 @@ function aliasedRepository(t, files) {
   return { root, alias: join(base, 'alias') };
 }
 
-/** A real repository on disk: `files` is a map of repository-relative path to text. */
-function repository(t, files) {
-  const dir = scratch(t);
+/** A real repository on disk under `root`: `files` is a map of repository-relative path to text. */
+function populate(root, files) {
   for (const [path, text] of Object.entries(files)) {
-    const target = join(dir, path);
+    const target = join(root, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, text);
   }
-  return dir;
+  return root;
+}
+
+/** A real repository on disk: `files` is a map of repository-relative path to text. */
+function repository(t, files) {
+  return populate(scratch(t), files);
+}
+
+/**
+ * A real repository whose own path is home-shaped by construction: `…/home/you/repo` under a temporary
+ * directory. The shape is built, never hoped for — a fixture that only happens to sit under `/tmp` or
+ * `/var/folders` states nothing about the account, and asking `substituteHome` whether its own assertion
+ * may run let the strong half of this file sleep on two of the three platforms.
+ */
+function homeRepository(t, files) {
+  const base = mkdtempSync(join(tmpdir(), 'funky-secure-migrate-home-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const root = join(base, 'home', 'you', 'repo');
+  mkdirSync(root, { recursive: true });
+  return populate(root, files);
 }
 
 const PACKAGE_JSON = JSON.stringify({ name: 'fixture', packageManager: 'npm@10.0.0' });
@@ -155,7 +207,7 @@ function refusal(stderr) {
 }
 
 test('apply on a clean feature branch removes exactly the foreign lockfile', async (t) => {
-  const dir = repository(t, {
+  const dir = homeRepository(t, {
     'package.json': PACKAGE_JSON,
     'package-lock.json': '{"lockfileVersion": 3}',
     'pnpm-lock.yaml': 'lockfileVersion: 9\n',
@@ -167,8 +219,14 @@ test('apply on a clean feature branch removes exactly the foreign lockfile', asy
   assert.equal(result.stderr, '');
   assert.match(result.stdout, STEPS);
   assert.match(result.stdout, /4\. removal[\s\S]*would remove\s+package-lock\.json/);
-  assert.ok(result.stdout.includes(join(dir, 'package-lock.json')), 'the removal is printed as an absolute path');
-
+  // The removal line names the file and never the account (10.3), read through the gate's own pattern:
+  // every capture of it is `<user>`, which is what survives the middle shortening because the
+  // substitution runs first (`S3`). The fixture is home-shaped by construction, so this half runs
+  // everywhere and not only where the operating system happened to put the temporary directory.
+  const removal = result.stdout.split('\n').find((line) => line.startsWith('remove  '));
+  assert.ok(removal, 'the removal line is printed');
+  assert.ok(removal.endsWith('package-lock.json'), 'the removal line names the file');
+  assertPlaceholdersOnly([removal], 'the removal line');
   assert.deepEqual(readdirSync(dir).sort(), ['package.json', 'pnpm-lock.yaml']);
   const lockfile = await readFile(join(dir, 'pnpm-lock.yaml'), 'utf8');
   assert.equal(lockfile, 'lockfileVersion: 9\n');
@@ -798,7 +856,7 @@ test('a plan-only run does not ask git for the status or the default branch', as
 });
 
 test('step 4 refuses before it deletes anything, so no lockfile is ever half-removed', async (t) => {
-  const dir = repository(t, {
+  const dir = homeRepository(t, {
     'package.json': PACKAGE_JSON,
     'pnpm-lock.yaml': 'lockfileVersion: 9.0\n',
     'package-lock.json': '{"lockfileVersion": 3}\n',
@@ -813,7 +871,11 @@ test('step 4 refuses before it deletes anything, so no lockfile is ever half-rem
   const code = await run(['migrate', '--apply'], { cwd: dir, env: {}, stdout, stderr, collector });
 
   assert.equal(code, 3);
-  const { reason } = refusal(stderr.text);
+  const { action, reason } = refusal(stderr.text);
   assert.match(reason, /yarn\.lock/);
   assert.ok(existsSync(join(dir, 'package-lock.json')), 'the first target was not deleted');
+
+  // A refusal is a sentence, not a bounded line, so it is substituted and never shortened: both lines
+  // carry the path whole, and every home-shaped segment in them is `<user>`.
+  assertPlaceholdersOnly([action, reason], 'the refusal messages');
 });

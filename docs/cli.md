@@ -395,11 +395,14 @@ next     nothing to do: everything at or above the policy passes
   that were not verified, each once, and the command that expands them; the JSON is untouched.
   Exactly one skipped finding keeps its own block — symbol `–`, the reason, and the command that
   verifies it — because a single reason costs three lines and no flag.
-- **No rendered line exceeds 96 columns, except a command.** Messages wrap, never truncate; a command
-  that states the directory it runs in is printed on one line however long it is, because a group
-  split across lines is not a command on `cmd` or on `bash` (the spec's 10.3 states the rule). The
+- **No rendered line exceeds 96 columns, except a command, a write's ledger line and a plan item's reason.** Messages wrap,
+  never truncate; a command that states the directory it runs in is printed on one line however long it
+  is, because a group split across lines is not a command on `cmd` or on `bash` (the spec's 10.3 states
+  the rule). The ledger line of a write is exempt for its own reason: it carries the path, the operation
+  and the SHA-256 of the bytes, and a digest is 64 fixed characters, so shortening a path around one
+  would misrepresent both — the path is printed whole there, substituted and never cut. The
   values shortened are machine paths — the executable in the `MACHINE` block, the store, a finding's
-  location, a plan item — cut in the middle with `…` when they do not fit, because their length is
+  location, a plan item, a removal line — cut in the middle with `…` when they do not fit, because their length is
   not ours to bound and a fixed cut point stays deterministic.
 - **A home directory renders as `<user>`.** A segment after `Users` or `home` is replaced whatever its
   length and whatever the flag, on every line that prints a path:
@@ -520,7 +523,8 @@ semantics internally and does not accept that flag. An empty plan prints `nothin
 nothing.
 
 With `--apply` it performs exactly these writes, in this order (RFC 11.2). Every write is printed to
-the ledger with its absolute path, its operation and the SHA-256 of the exact bytes before it
+the ledger with its absolute path — whole and never shortened, because the SHA-256 beside it is 64 fixed
+characters (10.3) — its operation and the SHA-256 of the exact bytes before it
 happens.
 
 | Write | Target | Content |

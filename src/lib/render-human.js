@@ -20,6 +20,7 @@
 
 import { severityRank, TARGET_ORDER } from './report.js';
 import { pathsAtCwd } from './paths.js';
+import { renderPath, substituteHome } from './render-path.js';
 import { catalog as defaultCatalog } from '../rules/index.js';
 
 export const SYMBOL = { error: '✖', warn: '⚠', info: 'ℹ', skip: '–' };
@@ -102,22 +103,6 @@ function paint(text, tone, color) {
 }
 
 /**
- * Shortens a long value in the middle, keeping both ends. Deterministic by construction: the same
- * input always yields the same output, and the cut points depend only on the length.
- * @param {string} text
- * @param {number} max
- * @returns {string}
- */
-function shorten(text, max) {
-  if (text.length <= max) return text;
-  if (max <= 1) return '…';
-  const keep = max - 1;
-  const head = Math.ceil(keep * 0.6);
-  const tail = keep - head;
-  return `${text.slice(0, head)}…${tail > 0 ? text.slice(-tail) : ''}`;
-}
-
-/**
  * Greedy wrap on spaces. A single word longer than the width is split, because the width bound is
  * asserted by a test and a long token is not a licence to cross it.
  * @param {string} text
@@ -190,7 +175,7 @@ function renderFinding(finding, options) {
   const location = pathLabel(finding);
   const room = WIDTH - head.length - '  ·  '.length;
   const lines = [
-    location === '' ? head : `${head}  ·  ${paint(shorten(location, Math.max(room, PATH_ROOM)), 'skip', color)}`,
+    location === '' ? head : `${head}  ·  ${paint(renderPath(location, Math.max(room, PATH_ROOM)), 'skip', color)}`,
   ];
 
   for (const line of wrap(finding.message, MESSAGE_WIDTH)) lines.push(INDENT + line);
@@ -237,16 +222,24 @@ function renderSkipped(skipped, options) {
 
 /**
  * A target fact is prose the collector produced, and the machine block embeds two absolute paths in
- * it. The default report bounds them; `--verbose` prints the fact verbatim and the JSON keeps it whole
- * (S8), so nothing is lost, only shortened where a human is reading.
+ * it. The default report bounds them; `--verbose` prints the fact whole and the JSON keeps it whole,
+ * so nothing is lost, only shortened where a human is reading.
+ *
+ * The account is never one of those values (`S1`, `S3`): the whole fact is substituted before any token is
+ * measured, then the length decides only whether the substituted token is shortened. Tokenising first is
+ * what leaked: `C:\Users\someone you\AppData\x` is one path, and a `\S+` split cut it into `C:\Users\someone`
+ * and `you\AppData\x`, so the second half printed the account. The old `\S{45,}` gate had the same shape of
+ * defect from the other end -- it decided whether a token was visited at all, so a short path printed the
+ * account whole. `--verbose` restores the length, never the account (`S4`).
  * @param {string} fact
  * @param {boolean} verbose
  * @returns {string[]}
  */
 function renderFact(fact, verbose) {
+  const substituted = substituteHome(fact);
   const text = verbose
-    ? fact
-    : fact.replace(/\S{45,}/g, (token) => (/[/\\]/.test(token) ? shorten(token, PATH_ROOM) : token));
+    ? substituted
+    : substituted.replace(/\S+/g, (token) => (/[/\\]/.test(token) ? renderPath(token, PATH_ROOM) : token));
   return wrap(text, WIDTH - 2).map((line, index) => (index === 0 ? `  ${line}` : `  ${line}`));
 }
 

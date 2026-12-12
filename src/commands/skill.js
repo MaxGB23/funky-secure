@@ -21,6 +21,7 @@ import { RefusalError, UsageError } from '../lib/errors.js';
 import { SYMBOL } from '../lib/render-human.js';
 import { repoRoot } from '../lib/git.js';
 import { createCollector } from '../lib/probes.js';
+import { substituteHome } from '../lib/render-path.js';
 /** The report symbols, plus the tick a success needs and a finding never does. */
 const DONE = "✓";
 
@@ -178,8 +179,11 @@ export async function run({
     bytes = readFileSync(skillPath);
   } catch (error) {
     // A partial or empty file on stdout would be saved by the redirect, so nothing is written there
-    // and the usual two-line message names the fix instead.
-    const failure = new Error(`cannot read the shipped skill at ${skillPath} (${error.code ?? error.message})`);
+    // and the usual two-line message names the fix instead. The path is substituted and never shortened:
+    // it is a sentence, and the account is never part of one (`S1`, `S2`).
+    const failure = new Error(
+      `cannot read the shipped skill at ${substituteHome(skillPath)} (${error.code ?? error.message})`,
+    );
     failure.action = 'reinstall funky-secure, the package ships skills/funky-secure/SKILL.md';
     throw failure;
   }

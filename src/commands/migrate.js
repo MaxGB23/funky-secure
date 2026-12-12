@@ -18,11 +18,16 @@ import {
   IMPORT_STEP,
 } from '../lib/foreign-pin.js';
 import { defaultBranch, statusPorcelain } from '../lib/git.js';
+import { renderPath, substituteHome } from '../lib/render-path.js';
 import { dirtyPaths } from '../lib/plan.js';
 import { validateWriteTarget } from '../lib/paths.js';
 import { collectScan } from '../lib/scan.js';
 import { FOREIGN_LOCKFILES } from '../lib/targets.js';
 import { catalog as defaultCatalog } from '../rules/index.js';
+
+/** 10.3: no rendered line but a command exceeds 96 columns, and a removal line is not a command. */
+const WIDTH = 96;
+const REMOVE_PREFIX = 'remove  ';
 
 /** `.npmrc` keys pnpm no longer reads, and where the same decision does work (RFC 1.3, 4.1, E8). */
 const REPORT_ONLY_KEYS = Object.freeze([
@@ -234,13 +239,17 @@ async function applyRemoval({
 
   // Validation runs over the whole set before the first deletion: a refusal on the third lockfile
   // must not leave the first two gone, because step 4 has no rollback (RFC 11.4).
+  //
+  // Every refusal below is a sentence a human reads, not a bounded line, so the path is substituted and
+  // never shortened (`S1`, `S2`): the account is never the subject, and a refusal is exactly where a
+  // reader pastes the path back into a terminal.
   for (const name of foreign) {
     const path = join(root, name);
     const target = validateWriteTarget({ root, relative: name, expectedBasename: name });
     if (!target.ok) {
       throw refusal(
         `remove ${name} by hand if it is the foreign lockfile you meant to delete`,
-        `refusing to remove ${path}: ${TARGET_REFUSALS[target.reason] ?? target.reason}`,
+        `refusing to remove ${substituteHome(path)}: ${TARGET_REFUSALS[target.reason] ?? target.reason}`,
       );
     }
     let info;
@@ -249,20 +258,20 @@ async function applyRemoval({
     } catch {
       throw refusal(
         're-run migrate --apply to re-read the lockfiles',
-        `refusing to remove ${path}: it disappeared before the removal`,
+        `refusing to remove ${substituteHome(path)}: it disappeared before the removal`,
       );
     }
     if (!info.isFile()) {
       throw refusal(
-        `remove ${path} by hand if it is a lockfile you meant to delete`,
-        `refusing to remove ${path}: it is not a regular file (step 4 removes files only)`,
+        `remove ${substituteHome(path)} by hand if it is a lockfile you meant to delete`,
+        `refusing to remove ${substituteHome(path)}: it is not a regular file (step 4 removes files only)`,
       );
     }
     approved.push({ name, path });
   }
 
   for (const { name, path } of approved) {
-    stdout.write(`remove  ${path}\n`);
+    stdout.write(`${REMOVE_PREFIX}${renderPath(path, WIDTH - REMOVE_PREFIX.length)}\n`);
     await rm(path);
     removed.push(name);
   }

@@ -161,6 +161,24 @@ test('skill exits 2 with the two-line message when the shipped file cannot be re
   assert.match(lines[0], /^funky-secure: /, 'the first line does not carry the action');
   assert.match(lines[1], /^reason: /, 'the second line does not carry the diagnosis');
   assert.equal(lines.length - 1, 2, 'a failure is exactly two lines');
+
+  // The diagnosis names the file it could not read, and that sentence is one of the surfaces that print a
+  // path: it is substituted (`S1`, `S2`), because the shipped file sits under the account on a real
+  // machine. `skillPath` is injectable for exactly this branch, so no real home is read or written.
+  const underHome = join(scratch(t), 'home', 'someone', 'SKILL.md');
+  const failed = await skill(['skill'], { cwd: scratch(t), skillPath: underHome });
+
+  assert.equal(failed.code, 2);
+  const diagnosis = stderrLines(failed.stderr.text)[1];
+  assert.ok(
+    diagnosis.includes(join('home', '<user>', 'SKILL.md')),
+    `the read failure did not substitute the path it names, it printed ${JSON.stringify(diagnosis)}`,
+  );
+  assert.equal(
+    diagnosis.includes('someone'),
+    false,
+    `the read failure rendered the account: ${JSON.stringify(diagnosis)}`,
+  );
 });
 
 test('skill is deterministic: two runs print the same bytes', async (t) => {

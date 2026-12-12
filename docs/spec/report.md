@@ -255,16 +255,21 @@ finding is the one state where that count has nothing to count, and the verdict 
 there instead (0038): the two decorations never share the line, because a skip is a finding and an
 unverified rule is a skip.
 
-No rendered line but a command exceeds 96 columns, and the `not run` line above is bounded more tightly still, at
-86. Messages wrap, never truncate; a command does not wrap at all (10.3). The single exception is a machine path — the store and
-the executable of the `MACHINE` block, whose absolute form is the fact (10.1), a finding's location, a plan item —
-shortened in the middle with `…` when it does not fit, because its length is not ours to bound and a fixed cut
-point keeps the rendering deterministic.
+No rendered line but a command, a write's ledger line and a plan item's reason sentence exceeds 96 columns, and the `not run` line above is
+bounded more tightly still, at 86. Messages wrap, never truncate; a command does not wrap at all (10.3). The
+ledger line is exempt for its own reason: it names the path, the operation and the SHA-256 of the bytes, and a
+digest is 64 fixed characters, so shortening a path around one would misrepresent both — the path is printed
+whole there, substituted and never cut. The shortened values are machine paths — the store and
+the executable of the `MACHINE` block, whose absolute form is the fact (10.1), a finding's location, a plan item, a
+migration's removal line — shortened in the middle with `…` when they do not fit, because their length is not ours
+to bound and a fixed cut point keeps the rendering deterministic.
 
 A path segment that follows `Users` or `home` renders as `<user>` — matched case-insensitively, across either
 separator, whatever the length and whatever the flag — on every surface that prints a path: the finding's
-location, a target fact, the plan list and the apply line. The substitution happens before the shortening, and
-the threshold that decides whether a value is shortened never decides whether it is substituted. A directory
+location, a target fact, the plan list, a plan item's reason line, the apply line, a migration's removal line, and
+a refusal that names one. The substitution happens before the shortening, and the threshold that decides whether a
+value is shortened never decides whether it is substituted; a sentence, which is what a reason line and a refusal
+are, is substituted and never cut, because it has no column bound of its own to fit. A directory
 named `Users` or `home` that is not a home is accepted collateral: the rule cannot tell the difference, and a
 wrong `<user>` costs a reader nothing while a leaked account costs them. `--verbose` restores length, not the
 account, and the JSON keeps the path whole. The one exception is a remediation command, which keeps the absolute
@@ -327,8 +332,9 @@ command is never wrapped, however long it is. The 96-column ceiling exists so a 
 line, and it yields to the one line whose purpose is to be pasted, because every way of splitting one
 loses it: a line that opens with `&&` is a parse error on `cmd` and on `bash` alike, on `cmd` a line
 that ends with it is fatal too, and a break inside the quoted directory is legal on `bash` — which
-then runs the fragments instead of the command. So the ceiling governs every other line and this one
-governs itself. The breakage predates the directory, since a deep path already exceeded the ceiling;
+then runs the fragments instead of the command. So the ceiling governs every other line but the ledger line of a
+write, which states the path whole beside a 64-character digest and is exempt above, and this one governs
+itself. The breakage predates the directory, since a deep path already exceeded the ceiling;
 stating the directory is what brought it to every command printed below the root.
 
 ### 10.4 Exit codes

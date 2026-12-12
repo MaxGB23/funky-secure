@@ -18,8 +18,9 @@ With no flag it prints the plan and changes nothing: the title line says `plan o
 It reads the lockfiles at the root, the `packageManager` declaration, the manager lines in `.npmrc`, and every
 workflow and action file whose text mentions npm or yarn. `--apply` performs step 4 only, and it re-reads every
 precondition immediately before the first deletion, because the removal has no rollback: each deleted file is
-printed as `remove  <absolute path>` and the last line is `step 4 complete: removed package-lock.json`. It
-refuses, exit `3`, writing nothing - and outside a git repository it refuses before it prints the plan at all:
+printed as `remove  <absolute path>`, shortened in the middle with `…` when the path does not fit the line, and
+the last line is `step 4 complete: removed package-lock.json`. It refuses, exit `3`, writing nothing - and outside
+a git repository it refuses before it prints the plan at all:
 
 ```
 funky-secure: run migrate inside a git worktree
@@ -124,7 +125,7 @@ funky-secure migrate  ·  from npm  ·  apply
 5. ci follow-up (suggestions only)
    .github/workflows/ci.yml:8  - run: npm ci
 
-remove  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga0ZQddv\fs-learn-capture-40407\migrate-e\package-lock.json
+remove  C:\Users\<user>\AppData\Local\Temp\gp3qojzH\ga0ZQddv\…-40407\migrate-e\package-lock.json
 step 4 complete: removed package-lock.json
 ```
 

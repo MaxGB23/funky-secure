@@ -14,9 +14,22 @@ import { ConfigError, RefusalError } from './errors.js';
 import { resolveLockfileStep } from './foreign-pin.js';
 import { statusPorcelain, repoRoot } from './git.js';
 import { pathsAtCwd } from './paths.js';
+import { renderPath, substituteHome } from './render-path.js';
 import { FOREIGN_LOCKFILES } from './targets.js';
 
 export const PLAN_STATES = ['would-write', 'would-skip', 'conflict'];
+
+/**
+ * The 96-column ceiling of 10.3, for the plan list: a plan item's path is shortened to fit the line it is
+ * on rather than allowed to cross it. The apply line is the documented exception of 10.3 -- a ledger line
+ * carries a 64-character digest, and shortening a path around it would misrepresent both the length of
+ * the path and the identity the digest states -- so the ledger line is substituted and never shortened.
+ */
+const WIDTH = 96;
+/** The two spaces a plan item hangs from its heading. */
+const ITEM_PREFIX = '  ';
+/** The `write  ` ledger prefix of the apply line. */
+const APPLY_PREFIX = 'write  ';
 
 /** The command that prints the rest of the path: the plan `start` derives from the same report (11.7). */
 export const START_STEP = 'funky-secure start';
@@ -246,8 +259,16 @@ export function renderPlanHuman({ command, preset, plan, refused = [], apply = f
       if (items.length === 0) continue;
       lines.push(heading);
       for (const item of items) {
-        const reason = item.reason === '' ? '' : `   (${item.reason})`;
-        lines.push(`  ${item.path}`, `    ${item.operation}${reason}`);
+        // The reason is a sentence the writer built around a path — `a config already exists at <path>; …` —
+        // so it is substituted too and never shortened (`S1`, `S2`): a sentence has no column bound, and the
+        // account is never its subject. The JSON keeps the reason whole (S5).
+        const reason = item.reason === '' ? '' : `   (${substituteHome(item.reason)})`;
+        // The plan names an absolute path, and the account is never part of it (`S1`, `S3`): it is
+        // substituted first and shortened only when it does not fit the ceiling of 10.3.
+        lines.push(
+          `${ITEM_PREFIX}${renderPath(item.path, WIDTH - ITEM_PREFIX.length)}`,
+          `    ${item.operation}${reason}`,
+        );
       }
       lines.push('');
     }
@@ -308,9 +329,12 @@ export async function applyPlan({ plan, allowDirty = false, collector, stdout })
   // item rather than an item nothing writes: it used to be left out of the probe and written anyway
   // (issue 567 review). The check runs before the first write, so a plan that cannot be checked leaves
   // the tree exactly as it found it. An item that is not written is not asked about.
+  //
+  // The path a diagnosis names is substituted and never shortened (`S1`, `S2`): these are sentences on
+  // stderr, and the account is never the subject of one.
   for (const item of writes) {
     if (typeof item.relative !== 'string' || item.relative === '') {
-      throw new ConfigError(`plan item for ${item.path} carries no repository-relative name`);
+      throw new ConfigError(`plan item for ${substituteHome(item.path)} carries no repository-relative name`);
     }
   }
 
@@ -342,12 +366,14 @@ export async function applyPlan({ plan, allowDirty = false, collector, stdout })
 
   for (const item of writes) {
     if (typeof item.content !== 'string') {
-      throw new ConfigError(`plan item for ${item.path} carries no content`);
+      throw new ConfigError(`plan item for ${substituteHome(item.path)} carries no content`);
     }
     if (digestOf(item.content) !== item.digest) {
-      throw new ConfigError(`plan item for ${item.path} changed after it was planned`);
+      throw new ConfigError(`plan item for ${substituteHome(item.path)} changed after it was planned`);
     }
-    stdout.write(`write  ${item.path}  ${item.operation}  ${item.digest}\n`);
+    // The ledger line names the path whole and never shortened: the line carries a 64-character digest,
+    // so a middle cut around it would misrepresent both the path and the digest (10.3).
+    stdout.write(`${APPLY_PREFIX}${substituteHome(item.path)}  ${item.operation}  ${item.digest}\n`);
     await mkdir(dirname(item.path), { recursive: true });
     await writeFile(item.path, item.content, 'utf8');
   }
