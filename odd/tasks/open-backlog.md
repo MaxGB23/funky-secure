@@ -607,3 +607,9 @@ must either branch on the major or assert the pair; that branch is the work, not
   that printed the path raw. Every finding is fixed and mutation-checked. `B28` carries the one surface this batch
   declares rather than fixes: a remediation command keeps its absolute root, because a placeholder inside a
   command is not a command.
+- L21 — `L20` says the batch landed "in #677 and the pull request that carries this line". The second half is
+  false: `#677` carried the rule, and the code landed directly on `main` (`dc13636`) with no pull request, because
+  the tree was returned to `main` after the spec merged and the branch for the code was never created. The review
+  did happen — four judge rounds, one withholding approval twice — but the policy gate and the diff artifact did
+  not, and the rule that was skipped is the one this repository writes down. Corrected here rather than rewritten,
+  because the Log is append-only and an entry that edits itself cannot be cited.
