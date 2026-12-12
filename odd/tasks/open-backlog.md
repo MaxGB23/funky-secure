@@ -46,11 +46,11 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
-| `B22` | The README opening, judged rather than rewritten a third time | — | the owner's word | owner's |
 | `B23` | The renderer keeps the head of a shortened path, so a capture is born carrying the account | — | the next `docs/spec/` change to 10.3 | spec |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
 | `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
+| `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -330,28 +330,6 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
-## B22 — The README opening, judged instead of rewritten a third time
-
-**Problem.** Two edits produced an opening the owner still refuses. `4f6a22b` (#663) put a philosophy pointer
-ahead of the diagram; `#667` moved the picture above the prose, which is `L11`'s shape and not `L12`'s — version,
-then commands, then the picture, because the runnable example introduces the product better than the drawing. His
-words for both rounds are `L11` and `L12`.
-
-**Justification.** The README is the page every visitor reads and it ships inside the tarball, and two attempts by
-one writer with the same blind spot produced two rejected openings. A judge that has only the page and his two
-sentences is cheaper than a third attempt, and it is the one reader who will not rationalise its own work.
-
-**Success criterion.** One delegated review returns **three** candidate openings, each naming what it *removes*;
-the owner picks one; the chosen opening puts the version, then the commands, then the picture; the philosophy
-pointer is findable and not in the opening; a test pins whatever order he picks, in the shape `#667` used for the
-diagram.
-
-**Cost.** One delegated review and one small packed change.
-
-**Trigger.** The owner's word. It is nobody's release dependency.
-
-**Docs.** Modifies `README.md` (packed); creates nothing.
-
 ## B23 — The renderer keeps the head of a shortened path
 
 **Problem.** `src/lib/render-human.js` shortens a path longer than its room by keeping the **head**, so
@@ -433,6 +411,27 @@ contributor may skip it. It narrows the window; it does not close it.
 **Trigger.** The owner's word. It is an ergonomics change, not a gate.
 
 **Docs.** Creates `.githooks/pre-commit`; modifies `CONTRIBUTING.md`.
+
+## B27 — The redirect that isolates the machine is itself untested
+
+**Problem.** `tests/rules/quarantine.test.js` now points `LOCALAPPDATA`, `XDG_CONFIG_HOME` and `APPDATA` at one
+empty directory, so a machine that sets a release-age policy outside the project stops leaking into the fixtures.
+Nothing asserts that the redirect works. Delete those three lines and CI stays green, because the CI machine has
+no such file; on a developer machine the two tests go red again, three commits later, with no clue pointing here.
+
+**Justification.** A fixture that silently depends on nothing is the same defect as one that silently depends on
+the machine, only quieter. The fix was made because a leak was measured; the guard should be a measurement too.
+
+**Success criterion.** A test that writes a global pnpm configuration into the sandbox and asserts the probe reads
+it back — proving both that the redirect points where this pnpm version looks, and that machine facts still reach
+`evidence` when they exist.
+
+**Cost, honestly.** The file pnpm reads is `config.yaml` in 12 and `rc` in 11, and CI answers with 11, so the test
+must either branch on the major or assert the pair; that branch is the work, not the writing.
+
+**Trigger.** The next pnpm major bump, or the next edit to `tests/rules/quarantine.test.js`.
+
+**Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
 
 ## Waiting on the owner
 
@@ -587,3 +586,16 @@ contributor may skip it. It narrows the window; it does not close it.
   the renderer first (`B23`, the only one that prevents rather than catches), then the vectors no gate can see
   (`B25`), then the spellings (`B24`), then the moment (`B26`). What no gate closes — a log, a screenshot, the
   history, `v0.16.0`'s immutable tarball — stays declared rather than promised away.
+- L19 — `B22` landed, 2026-12-11, in #673 (`dd57120`) — closed by landing, per this page's rule, and the commits
+  are named here: `70f5ac3` (the fixture owns the machine) and `7853407` (the opening, amended once to correct its
+  own arithmetic). A delegated review returned three openings; the owner chose the first and refused to cut a badge:
+  "no quitamos badges", adding that `What you get` must not carry the text moved down. Measured before writing:
+  the opening held 163 words of prose around the diagram (87 + 25 + 51) and **112 were deleted rather than moved**,
+  because four of the five sentences already existed as bullets of `What you get` and as the `start` row of the
+  commands table, and the fifth differed by four words. The other 51 sit below the picture. The catalog size moved
+  to the bullet that already stated it, so the drift gate still reads exactly one numbered mention. Two judges then
+  found what the batch had wrong: the prose budget ignored every fenced region (a paragraph in a ```text fence
+  escaped it), it stopped at the picture (300 words after it were invisible), it pinned the block's language (```sh
+  to ```bash was a false red), and the commit message counted 138 words where the diff carried 163. All four are
+  fixed and mutation-checked. Two things stay declared: the redirect is unasserted (`B27`) and the fixtures stopped
+  being red on a machine that sets a release-age exclusion outside the project (`I-119`).
