@@ -90,7 +90,8 @@ const CASES = [
     to: 'C:\\Users\\<user>\\a.js',
   },
   {
-    // The account never renders, and a home directory may legally carry a space (`C:\Users\John Smith`).
+    // The account never renders, and a home directory may legally carry a space: the account is a name, and a
+    // name can contain one.
     // A surface that tokenises first splits this path in two and prints the second half, which is the
     // account: the substitution has to be applied to the whole value, before any token is shortened.
     name: 'a home segment that contains a space, which is one segment and not two',
