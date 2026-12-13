@@ -330,7 +330,7 @@ test('an index git cannot read exits 2 and says the commit is stopped', (t) => {
 
 test('a record whose path carries a colon is reported under a truncated name at no line number', () => {
   const path = ['notes', 'colon.md'].join(':');
-  const [record] = parseGrep(`${path}:12:Pasted: ${HOME_PATH}`);
+  const { records: [record] } = parseGrep(`${path}:12:Pasted: ${HOME_PATH}`);
 
   assert.deepEqual(
     record,
@@ -417,4 +417,45 @@ test('the mode reader this file asserts with answers 100755 for a hook recorded 
     '100644',
     'the reader cannot tell 100755 from 100644, so the assertion above would pass on the mode that breaks it',
   );
+});
+
+/// A refuter found this one after the branch looked finished: `grep.heading` rewrites `git grep` output into a
+/// file name on its own line followed by matches without it, and a parser expecting `file:line:text` drops every
+/// record — a green hook over the leak it exists to stop. The shape is pinned on the command line, so the
+/// configuration a contributor happens to carry cannot decide what gets scanned.
+
+test('a configured grep output cannot hide the leak, because the format is pinned on the command line', (t) => {
+  const directory = repository(t);
+  git(directory, ['config', 'grep.heading', 'true']);
+  git(directory, ['config', 'grep.column', 'true']);
+  // A line with no colon after its number is the one a heading makes unparseable: the record is dropped, and
+  // the scanner never sees it. A drive letter would save the record, so the fixture carries the shape that does not.
+  const relative = ['Users', SEGMENT, 'AppData'].join('\\');
+  write(directory, 'notes.md', ['# notes', '', relative, ''].join('\n'));
+  stage(directory, 'notes.md');
+
+  const result = hook(directory);
+
+  assert.equal(
+    result.status,
+    1,
+    `the hook answered ${result.status} over a staged home path under grep.heading:\n${result.stdout}${result.stderr}`,
+  );
+  assert.match(result.stderr, /notes\.md:\d+:\d+/, 'the finding does not name the file, the line and the column');
+  assert.ok(!result.stderr.includes(SEGMENT), 'the message prints the captured segment');
+});
+
+/// The parser must not drop what it cannot read. A `git grep` whose format a configuration rewrote answers in a
+/// shape this module does not split, and dropping those lines is a green hook over the leak — so the answer is
+/// refused instead. The shape is pinned on the command line; this is the guarantee that survives a git that
+/// disagrees with the pin.
+
+test('a grep answer in a shape the parser does not read refuses the commit instead of passing it', () => {
+  const heading = readStaged({
+    spawn: () => ({ status: 0, stdout: ['notes.md', ['3:Users', SEGMENT, 'AppData'].join('\\'), ''].join('\n'), stderr: '' }),
+  });
+
+  assert.equal(heading.ok, false, 'a heading-shaped answer was read as if it held no path');
+  assert.match(heading.problem, /does not read/, 'the sentence does not say the answer could not be trusted');
+  assert.ok(!heading.problem.includes(SEGMENT), 'the message prints the captured segment');
 });

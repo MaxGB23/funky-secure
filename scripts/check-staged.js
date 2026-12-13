@@ -23,7 +23,14 @@ import { pathToFileURL } from 'node:url';
 import { scanLine } from './home-path.js';
 
 /** Every line of every staged text blob, in one call: the index is the input, so a filter here would be a rule. */
-const GREP_ARGS = ['grep', '--cached', '-I', '-n', '-e', ''];
+//
+// The record shape is pinned here rather than inherited: `grep.heading`, `grep.lineNumber` and `grep.column`
+// all rewrite `file:line:text`, and under a heading every match becomes a line the parser drops — a green hook
+// over the leak it exists to stop. `--no-color` keeps a configured colour out of the text.
+const GREP_ARGS = [
+  '-c', 'grep.heading=false', '-c', 'grep.lineNumber=true', '-c', 'grep.column=false',
+  'grep', '--cached', '--no-heading', '--full-name', '--no-color', '-I', '-n', '-e', '',
+];
 
 /** A `git` with no ceiling does not fail, it hangs, and the commit would sit there until the contributor gives up. */
 const GIT_TIMEOUT_MS = 60_000;
@@ -40,17 +47,25 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
  * location is wrong — which is why this is a declared limitation rather than a silent pass. `git grep` prints no
  * separator between the path and the line number that would let this read the record correctly, and
  * `tests/githooks.test.js` asserts this behaviour directly.
+ * A line the parser cannot split is not a `git grep -n` record: a heading, a format a configuration rewrote, or a
+ * line git printed for another reason. Dropping it silently is how a green hook hides a leak, so it is counted and
+ * the reader refuses. The shape is pinned on the command line too, and this is what happens if a future git
+ * disagrees with the pin.
  * @param {string} text
- * @returns {{ file: string, line: number, text: string }[]}
+ * @returns {{ records: { file: string, line: number, text: string }[], unparsed: number }}
  */
 export function parseGrep(text) {
   const records = [];
+  let unparsed = 0;
 
   for (const record of String(text ?? '').split('\n')) {
+    if (record === '') continue;
     const fileEnd = record.indexOf(':');
-    if (fileEnd === -1) continue;
-    const lineEnd = record.indexOf(':', fileEnd + 1);
-    if (lineEnd === -1) continue;
+    const lineEnd = fileEnd === -1 ? -1 : record.indexOf(':', fileEnd + 1);
+    if (fileEnd === -1 || lineEnd === -1) {
+      unparsed += 1;
+      continue;
+    }
     const number = record.slice(fileEnd + 1, lineEnd);
     // A record whose second field is not a number is not a `git grep -n` record — a path carrying a colon, or a
     // line git printed for another reason. Skipping it would lose a line, so it is read as text at no line number
@@ -62,7 +77,7 @@ export function parseGrep(text) {
     });
   }
 
-  return records;
+  return { records, unparsed };
 }
 
 /**
@@ -121,7 +136,14 @@ export function readStaged({ spawn = spawnSync, cwd = process.cwd() } = {}) {
     };
   }
 
-  return { ok: true, records: parseGrep(result.stdout) };
+  const { records, unparsed } = parseGrep(result.stdout);
+  if (unparsed > 0) {
+    return {
+      ok: false,
+      problem: `git grep answered ${unparsed} line(s) in a shape this parser does not read, so the answer cannot be trusted`,
+    };
+  }
+  return { ok: true, records };
 }
 
 /**
