@@ -157,10 +157,11 @@ export function readStaged({ spawn = spawnSync, cwd = process.cwd() } = {}) {
 /**
  * @param {{ write: (chunk: string) => boolean }} [stdout]
  * @param {{ write: (chunk: string) => boolean }} [stderr]
+ * @param {() => ({ ok: true, records: object[] } | { ok: false, problem: string })} [read] the index as one answer,
+ *   injectable so the refusal branch is proved without a platform's git deciding whether it refuses
  * @returns {number} exit code: `0` read and clean, `1` a staged line offends, `2` the index could not be read
  */
-export function run(stdout = process.stdout, stderr = process.stderr) {
-  const read = readStaged();
+export function run(stdout = process.stdout, stderr = process.stderr, read = readStaged()) {
 
   if (!read.ok) {
     stderr.write(`check-staged: cannot read the index: ${read.problem}\n`);

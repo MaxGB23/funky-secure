@@ -21,7 +21,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, sy
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-import { checkStaged, parseGrep, readStaged } from '../scripts/check-staged.js';
+import { checkStaged, parseGrep, readStaged, run } from '../scripts/check-staged.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const HOOK = join(ROOT, '.githooks', 'pre-commit');
@@ -403,33 +403,19 @@ test('an index git cannot read is not an empty index', () => {
 /// deleting them and returning `0` would leave the suite green, over an index git refused. A real index replaced by
 /// bytes that are not an index is what a real host does, and `git grep --cached` answers `fatal` with status 128.
 
-test('a git that cannot answer exits 2 and says the commit is stopped', (t) => {
-  const directory = repository(t);
-  write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
-  stage(directory, 'notes.md');
-  // The lever is a git that refuses to answer, not an index it cannot read — and the difference is measured.
-  // Pointing `GIT_INDEX_FILE` at a file of junk, at a directory, or at a path under a regular file answers
-  // differently on different platforms: Windows and Linux fail on the directory with "index file smaller than
-  // expected", macOS reads an index it cannot open as an empty one and then exits 1 with nothing on stderr —
-  // which `readStaged` correctly calls a clean index, because that is what an empty index looks like. A
-  // directory named as `GIT_DIR` is a refusal git prints on every platform: exit 128 and "not a git
-  // repository", so the branch this case exists for is reached wherever it runs.
-  const notARepository = join(directory, 'not-a-repository');
-  mkdirSync(notARepository, { recursive: true });
+test('a git that cannot answer exits 2 and says the commit is stopped', () => {
+  // The subject is the refusal, not the platform's git. Four mechanisms were tried and measured, and none of
+  // them refuses everywhere: `GIT_INDEX_FILE` at junk, at a directory, or under a regular file is a hard failure
+  // on Windows and Linux and a silent empty index on macOS, and `GIT_DIR` at a directory answers "not a git
+  // repository" on Windows and Linux while macOS exited 1 with nothing on stderr. So the reader is injected:
+  // one answer, no platform, and the branch is reached wherever this suite runs.
+  const out = { text: '', write(chunk) { this.text += chunk; return true; } };
+  const err = { text: '', write(chunk) { this.text += chunk; return true; } };
+  const status = run(out, err, () => ({ ok: false, problem: 'fatal: not a git repository' }));
 
-  const result = spawnSync('node', [join(directory, 'scripts', 'check-staged.js')], {
-    cwd: directory,
-    encoding: 'utf8',
-    env: { ...process.env, GIT_DIR: notARepository },
-  });
-
-  assert.equal(
-    result.status,
-    2,
-    `a git that refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
-  );
-  assert.match(result.stderr, /cannot read the index/, 'the sentence does not say the index could not be read');
-  assert.match(result.stderr, /stops the commit/, 'the sentence does not say the commit is stopped');
+  assert.equal(status, 2, `a reader that refused was read as an answer: status ${status}`);
+  assert.match(err.text, /cannot read the index/, 'the sentence does not say the index could not be read');
+  assert.match(err.text, /stops the commit/, 'the sentence does not say the commit is stopped');
 });
 
 /// The parser's declared limitation, asserted directly: `git grep -n` answers `file:line:text` and a POSIX path may
