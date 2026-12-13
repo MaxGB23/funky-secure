@@ -305,8 +305,10 @@ test('an index git cannot read exits 2 and says the commit is stopped', (t) => {
   stage(directory, 'notes.md');
   // The index git reads is named explicitly: overwriting `.git/index` fails on some platforms and is
   // silently ignored on others, and the branch this case exists for is the one where git refuses to read it.
+  // A directory where an index belongs: git refuses it on every platform, while a file of junk is refused on
+  // some and read as an empty index on others — the portability trap this fixture already fell into once.
   const unreadable = join(directory, 'unreadable-index');
-  writeFileSync(unreadable, ['not', 'an', 'index'].join('\n'));
+  mkdirSync(unreadable, { recursive: true });
 
   const result = spawnSync('node', [join(directory, 'scripts', 'check-staged.js')], {
     cwd: directory,
