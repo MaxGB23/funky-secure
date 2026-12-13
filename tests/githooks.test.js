@@ -17,7 +17,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
@@ -34,6 +34,12 @@ const HOME_PATH = ['C:', '\\', 'Users', '\\', SEGMENT, '\\', 'AppData'].join('')
 
 /** The same path with the placeholder the cure writes, and a byte after it so it does not end the line. */
 const PLACEHOLDER_PATH = ['C:', '\\', 'Users', '\\', '<user>', '\\', 'AppData', '\\', 'Local'].join('');
+
+/** The placeholder itself, refused where it ends a line: with no byte after it, nothing says where the capture stopped. */
+const PLACEHOLDER = ['<', 'user', '>'].join('');
+
+/** A home path that ends with the placeholder, which is the shape a capture pasted to the end of a line arrives in. */
+const PLACEHOLDER_TAIL = ['C:', '\\', 'Users', '\\', PLACEHOLDER].join('');
 
 /**
  * @param {string} directory
@@ -107,17 +113,49 @@ function stage(directory, name) {
 }
 
 /**
- * The parent's `PATH` with every directory holding a `node` executable removed. The hook is asked to run where no
- * interpreter exists, while `sh` itself stays resolvable: replacing `PATH` outright stops the spawn before the
- * hook runs on Windows, where the executable is resolved with the child's own `PATH`.
+ * A `PATH` under which the hook runs and `node` does not.
+ *
+ * POSIX gets a toolbox it did not inherit: a directory holding a symlink named `sh` and a symlink named `git`, each
+ * created from the absolute path the parent's `PATH` resolves, and the child's `PATH` is that directory alone. The
+ * absence of `node` is then a fact of the layout on any host, whatever the parent carries.
+ *
+ * Windows keeps the filter: the interpreter is resolved against the child's `PATH` there, so an empty one stops the
+ * spawn before the hook runs, and a POSIX symlink is not something a child shell follows. The layout is inherited,
+ * and the limitation is stated rather than hidden — a host with `node` beside `git` fails loudly, at the `ENOENT`
+ * the case below reads, instead of passing quietly over a hook it never reached.
+ * @param {import('node:test').TestContext} t
  * @returns {string}
  */
-function pathWithoutNode() {
-  const names = process.platform === 'win32' ? ['node.exe', 'node.cmd', 'node.bat'] : ['node'];
-  return (process.env.PATH ?? '')
-    .split(delimiter)
-    .filter((directory) => !names.some((name) => existsSync(join(directory, name))))
-    .join(delimiter);
+function pathWithoutNode(t) {
+  if (process.platform === 'win32') {
+    const names = ['node.exe', 'node.cmd', 'node.bat'];
+    return (process.env.PATH ?? '')
+      .split(delimiter)
+      .filter((directory) => !names.some((name) => existsSync(join(directory, name))))
+      .join(delimiter);
+  }
+
+  const toolbox = mkdtempSync(join(tmpdir(), 'githooks-path-'));
+  t.after(() => rmSync(toolbox, { recursive: true, force: true }));
+
+  // Resolved while the parent's own environment is intact: the child's `PATH` is what the hook sees, and it cannot
+  // be used to find the things the hook needs before it runs.
+  for (const name of ['sh', 'git']) {
+    const resolved = spawnSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' });
+    const target = resolved.stdout.trim();
+    assert.equal(
+      resolved.status,
+      0,
+      `command -v ${name} did not answer, so this host cannot build the toolbox the case needs: ${resolved.stderr}`,
+    );
+    assert.ok(
+      target.startsWith('/'),
+      `command -v ${name} answered ${JSON.stringify(target)}, which is not the absolute path a symlink can point at`,
+    );
+    symlinkSync(target, join(toolbox, name));
+  }
+
+  return toolbox;
 }
 
 /**
@@ -227,27 +265,93 @@ test('a staged path that was cleaned in the working tree still fails, because th
 
 /// A missing interpreter is not a policy. Shell exit 127 is what an unguarded `node` would produce, and it reads
 /// as a broken hook rather than as a finding, so the hook says the check did not run and how to skip it.
+///
+/// The three cases below are the three states one sentence can be in, and they are read together: the first runs the
+/// hook where `node` is not resolvable, the second runs the same hook with `node` on `PATH` and a clean index so the
+/// sentence is provably the absence speaking, and the third proves a spawn that never happened cannot be read as the
+/// hook refusing.
 
 test('a hook with no node on PATH says the check did not run instead of exiting 127', (t) => {
   const directory = repository(t);
   write(directory, 'notes.md', ['# notes', ''].join('\n'));
   stage(directory, 'notes.md');
-  const withoutNode = { PATH: pathWithoutNode() };
+  const withoutNode = { PATH: pathWithoutNode(t) };
 
+  // The premise, in the shape this host answers it, before the case depends on it: `node` is not resolvable at all,
+  // and not merely failing — a hook that ran and found a broken `node` would redden the case above for the wrong
+  // reason. Both observed values are in the message, because the shape is what a host that disagrees with this
+  // assertion prints.
   const probe = spawnSync('node', ['--version'], { env: { ...process.env, ...withoutNode }, encoding: 'utf8' });
-  assert.notEqual(
+  assert.equal(
     probe.status,
-    0,
-    `node is still resolvable with the PATH this test removes it from, so the case proves nothing: ${probe.stdout}`,
+    null,
+    `node answered with status ${probe.status} (spawn error ${probe.error?.code ?? 'none'}) under the PATH this case removes it from, so the case would prove nothing about a missing interpreter`,
+  );
+  assert.equal(
+    probe.error?.code,
+    'ENOENT',
+    `node failed as ${probe.error?.code ?? 'nothing'} (status ${probe.status}) instead of being unresolvable, and the absence is the whole subject of this case`,
   );
 
   const result = hook(directory, withoutNode);
 
+  assert.equal(
+    result.error,
+    undefined,
+    `the hook never spawned under this PATH (spawn error ${result.error?.code ?? 'none'}, status ${result.status}), so an exit code below would name the spawn and not the hook`,
+  );
   assert.equal(result.status, 1, `the hook exited ${result.status} with no interpreter to run: ${result.stderr}`);
   assert.notEqual(result.status, 127, 'a bare 127 reads as a broken hook rather than as a finding');
   assert.match(result.stderr, /node/, 'the sentence does not name what is missing');
   assert.match(result.stderr, /did not run/i, 'the sentence does not say the check was skipped');
   assert.match(result.stderr, /--no-verify/, 'the sentence does not say how to skip the hook');
+});
+
+test('the same hook with node on PATH is green over a clean index, so that sentence is the absence speaking', (t) => {
+  const directory = repository(t);
+  write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
+  stage(directory, 'notes.md');
+
+  const result = hook(directory);
+
+  assert.equal(
+    result.status,
+    0,
+    `the hook exited ${result.status} over a clean index with node on PATH: ${result.stdout}${result.stderr}`,
+  );
+  assert.match(result.stdout, /carry no home path/, `the pass does not say what it read: ${result.stdout}`);
+  assert.doesNotMatch(
+    result.stderr,
+    /did not run/i,
+    `the hook reported a skipped check while running with node on PATH: ${result.stderr}`,
+  );
+});
+
+test('a hook the shell cannot spawn is not read as a missing interpreter', (t) => {
+  const directory = repository(t);
+  write(directory, 'notes.md', ['# notes', ''].join('\n'));
+  stage(directory, 'notes.md');
+
+  const result = hook(directory, { PATH: '' });
+
+  // The guard for the case above. An empty `PATH` stops the spawn, and `null` is not the hook's own exit 1: asserted
+  // first, so a host where this reads otherwise fails with the cause in the message instead of passing as a hook
+  // that ran and said the check did not.
+  assert.notEqual(
+    result.status,
+    1,
+    `an empty PATH answered status ${result.status} (spawn error ${result.error?.code ?? 'none'}), which is the hook's own refusal: a spawn that never ran must not read as the hook answering, and the case above depends on that distinction`,
+  );
+  assert.equal(
+    result.status,
+    null,
+    `the spawn answered status ${result.status} (spawn error ${result.error?.code ?? 'none'}) where a command it cannot resolve answers null`,
+  );
+  assert.equal(
+    result.error?.code,
+    'ENOENT',
+    `the spawn failed as ${result.error?.code ?? 'nothing'} (status ${result.status}) where an unresolvable command answers ENOENT`,
+  );
 });
 
 /// Run by hand from a subdirectory, the root the hook resolves is also the directory the check reads from: `git
@@ -299,27 +403,30 @@ test('an index git cannot read is not an empty index', () => {
 /// deleting them and returning `0` would leave the suite green, over an index git refused. A real index replaced by
 /// bytes that are not an index is what a real host does, and `git grep --cached` answers `fatal` with status 128.
 
-test('an index git cannot read exits 2 and says the commit is stopped', (t) => {
+test('a git that cannot answer exits 2 and says the commit is stopped', (t) => {
   const directory = repository(t);
   write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
   stage(directory, 'notes.md');
-  // The index git reads is named explicitly: overwriting `.git/index` fails on some platforms and is
-  // silently ignored on others, and the branch this case exists for is the one where git refuses to read it.
-  // A directory where an index belongs: git refuses it on every platform, while a file of junk is refused on
-  // some and read as an empty index on others — the portability trap this fixture already fell into once.
-  const unreadable = join(directory, 'unreadable-index');
-  mkdirSync(unreadable, { recursive: true });
+  // The lever is a git that refuses to answer, not an index it cannot read — and the difference is measured.
+  // Pointing `GIT_INDEX_FILE` at a file of junk, at a directory, or at a path under a regular file answers
+  // differently on different platforms: Windows and Linux fail on the directory with "index file smaller than
+  // expected", macOS reads an index it cannot open as an empty one and then exits 1 with nothing on stderr —
+  // which `readStaged` correctly calls a clean index, because that is what an empty index looks like. A
+  // directory named as `GIT_DIR` is a refusal git prints on every platform: exit 128 and "not a git
+  // repository", so the branch this case exists for is reached wherever it runs.
+  const notARepository = join(directory, 'not-a-repository');
+  mkdirSync(notARepository, { recursive: true });
 
   const result = spawnSync('node', [join(directory, 'scripts', 'check-staged.js')], {
     cwd: directory,
     encoding: 'utf8',
-    env: { ...process.env, GIT_INDEX_FILE: unreadable },
+    env: { ...process.env, GIT_DIR: notARepository },
   });
 
   assert.equal(
     result.status,
     2,
-    `an index git refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
+    `a git that refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
   );
   assert.match(result.stderr, /cannot read the index/, 'the sentence does not say the index could not be read');
   assert.match(result.stderr, /stops the commit/, 'the sentence does not say the commit is stopped');
@@ -348,6 +455,84 @@ test('a record whose path carries a colon is reported under a truncated name at 
     problems[0],
     /^notes:0:15: a home directory that is not a placeholder — 1 hit on this line/,
     `the finding is not reported as file:line:column in the words S5 pins: ${problems[0]}`,
+  );
+});
+
+/// A carriage return is a real byte in a real index: `.gitattributes` can mark a file `-text`, and `git grep` prints
+/// the line with its terminator still on it. That return stood where a byte after the placeholder belongs, so a line
+/// ending in the placeholder answered clean — the one shape this gate refuses on purpose (`F1`, `R2-002`).
+///
+/// Exactly one trailing `\r` is the terminator git did not split on, and the control right after pins the bytes: a
+/// `\r` with content after it is content, so a strip that removed every one would be a second rule nobody wrote.
+
+test('one trailing carriage return is stripped, so a placeholder that ends the line still offends', () => {
+  const line = `Pasted: ${PLACEHOLDER_TAIL}`;
+  const { records, unparsed } = parseGrep(`${['notes.md', '3', line].join(':')}\r\n`);
+
+  assert.equal(unparsed, 0, 'the line was not read as a `file:line:text` record at all');
+  assert.equal(records.length, 1, `${records.length} record(s) came back from one line, and the parser answers one`);
+  assert.equal(
+    records[0].text,
+    line,
+    `the record's text is ${JSON.stringify(records[0].text)}: the carriage return git printed is the line terminator, so it is not part of the text the rule reads`,
+  );
+
+  const { ok, problems } = checkStaged(records);
+
+  assert.equal(
+    ok,
+    false,
+    'a staged line that ends with the placeholder was read as clean, because the carriage return after it stood where a byte should be',
+  );
+  assert.equal(problems.length, 1, `${problems.length} problem(s) for one offending line, and it must be one`);
+  assert.match(
+    problems[0],
+    /^notes\.md:3:12: a home directory that is not a placeholder/,
+    `the finding is not reported as file:line:column: ${problems[0]}`,
+  );
+});
+
+test('a carriage return inside the text is content, and stripping it is the rule this one is not', () => {
+  const line = `Past\rPasted: ${PLACEHOLDER_TAIL}`;
+  const { records } = parseGrep(`${['notes.md', '3', line].join(':')}\n`);
+
+  assert.equal(records.length, 1, `${records.length} record(s) came back from one line, and the parser answers one`);
+  assert.equal(
+    records[0].text,
+    line,
+    `the record's text is ${JSON.stringify(records[0].text)}: a carriage return with content after it is not a terminator, so a strip that removed every one would be reading bytes the rule does not own`,
+  );
+});
+
+/// The same defect end to end, at the surface it was reported on: an index, a file git keeps the carriage return in,
+/// and the hook a contributor actually runs. The premise is measured before the hook does, because a `.gitattributes`
+/// that normalised the file would leave the case green over an index with no carriage return in it at all.
+
+test('a CRLF line in a file marked -text fails the hook, because the index keeps the carriage return', (t) => {
+  const directory = repository(t);
+  write(directory, '.gitattributes', ['* text=auto eol=lf', 'notes.md -text', ''].join('\n'));
+  write(directory, 'notes.md', ['# notes', `Pasted: ${PLACEHOLDER_TAIL}`, ''].join('\r\n'));
+  stage(directory, '.gitattributes');
+  stage(directory, 'notes.md');
+
+  const blob = git(directory, ['show', ':notes.md']);
+  assert.equal(blob.status, 0, `git show :notes.md did not answer: ${blob.stderr}`);
+  assert.ok(
+    blob.stdout.includes('\r\n'),
+    `the index carries no carriage return in notes.md, so this case is not about one: ${JSON.stringify(blob.stdout)}`,
+  );
+
+  const result = hook(directory);
+
+  assert.equal(
+    result.status,
+    1,
+    `the hook exited ${result.status} over a CRLF line that ends with the placeholder:\n${result.stdout}${result.stderr}`,
+  );
+  assert.match(
+    result.stderr,
+    /notes\.md:2:/,
+    'the finding does not name the file and the line the carriage return sits on',
   );
 });
 

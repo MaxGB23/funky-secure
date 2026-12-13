@@ -20,8 +20,9 @@ const TYPE_LABEL = /^type:/;
  *
  * `surface` names what a contributor reads — `the body`, with the line the segment sits on, or `the title`, which
  * has one line. The captured segment is never printed: a check that echoes the account has published it a second
- * time, and `scanLine`'s own message describes the capture by length instead. The pattern, the allowlist and the
- * scan are `scripts/home-path.js`, the same ones the tree gate reads (`S1`). A line is the unit, and a carriage
+ * time, and `scanLine`'s own message describes the capture by length instead. The scan is `scripts/home-path.js`
+ * and this reader imports it alone, as the other capture readers do; the pattern and the allowlist stay with the
+ * tree gate, held against the page that owns them (`S1`). A line is the unit, and a carriage
  * return is not a byte of it: a body typed on Windows is scanned as the lines it holds.
  * @param {string} surface the name a contributor reads, `the body` or `the title`
  * @param {string|null} text

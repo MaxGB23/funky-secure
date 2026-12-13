@@ -10,8 +10,9 @@
  * binary by git's own heuristic, `-n` gives the line number, `-e ''` matches every line so no pattern narrower
  * than the rule decides what the rule is applied to, and the output is `file:line:text`.
  *
- * The pattern, the allowlist and the line scan are `scripts/home-path.js`, imported and never restated (`S1`): one
- * rule, and a hook that invented a second copy of it would be green over what the gate reddens.
+ * The rule is `scripts/home-path.js`, imported and never restated (`S1`): this reader takes the line scan alone —
+ * the pattern and the allowlist are the tree gate's, held against the page that owns them — so a hook that
+ * invented a second copy of the rule would be green over what the gate reddens.
  *
  * The red names `file:line:column` and the cure, and never the segment (`S5`): a check that prints the account has
  * published it a second time, in the pre-commit output a contributor pastes into the issue that started this.
@@ -44,9 +45,12 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
  *
  * The declared limitation: a POSIX path that carries a colon is split at that colon, so its finding is reported
  * under a truncated name at line 0. It fails closed — the line is still scanned and still reported, and only its
- * location is wrong — which is why this is a declared limitation rather than a silent pass. `git grep` prints no
- * separator between the path and the line number that would let this read the record correctly, and
- * `tests/githooks.test.js` asserts this behaviour directly.
+ * location is wrong — which is why this is a declared limitation rather than a silent pass. `git grep` does offer
+ * the separator that would make this exact — `-z` / `--null` ends a path with a NUL instead of a colon, so a path
+ * carrying a colon is still one field — and this reader does not ask for it: `-z` changes the record shape, the
+ * parser built from it and every case that pins them, which is `B32` and not this reader's to switch. Until then
+ * `git grep` prints nothing between the path and the line number that this could read as a boundary, so a record
+ * is split at its first two colons and `tests/githooks.test.js` asserts this behaviour directly.
  * A line the parser cannot split is not a `git grep -n` record: a heading, a format a configuration rewrote, or a
  * line git printed for another reason. Dropping it silently is how a green hook hides a leak, so it is counted and
  * the reader refuses. The shape is pinned on the command line too, and this is what happens if a future git
@@ -73,7 +77,11 @@ export function parseGrep(text) {
     records.push({
       file: record.slice(0, fileEnd),
       line: /^\d+$/.test(number) ? Number(number) : 0,
-      text: record.slice(lineEnd + 1),
+      // One trailing carriage return is the line terminator `git grep` did not split on, and it is not part of the
+      // text: a line ending in the placeholder carries a `\r` where a byte after the capture belongs, so reading it
+      // as content answers clean over exactly the line this rule refuses (F1). Exactly one is stripped — a `\r`
+      // with content after it is content — which is why this is `\r$` and not `\r` over the line.
+      text: record.slice(lineEnd + 1).replace(/\r$/, ''),
     });
   }
 

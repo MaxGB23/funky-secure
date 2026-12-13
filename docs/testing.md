@@ -91,13 +91,15 @@ exceptions named.
 
 ### The one allowlist a test consults: home-path placeholders
 
-The allowlist is the table below, and it governs four surfaces, not one. `scripts/home-path.js` owns the pattern,
-the list and the line scan; four readers import them: the tree gate (`tests/docs-contract.test.js`, every tracked
-file that is not binary, one line at a time), the pull request policy (`scripts/check-pr-policy.js`, the body and
-the title), the message check (`scripts/check-commits.js`, every commit message in a range) and the pre-commit hook
-(`scripts/check-staged.js`, the staged blobs in the index, `S6` of `odd/tasks/what-no-gate-sees.md`). The list is
-explained here rather than in the module because it belongs to a person, not to the gate, and a test asserts that
-this table and the module's array agree: the page is the authority and the module follows it.
+The allowlist is the table below, and it governs more than one surface. `scripts/home-path.js` owns the pattern,
+the list and the line scan, and what each reader imports is the split that keeps them one rule: the tree gate
+(`tests/docs-contract.test.js`, every tracked file that is not binary, one line at a time) imports the pattern, the
+list and the scan, because it is where the list is held against this page; the pull request policy
+(`scripts/check-pr-policy.js`, the body and the title), the message check (`scripts/check-commits.js`, every commit
+message in a range) and the pre-commit hook (`scripts/check-staged.js`, the staged blobs in the index, `S6` of
+`odd/tasks/what-no-gate-sees.md`) import the scan alone. The list is explained here rather than in the module
+because it belongs to a person, not to the gate, and a test asserts that this table and the module's array agree:
+the page is the authority and the module follows it.
 
 The tree gate reads every tracked file that is not binary, one line at a time, and matches `Users`, one or more
 separators, and then a segment; the captured segment must equal one of eight entries, and a ninth is admitted here
