@@ -47,6 +47,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B18` | Land the `rfcs/0041` errata and its amendment row | — | the next `docs/spec/` or `rfcs/` edit | spec |
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
 | `B28` | A remediation command keeps the absolute root, so a capture taken from below it still carries the account | — | the next edit to the command spelling | delivery |
+| `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
 | `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
@@ -433,6 +434,32 @@ must either branch on the major or assert the pair; that branch is the work, not
 
 **Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
 
+## B29 — The command block says three things about the version and the count
+
+**Problem.** Three lines, three stories. `npx funky-secure start` carries no version and is the line a reader
+copies first; `pnpm dlx funky-secure@0.16.0 start` carries the pin although it is the secondary spelling, the one
+for a reader who is already on pnpm; and `npx funky-secure scan --preset starter` says "the same rules as
+findings" where the preset runs **six** of thirteen — the same six `start` used, which is the reason the line
+exists at all.
+
+**Justification.** The page states its own doctrine thirty lines below: "For anything repeatable — CI, a gate, a
+script — pin it, exactly as the tool asks of the repositories it audits" (`README.md:106-107`). The reader meets
+the unpinned command before the sentence that argues against unpinned commands, and an auditor's version decides
+which rules it ran. The count matters for the same reason: "the same rules" invites a reader to expect thirteen and
+then to distrust the tool when six appear.
+
+**Success criterion.** The pin sits on the line a reader copies first; the block still carries the version exactly
+once, so `README.md:103` stays true and a release still edits one README line and the one in `docs/guide.md`; the
+third line names the count it means; and the drift test that pins the opening's order and its word budget is
+unchanged and green.
+
+**Cost, honestly.** Minutes, and one thing to get right: moving the pin means the `pnpm` line must say "the same
+command, at the same version" or its reader loses the number. That is a word more, not a fact more.
+
+**Trigger.** The next `README.md` edit.
+
+**Docs.** Modifies `README.md` (packed); the drift test already pins the order.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -613,3 +640,11 @@ must either branch on the major or assert the pair; that branch is the work, not
   did happen — four judge rounds, one withholding approval twice — but the policy gate and the diff artifact did
   not, and the rule that was skipped is the one this repository writes down. Corrected here rather than rewritten,
   because the Log is append-only and an entry that edits itself cannot be cited.
+- L22 — the owner's question, 2026-12-12: "el readme en el comando de start aparece normal en npx, pero en pnpm
+  sale la version exacta, esto debe ser así?" and then "el comando de scan starter, aunque creo que el comando
+  start ya trae un scan si no mal recuerdo, aunque no sé el preset starter qué haga". Measured: `start` does scan
+  (`src/commands/start.js` calls `collectScan`) but prints a numbered plan, and its **last step is literally**
+  `funky-secure scan --preset starter`; `starter` runs six rules at their baseline severity and turns every other
+  catalog rule off (`src/lib/policy.js`, `PRESET_SEVERITY`). The pin is deliberate — `README.md:103` keeps one
+  editable place for a release — but it landed on the secondary line. `B29` records both, with the split that
+  keeps one edit: pin the line a reader copies first, and name the count the preset actually runs.
