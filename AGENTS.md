@@ -48,7 +48,8 @@ settled; the present is edited freely, in its own pull request.
   and `gh run view <run> --json jobs` says `success`, the conclusion is the authority.
 - **Waiting for CI is `node scripts/wait-for-ci.js <commit>`.** Exit `0` passed, `1` failed, and **`2`
   never means failure** — no run yet, still running, or the timeout ran out. It reads the matrix, not
-  the run summary; on a push to `main` `pr-policy` reads `skipped`, and that is not a failure.
+  the run summary; on a push to `main` the pull request steps are skipped and the commit-message check runs, so a
+  `pr-policy` conclusion there is a real verdict on the messages and not a formality.
 - **A `pr-policy` failure is read before it is re-run.** `gh run rerun --failed` replays the event
   payload, so a label missing from that snapshot stays missing, and the cure is a fresh event. A body
   that links no issue, or a branch outside `type/description`, is cured by no retry.
