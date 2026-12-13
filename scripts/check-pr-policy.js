@@ -1,11 +1,14 @@
 import { pathToFileURL } from 'node:url';
 
+import { scanLine } from './home-path.js';
+
 /** The pull request policy this repository documents in `CONTRIBUTING.md`, enforced instead of hoped
- * for. Three facts decide it, all of them visible in the pull request payload: the body links an
- * issue, exactly one `type:*` label is applied, and the head branch follows `type/description`.
+ * for. Four facts decide it, all of them visible in the pull request payload: the body links an
+ * issue, exactly one `type:*` label is applied, the head branch follows `type/description`, and neither
+ * the body nor the title carries a home segment that is not a placeholder.
  *
- * The fourth requirement — the issue carries `status:approved` — is a maintainer judgement, so it is
- * not asserted here; `CONTRIBUTING.md` says who checks it.
+ * The requirement this does not assert — the issue carries `status:approved` — is a maintainer judgement, so it is
+ * not checked here; `CONTRIBUTING.md` says who checks it.
  */
 
 const BRANCH = /^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)\/[a-z0-9._-]+$/;
@@ -13,10 +16,37 @@ const ISSUE_REFERENCE = /\b(?:closes|fixes|resolves|refs)\s+#\d+\b/i;
 const TYPE_LABEL = /^type:/;
 
 /**
- * @param {{ body?: string|null, labels?: Array<string>, headRef?: string|null }} input
+ * The home-path rule over one surface, in the words a contributor can act on (`S2`, `S5`).
+ *
+ * `surface` names what a contributor reads — `the body`, with the line the segment sits on, or `the title`, which
+ * has one line. The captured segment is never printed: a check that echoes the account has published it a second
+ * time, and `scanLine`'s own message describes the capture by length instead. The pattern, the allowlist and the
+ * scan are `scripts/home-path.js`, the same ones the tree gate reads (`S1`). A line is the unit, and a carriage
+ * return is not a byte of it: a body typed on Windows is scanned as the lines it holds.
+ * @param {string} surface the name a contributor reads, `the body` or `the title`
+ * @param {string|null} text
+ * @returns {string[]}
+ */
+function homePathProblems(surface, text) {
+  if (typeof text !== 'string') return [];
+
+  const problems = [];
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    for (const offence of scanLine(line).offences) {
+      const where = surface === 'the body' ? `${surface} line ${index + 1}` : surface;
+      problems.push(
+        `${where}: a home directory that is not a placeholder — ${offence.message}; write <user>, and docs/testing.md lists what may stand there`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * @param {{ body?: string|null, title?: string|null, labels?: Array<string>, headRef?: string|null }} input
  * @returns {{ ok: boolean, problems: Array<string> }}
  */
-export function checkPolicy({ body = null, labels = [], headRef = null } = {}) {
+export function checkPolicy({ body = null, title = null, labels = [], headRef = null } = {}) {
   const problems = [];
 
   if (typeof body !== 'string' || !ISSUE_REFERENCE.test(body)) {
@@ -38,6 +68,12 @@ export function checkPolicy({ body = null, labels = [], headRef = null } = {}) {
     );
   }
 
+  // Last, so the three facts that predate this rule keep the order their messages were written in. The title is
+  // a surface of its own: GitHub writes it into the merge commit's message on `main`, where a pasted path
+  // outlives every later edit of the pull request.
+  problems.push(...homePathProblems('the body', body));
+  problems.push(...homePathProblems('the title', title));
+
   return { ok: problems.length === 0, problems };
 }
 
@@ -45,6 +81,7 @@ export function checkPolicy({ body = null, labels = [], headRef = null } = {}) {
 export function payloadFromEnv(env = {}) {
   return {
     body: env.PR_BODY ?? '',
+    title: env.PR_TITLE ?? '',
     labels: (env.PR_LABELS ?? '')
       .split(',')
       .map((label) => label.trim())

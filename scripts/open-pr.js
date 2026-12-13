@@ -425,7 +425,9 @@ export async function run(deps = {}) {
   if (packed !== null) out.write(`open-pr: packed set green — ${packedFinding(packed.stdout)}\n`);
 
   // 3. The policy, through the same function CI runs: its message is the failure message, and a
-  // reminder here would be a second description of the rule that can drift from the first.
+  // reminder here would be a second description of the rule that can drift from the first. The title is
+  // handed over beside the body because CI reads it too (`S2`): a title with a pasted home path becomes
+  // the merge commit's message on `main`, which no later edit of this pull request can repair.
   let body;
   try {
     body = readFileSync(options.bodyFile, 'utf8');
@@ -434,7 +436,11 @@ export async function run(deps = {}) {
     return UNKNOWN;
   }
 
-  const refused = runPolicy({ PR_BODY: body, PR_LABELS: options.label, PR_HEAD_REF: head }, out, err);
+  const refused = runPolicy(
+    { PR_BODY: body, PR_TITLE: options.title, PR_LABELS: options.label, PR_HEAD_REF: head },
+    out,
+    err,
+  );
   if (refused !== 0) {
     err.write('open-pr: refusing: the policy refuses this pull request, so nothing was created\n');
     return RED;
