@@ -173,7 +173,13 @@ node --test tests/drift.test.js               # catalog, docs and help agree
 node bin/funky-secure.js scan --scope repo --fail-on warn   # the repository audits itself
 node scripts/gen-golden.js                    # regenerate the golden reports, deliberately
 node bin/funky-secure.js explain --list        # the catalog, in report order
+git config core.hooksPath .githooks           # the pre-commit home-path check, this clone only
 ```
+
+The hook is per clone and off by default: `git config core.hooksPath .githooks` is the one command, and a clone
+that never runs it is a clone without a hook. It reads the index rather than the working tree, so a staged line
+that was cleaned afterwards is still refused. `git commit --no-verify` skips it, and CI is the gate either way —
+the hook narrows the window between the paste and the push, it does not close it.
 
 CI runs the suite on three platforms — `ubuntu-24.04`, `windows-2025` and `macos-26` — at the declared
 `engines.node` floor and at the Active LTS on the two supported ones, and at the Active LTS alone on
