@@ -34,6 +34,12 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 /**
  * `git grep -n` output as records. The file name is everything before the first colon and the line number is
  * everything before the second, so a colon inside the line's own text is text and not a boundary.
+ *
+ * The declared limitation: a POSIX path that carries a colon is split at that colon, so its finding is reported
+ * under a truncated name at line 0. It fails closed — the line is still scanned and still reported, and only its
+ * location is wrong — which is why this is a declared limitation rather than a silent pass. `git grep` prints no
+ * separator between the path and the line number that would let this read the record correctly, and
+ * `tests/githooks.test.js` asserts this behaviour directly.
  * @param {string} text
  * @returns {{ file: string, line: number, text: string }[]}
  */

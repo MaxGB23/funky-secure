@@ -1,11 +1,12 @@
 /**
- * One scanner, three readers (`S1` of `odd/tasks/what-no-gate-sees.md`, `I-121`).
+ * One scanner, four readers (`S1` of `odd/tasks/what-no-gate-sees.md`, `I-121`).
  *
  * A capture pastes whatever a shell printed, and the account name in it is the part that outlives the capture:
  * indexed, public and permanent. The tree gate (`tests/docs-contract.test.js`) compares every tracked file; a
  * pull request body, a pull request title and a commit message are not the tree, and they are read by
- * `scripts/check-pr-policy.js` and `scripts/check-commits.js`. All three import the pattern, the allowlist and
- * the line scan from here, so two readers cannot disagree about one rule.
+ * `scripts/check-pr-policy.js` and `scripts/check-commits.js`; and the commit itself takes neither the tree nor a
+ * message but the index, which `scripts/check-staged.js` reads (`S6`). All four import the pattern, the allowlist
+ * and the line scan from here, so two readers cannot disagree about one rule.
  *
  * The fixtures that prove the pattern stay in `tests/docs-contract.test.js` (`S1`): a self-check beside the
  * thing it checks would let one edit weaken both, in a file nothing can redden.

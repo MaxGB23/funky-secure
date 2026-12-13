@@ -17,11 +17,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-import { readStaged } from '../scripts/check-staged.js';
+import { checkStaged, parseGrep, readStaged } from '../scripts/check-staged.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const HOOK = join(ROOT, '.githooks', 'pre-commit');
@@ -78,6 +78,9 @@ function repository(t) {
   mkdirSync(join(directory, '.githooks'));
   mkdirSync(join(directory, 'scripts'));
   copyFileSync(HOOK, join(directory, '.githooks', 'pre-commit'));
+  // Git skips a hook that is not executable without a word, and a copy does not carry the mode on every platform:
+  // the mode is set here so a case about `git commit` measures the hook rather than the copy.
+  chmodSync(join(directory, '.githooks', 'pre-commit'), 0o755);
   for (const name of ['check-staged.js', 'home-path.js']) {
     copyFileSync(join(ROOT, 'scripts', name), join(directory, 'scripts', name));
   }
@@ -131,12 +134,27 @@ function hook(directory, env = {}) {
   });
 }
 
-/// The red path. A hook whose only red is a mutation somebody ran once by hand is a hook nobody has to keep
-/// working, so this stages a home path and reads the refusal the contributor would see.
+/// Every case below spawns `sh`, so a host without it fails as `exited null` with nothing after the colon, which
+/// reads as a broken hook rather than as a missing shell. Asserted once, before the cases, and in words that name
+/// both what is missing and the error the spawn answered.
 
-test('the hook refuses a staged home path, names its file and line, and never prints the segment', (t) => {
+test('sh answers, so a case that spawns it is not measuring a missing shell', () => {
+  const probe = spawnSync('sh', ['-c', 'exit 0'], { encoding: 'utf8' });
+
+  assert.equal(
+    probe.status,
+    0,
+    `sh did not answer \`sh -c 'exit 0'\` (status ${probe.status}, spawn error ${probe.error?.message ?? 'none'}), and every case in this file spawns sh: the failure below would read \`exited null\` and name no cause`,
+  );
+});
+
+/// The red path. A hook whose only red is a mutation somebody ran once by hand is a hook nobody has to keep
+/// working, so this stages a home path and reads the refusal the contributor would see. The path sits after a
+/// word, so the column is the one the contract promises and not `1` by accident.
+
+test('the hook refuses a staged home path, names its file, line and column, and never prints the segment', (t) => {
   const directory = repository(t);
-  write(directory, 'notes.md', ['# notes', '', 'Pasted:', HOME_PATH, ''].join('\n'));
+  write(directory, 'notes.md', ['# notes', '', 'Pasted:', `see ${HOME_PATH} for the cache`, ''].join('\n'));
   stage(directory, 'notes.md');
 
   const result = hook(directory);
@@ -144,8 +162,8 @@ test('the hook refuses a staged home path, names its file and line, and never pr
   assert.equal(result.status, 1, `the hook exited ${result.status} over a staged home path: ${result.stderr}`);
   assert.match(
     result.stderr,
-    /notes\.md:4:/,
-    'the refusal does not name the file and the line, so a contributor knows there is a finding and not where it is (S5)',
+    /notes\.md:4:8:/,
+    'the refusal does not name the file, the line and the column, so a contributor knows there is a finding and not where it is (S5)',
   );
   assert.match(
     result.stderr,
@@ -159,7 +177,7 @@ test('the hook refuses a staged home path, names its file and line, and never pr
   );
 });
 
-test('a staged line whose home directory is the placeholder passes', (t) => {
+test('a staged line whose home directory is the placeholder passes, and says how much it read', (t) => {
   const directory = repository(t);
   write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
   stage(directory, 'notes.md');
@@ -167,6 +185,13 @@ test('a staged line whose home directory is the placeholder passes', (t) => {
   const result = hook(directory);
 
   assert.equal(result.status, 0, `the hook refused a staged placeholder: ${result.stderr}`);
+  // The count is the effect, not decoration: an exit code alone passes on a hook that prints nothing, and a hook
+  // that read no index would answer 0 over the whole commit.
+  assert.match(
+    result.stdout,
+    /^check-staged: 3 staged line\(s\) carry no home path$/m,
+    `the pass does not say how many staged lines it read: ${result.stdout}`,
+  );
 });
 
 /// The two trees. `git grep --cached` reads what the commit takes; the working tree is what the contributor is
@@ -261,6 +286,100 @@ test('an index git cannot read is not an empty index', () => {
 
   const empty = readStaged({ spawn: () => ({ status: 1, stdout: '', stderr: '' }) });
   assert.deepEqual(empty, { ok: true, records: [] }, 'an index with nothing staged is the one clean status 1');
+
+  // The other half of the same branch: a non-zero status that is not the clean 1 and prints no sentence. Silence is
+  // not a clean answer, so the status is what the problem names.
+  const silentFatal = readStaged({ spawn: () => ({ status: 128, stdout: '', stderr: '' }) });
+  assert.equal(silentFatal.ok, false, 'a fatal git status with no sentence was read as a clean index');
+  assert.match(silentFatal.problem, /git grep --cached exited 128/);
+});
+
+/// The same failure at the surface the contributor actually touches. The synthetic spawn above stops at
+/// `readStaged`, so the two lines that stop the commit — and the exit code they answer — are reached by no test:
+/// deleting them and returning `0` would leave the suite green, over an index git refused. A real index replaced by
+/// bytes that are not an index is what a real host does, and `git grep --cached` answers `fatal` with status 128.
+
+test('an index git cannot read exits 2 and says the commit is stopped', (t) => {
+  const directory = repository(t);
+  write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
+  stage(directory, 'notes.md');
+  writeFileSync(join(directory, '.git', 'index'), ['not', 'an', 'index'].join('\n'));
+
+  const result = spawnSync('node', [join(directory, 'scripts', 'check-staged.js')], {
+    cwd: directory,
+    encoding: 'utf8',
+  });
+
+  assert.equal(
+    result.status,
+    2,
+    `an index git refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
+  );
+  assert.match(result.stderr, /cannot read the index/, 'the sentence does not say the index could not be read');
+  assert.match(result.stderr, /stops the commit/, 'the sentence does not say the commit is stopped');
+});
+
+/// The parser's declared limitation, asserted directly: `git grep -n` answers `file:line:text` and a POSIX path may
+/// contain a colon, so a record is split at its first two colons whatever the path means. It fails closed — the
+/// finding is still reported, at no line number and under a truncated name — which is why this is a limitation and
+/// not a silent pass.
+
+test('a record whose path carries a colon is reported under a truncated name at no line number', () => {
+  const path = ['notes', 'colon.md'].join(':');
+  const [record] = parseGrep(`${path}:12:Pasted: ${HOME_PATH}`);
+
+  assert.deepEqual(
+    record,
+    { file: 'notes', line: 0, text: `12:Pasted: ${HOME_PATH}` },
+    'the record is split somewhere other than the first two colons, so the declared limitation is not the one documented',
+  );
+
+  const { ok, problems, hits } = checkStaged([record]);
+
+  assert.equal(ok, false, 'a record that cannot be located was read as clean, which is the one thing it may not be');
+  assert.equal(hits, 1, 'the hit the record carries is not counted');
+  assert.match(
+    problems[0],
+    /^notes:0:15: a home directory that is not a placeholder — 1 hit on this line/,
+    `the finding is not reported as file:line:column in the words S5 pins: ${problems[0]}`,
+  );
+});
+
+/// The claim is "before the commit", and until here no case let git run the hook: one reads the mode in the index
+/// and the rest run the script by hand. This is the enablement `CONTRIBUTING.md` documents, and a commit that did
+/// not happen.
+
+test('with core.hooksPath set, git runs the hook and the commit does not happen', (t) => {
+  const directory = repository(t);
+  for (const [key, value] of [
+    ['user.name', 'hook-fixture'],
+    ['user.email', ['hook', 'example.invalid'].join('@')],
+    ['core.hooksPath', '.githooks'],
+  ]) {
+    const configured = git(directory, ['config', key, value]);
+    assert.equal(configured.status, 0, `git config ${key} did not answer: ${configured.stderr}`);
+  }
+  write(directory, 'notes.md', ['# notes', '', `Pasted: ${HOME_PATH}`, ''].join('\n'));
+  stage(directory, 'notes.md');
+
+  const commit = git(directory, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'planted']);
+
+  assert.notEqual(
+    commit.status,
+    0,
+    `git committed a staged home path through the hook it was told to run: ${commit.stdout}${commit.stderr}`,
+  );
+  assert.match(
+    commit.stderr,
+    /notes\.md:3:12:/,
+    `the commit failed for a reason other than this hook, so nothing proves the hook was reached: ${commit.stderr}`,
+  );
+
+  // `HEAD` names no commit in a repository whose only commit was refused, so `--all` is the question "how many
+  // commits exist" and the answer that proves nothing landed.
+  const counted = git(directory, ['rev-list', '--count', '--all']);
+  assert.equal(counted.status, 0, `git rev-list --count --all did not answer: ${counted.stderr}`);
+  assert.equal(counted.stdout.trim(), '0', 'a commit exists although the hook refused the staged index');
 });
 
 /// The mode. A file created on Windows commits as `100644`, and git silently skips a hook that is not executable,
