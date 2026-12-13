@@ -28,7 +28,7 @@ corrected plan.
 - **S5 — a red says what to do.** The message names the finding and the cure (`<user>`), and never echoes the
   captured segment: a check that prints the account has published it a second time.
 - **S6 — before the commit, a hook that narrows and does not pretend.** `.githooks/pre-commit` runs the scanner over
-  the **staged** blobs (`git show :path`), because the gate elsewhere reads the working tree and a staged file that
+  the **staged** blobs (`git grep --cached`, one process over the index), because the gate elsewhere reads the working tree and a staged file that
   was cleaned afterwards would commit the leak through a green hook. It is recorded mode `100755`, so git runs it on
   POSIX; `core.hooksPath` is documented with the one command, per clone and off by default; a missing `node` fails
   with a sentence rather than a bare 127; and `CONTRIBUTING.md` says plainly that `--no-verify` skips it. The hook is

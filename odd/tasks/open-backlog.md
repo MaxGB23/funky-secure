@@ -50,8 +50,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
-| `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
-| `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
@@ -332,6 +330,47 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
+## B24 — The gate knows one spelling of home
+
+**Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
+`/home/<name>`, `/root`, `~<name>`, `$HOME`, `%USERPROFILE%` and `$env:USERPROFILE` are not, and neither is a path
+inside `\\?\C:\Users\...`. The maintainer works on Windows and on several Linux distributions, so the paste that
+matters next is as likely to be one of those.
+
+**Justification.** The gate exists to make the next paste visible, and today a Linux contributor's paste is
+invisible; `docs/validation.md` records the gap, which is honest but is not a cure.
+
+**Success criterion.** One alternative per family in the same pattern, each with a mutation that reddens it, the
+allowlist unchanged, and the rows `docs/validation.md` can then delete actually deleted.
+
+**Cost, honestly.** Minutes in the pattern and four mutations; the hard part is deciding what a "segment" is after
+`$HOME/` and `~`, where no literal `Users` marks the boundary.
+
+**Trigger.** The next edit to the gate, or the owner's word.
+
+**Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
+
+## B27 — The redirect that isolates the machine is itself untested
+
+**Problem.** `tests/rules/quarantine.test.js` now points `LOCALAPPDATA`, `XDG_CONFIG_HOME` and `APPDATA` at one
+empty directory, so a machine that sets a release-age policy outside the project stops leaking into the fixtures.
+Nothing asserts that the redirect works. Delete those three lines and CI stays green, because the CI machine has
+no such file; on a developer machine the two tests go red again, three commits later, with no clue pointing here.
+
+**Justification.** A fixture that silently depends on nothing is the same defect as one that silently depends on
+the machine, only quieter. The fix was made because a leak was measured; the guard should be a measurement too.
+
+**Success criterion.** A test that writes a global pnpm configuration into the sandbox and asserts the probe reads
+it back — proving both that the redirect points where this pnpm version looks, and that machine facts still reach
+`evidence` when they exist.
+
+**Cost, honestly.** The file pnpm reads is `config.yaml` in 12 and `rc` in 11, and CI answers with 11, so the test
+must either branch on the major or assert the pair; that branch is the work, not the writing.
+
+**Trigger.** The next pnpm major bump, or the next edit to `tests/rules/quarantine.test.js`.
+
+**Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
+
 ## B28 — A remediation command carries the absolute root
 
 **Problem.** `spellAtRoot` prints `(cd "<root>" && pnpm install)` with the absolute root, because a relative
@@ -354,86 +393,6 @@ that silently runs in the wrong directory.
 **Trigger.** The next edit to the command spelling, or the owner's word.
 
 **Docs.** Modifies `src/lib/render-human.js` (`spellAtRoot`), `tests/report.test.js`, `docs/spec/report.md` 10.3.
-
-## B24 — The gate knows one spelling of home
-
-**Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
-`/home/<name>`, `/root`, `~<name>`, `$HOME`, `%USERPROFILE%` and `$env:USERPROFILE` are not, and neither is a path
-inside `\\?\C:\Users\...`. The maintainer works on Windows and on several Linux distributions, so the paste that
-matters next is as likely to be one of those.
-
-**Justification.** The gate exists to make the next paste visible, and today a Linux contributor's paste is
-invisible; `docs/validation.md` records the gap, which is honest but is not a cure.
-
-**Success criterion.** One alternative per family in the same pattern, each with a mutation that reddens it, the
-allowlist unchanged, and the rows `docs/validation.md` can then delete actually deleted.
-
-**Cost, honestly.** Minutes in the pattern and four mutations; the hard part is deciding what a "segment" is after
-`$HOME/` and `~`, where no literal `Users` marks the boundary.
-
-**Trigger.** The next edit to the gate, or the owner's word.
-
-**Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
-
-## B25 — Nothing reads a home path in a body or a message
-
-**Problem.** Every direction in `B21` reads the tree. A pull request body, an issue body and a commit message are
-not the tree, and they are indexed, public and permanent. `scripts/check-pr-policy.js` already receives the body and
-reads it for an issue link and a label; nothing looks for a home path in it.
-
-**Justification.** It is the most likely vector of all: pasting tool output into a body costs nothing, and `B21`'s
-own PRs did exactly that with paths and command output. A gate over the tree cannot see any of it.
-
-**Success criterion.** `check-pr-policy.js` refuses a body carrying a `Users` segment outside the eight placeholders
-— reading the list from `docs/testing.md`, as the tree gate does — with a mutation proving it; and a CI step reads
-the commit messages of the pull request range and applies the same rule.
-
-**Cost, honestly.** The body half is small, in a script that already has the text. The message half needs a step over
-`git log` for the range and a decision on whether a red blocks the pull request or only warns.
-
-**Trigger.** The next pull request that pastes tool output.
-
-**Docs.** Modifies `scripts/check-pr-policy.js` and its workflow, `docs/validation.md`; creates the message step.
-
-## B26 — Nothing catches it before the commit
-
-**Problem.** There is no hook of any kind, so the first look is CI, after the commit exists and after the push. The
-gate itself runs in 451 ms when it is run alone, which is fast enough to sit before a commit.
-
-**Justification.** A commit is cheap to prevent and history is not; `B21` spent effort removing what a hook would have
-stopped on the way in.
-
-**Success criterion.** A versioned `.githooks/pre-commit` running the gate alone, `core.hooksPath` named in
-`CONTRIBUTING.md` with the one command that enables it, and the same page saying plainly that `--no-verify` skips it.
-The repository keeps its zero-dependency rule: a hook is a shell script, not a package.
-
-**Cost, honestly.** Small, and honest about its limit: a hook only exists once a contributor configures it, and any
-contributor may skip it. It narrows the window; it does not close it.
-
-**Trigger.** The owner's word. It is an ergonomics change, not a gate.
-
-**Docs.** Creates `.githooks/pre-commit`; modifies `CONTRIBUTING.md`.
-
-## B27 — The redirect that isolates the machine is itself untested
-
-**Problem.** `tests/rules/quarantine.test.js` now points `LOCALAPPDATA`, `XDG_CONFIG_HOME` and `APPDATA` at one
-empty directory, so a machine that sets a release-age policy outside the project stops leaking into the fixtures.
-Nothing asserts that the redirect works. Delete those three lines and CI stays green, because the CI machine has
-no such file; on a developer machine the two tests go red again, three commits later, with no clue pointing here.
-
-**Justification.** A fixture that silently depends on nothing is the same defect as one that silently depends on
-the machine, only quieter. The fix was made because a leak was measured; the guard should be a measurement too.
-
-**Success criterion.** A test that writes a global pnpm configuration into the sandbox and asserts the probe reads
-it back — proving both that the redirect points where this pnpm version looks, and that machine facts still reach
-`evidence` when they exist.
-
-**Cost, honestly.** The file pnpm reads is `config.yaml` in 12 and `rc` in 11, and CI answers with 11, so the test
-must either branch on the major or assert the pair; that branch is the work, not the writing.
-
-**Trigger.** The next pnpm major bump, or the next edit to `tests/rules/quarantine.test.js`.
-
-**Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
 
 ## B29 — The command block says three things about the version and the count
 
@@ -675,3 +634,11 @@ a bot comment, which is a different product decision.
   the release note, a direct push to `main`, and the issue body. The first four are now covered or declared; the
   issue body is `B30`, because it is the one a stranger writes and a maintainer can edit in place, which makes a
   checklist a better mechanism than a workflow.
+- L24 — `B25` and `B26` landed, 2026-12-12: `#680` (`49ecac2`, the gate) and the pull request that carries this
+  line (the hook). One scanner now serves four readers — the tree gate, the pull request policy (body and title),
+  the message check and the pre-commit hook — and the hook judges the **index**, because a staged blob cleaned
+  afterwards would commit the leak through a green hook. Two judges broke the first plan and two broke the code:
+  an unpinnable message check over a range the checkout could not see, a hook git would have skipped on POSIX, a
+  CRLF line ending that silently accepted the paste the rule refuses, and an exit code nothing asserted. The issue
+  body is `B30`, and the family is enumerated in `odd/tasks/what-no-gate-sees.md` so the next reader knows what was
+  waived on purpose.

@@ -1,0 +1,34 @@
+#!/bin/sh
+# The pre-commit hook (`S6` of `odd/tasks/what-no-gate-sees.md`, `I-122`).
+#
+# It narrows, and it does not pretend. A hook exists only in a clone that ran
+#     git config core.hooksPath .githooks
+# and `git commit --no-verify` skips it, so this is the fast look before the commit and never the gate: CI still
+# is. What it buys is that the check reads the **index**, the tree the commit actually takes, rather than the
+# working tree — a staged blob cleaned afterwards would otherwise commit the leak through a green hook (`L3`).
+#
+# Zero dependencies: this is a shell script, not a package.
+#
+# A missing interpreter is not a policy. Without this guard a missing `node` exits 127, which reads as a broken
+# hook rather than as a finding, and a contributor cannot tell whether the check ran.
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node is not on PATH, so the staged home-path check did not run; install node and commit again, or skip the hook with --no-verify, and CI still checks the tree" >&2
+  exit 1
+fi
+
+# Git runs a pre-commit hook from the top of the work tree, but a hook may also be run by hand from a subdirectory,
+# so the root is asked for rather than assumed. It is what makes the script path absolute, and what keeps the check
+# over the whole index: `git grep` limits itself to the directory it runs in, so a hook left in a subdirectory would
+# judge that subdirectory and nothing else, silently.
+root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "pre-commit: git rev-parse --show-toplevel did not answer, so the staged home-path check did not run" >&2
+  exit 1
+}
+
+cd "$root" || {
+  echo "pre-commit: cannot enter $root, so the staged home-path check did not run" >&2
+  exit 1
+}
+
+exec node "$root/scripts/check-staged.js"
