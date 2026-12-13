@@ -91,10 +91,16 @@ exceptions named.
 
 ### The one allowlist a test consults: home-path placeholders
 
-`tests/docs-contract.test.js` carries the suite's only allowlist, and it is explained here rather than inside the
-test because the list belongs to a person, not to the gate. The gate reads every tracked file that is not binary,
-one line at a time, and matches `Users`, one or more separators, and then a segment; the captured segment must
-equal one of eight entries, and a ninth is admitted here first.
+The allowlist is the table below, and it governs four surfaces, not one. `scripts/home-path.js` owns the pattern,
+the list and the line scan; three readers import them: the tree gate (`tests/docs-contract.test.js`, every tracked
+file that is not binary, one line at a time), the pull request policy (`scripts/check-pr-policy.js`, the body and
+the title) and the message check (`scripts/check-commits.js`, every commit message in a range). The list is
+explained here rather than in the module because it belongs to a person, not to the gate, and a test asserts that
+this table and the module's array agree: the page is the authority and the module follows it.
+
+The tree gate reads every tracked file that is not binary, one line at a time, and matches `Users`, one or more
+separators, and then a segment; the captured segment must equal one of eight entries, and a ninth is admitted here
+first.
 
 | Entry | Why it is not an account |
 |---|---|
@@ -118,8 +124,18 @@ shipped or not. The gate cannot tell `someone` from an account, because an accou
 here. `v0.16.0`'s tarball still carries the name this batch replaced and cannot be repaired (`I-118`); the
 placeholders are the convention from here.
 
-Two assertions keep the gate from being green for ever: the tracked set must hold at least 300 files, and a
-fixture the test assembles itself must yield exactly one hit, with the expected segment. The message names every
+**The surfaces the list governs, and the one shape it refuses on purpose.** A pull request body, a pull request
+title — GitHub writes it into the merge commit's message on `main` — and every commit message in a pull request's
+range carry this rule, and the same red: the finding and the line it sits on, never the segment. The rule is about
+the bytes a shell printed, so **a redacted paste must not end a line with the placeholder**: `<user>` with nothing
+after it on the line is a capture that stopped where the redaction did, with no byte to say where the segment
+ended, and it is refused wherever it appears. The line is the contributor's to fix — put the placeholder inside a
+path so a separator follows it, or rewrite the sentence so the line ends somewhere else. That is not a defect in
+the list, and the cure is never a ninth entry.
+
+Three assertions keep the gate from being green for ever: the tracked set must hold at least 300 files, a fixture
+the test assembles itself must yield exactly one hit with the expected segment, and this page's table must equal
+the module's array. The message names every
 offending location in one run — `path:line:col`, the hits on that line, the capture length, and whether the match
 reaches the end of the line — and never the segment itself, because a log is not the place to publish the name the
 gate exists to keep out of the tree.

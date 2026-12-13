@@ -274,7 +274,9 @@ not.
 | `src/lib/writers.js` | the six `init` writes: quarantine block, gitignore block, pin, strict preset (RFC 11.2) |
 | `src/rules/index.js` | the catalog: catalog order is report order |
 | `scripts/gen-golden.js` | regenerates `tests/golden/*.json` with a deterministic collector (RFC 15.2) |
-| `scripts/check-pr-policy.js` | the issue link, single `type:*` label and branch-name gate (RFC 17 aside, `CONTRIBUTING.md`) |
+| `scripts/check-commits.js` | every commit message in a range against the home-path rule; a range git cannot read fails instead of answering as if it held no commits |
+| `scripts/check-pr-policy.js` | the issue link, single `type:*` label, branch-name and home-path gate over the body and the title (RFC 17 aside, `CONTRIBUTING.md`) |
+| `scripts/home-path.js` | the pattern, the allowlist and the line scan the tree gate, the policy and the message check share: one rule, three readers |
 | `scripts/release-guard.js` | the tag/version check and the packed-file check of RFC 17.3-17.4 |
 
 One module per rule lives next to the catalog; a rule is pure and exports `id`, `title`, `scope`,

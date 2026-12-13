@@ -94,6 +94,13 @@ issue reference, exactly one checked type, the evidence of what you ran, and the
       separator is one of the eight listed in [`docs/testing.md`](docs/testing.md), and a real one becomes
       `<user>` — the list grows only with a placeholder, never with an account name, and a person is the
       mechanism (`I-118`).
+- [ ] No pull request body, pull request title or commit message names one either (`I-121`). CI reads all three
+      and refuses with the line the segment sits on, the capture's length and the cure — `write <user>` — and
+      never the segment, because printing it publishes it a second time. A title is judged on its own: GitHub
+      writes it into the merge commit's message on `main`. A **redacted paste must not end a line with the
+      placeholder**: `<user>` with nothing after it is a capture that stopped where the redaction did. For a
+      commit message the cure is `git rebase -i` (reword the offending commit), then
+      `git push --force-with-lease`; a red with no way out is where a contributor stops.
 - [ ] A rule or library change has its `docs/rules/<id>.md` page updated; a command, flag or message
       change has `docs/cli.md` and the help text updated.
 - [ ] The drift gate passes: `node --test tests/drift.test.js` (help, `explain`, rule pages, README
@@ -129,8 +136,9 @@ means failure: no run yet, still running, the budget ran out, or the commit is n
 be resolved — that last one is refused in one line instead of waiting out the budget. A full 40-character sha
 is passed to the API unresolved, because the API matches it even for a merge commit this clone has not
 fetched. It reads the matrix and not the run
-summary, and it waits on the commit and never on the branch. On a push to `main`, `pr-policy` reads
-`skipped`, because that job is guarded to pull request events.
+summary, and it waits on the commit and never on the branch. On a push to `main`, `pr-policy` still runs: the
+pull request steps carry no payload there and are skipped, and the job checks the pushed commit messages instead
+(`I-121`). Letting it answer `skipped` for the whole job was what left a direct push to `main` unread.
 
 Both print the number they were actually given rather than the number the command declared, so a line
 that says `up to 584s` is a measurement and not a restatement.

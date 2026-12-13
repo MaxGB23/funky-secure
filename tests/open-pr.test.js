@@ -174,7 +174,7 @@ test('the gate is the matrix, and the summary is not', () => {
   const completed = (conclusion, jobs) => ({ status: 'completed', conclusion, jobs });
 
   assert.equal(decideVerdict(completed('success', [{ name: 'test', conclusion: 'success' }])).code, GREEN);
-  // A skipped job is the guard working: `pr-policy` reads skipped on a push to main.
+  // A skipped job is the guard working, not a failure: `pr-policy` skips a draft pull request.
   assert.equal(decideVerdict(completed('success', [{ name: 'pr-policy', conclusion: 'skipped' }])).code, GREEN);
   // The reading that makes a red check look green, and the reason this module keeps no rule of its own.
   assert.equal(decideVerdict(completed('success', [{ name: 'test', conclusion: 'failure' }])).code, RED);
@@ -530,6 +530,38 @@ test('a policy refusal refuses before anything is created and prints the policy 
   assert.equal(code, RED);
   assert.match(err.text, /^pr-policy: the body does not link an issue/m, 'the policy prints its own message');
   assert.match(err.text, /the policy refuses this pull request, so nothing was created/);
+  assert.equal(calls.length, 0, 'a refused pull request is never created');
+});
+
+test('a title that names a home directory is refused, and the policy names the title', async (t) => {
+  // The title becomes the merge commit's message on `main` (`S2`), so the ritual refuses it here rather than
+  // publishing it: a merged message cannot be repaired by editing the pull request afterwards.
+  const out = capture();
+  const err = capture();
+  const { exec, calls } = gh();
+  const segment = 'acct';
+  const homePath = ['C:', '\\', 'Users', '\\', segment, '\\', 'AppData'].join('');
+  const argv = argvFor(bodyFile(t, BODY));
+  argv[argv.indexOf('--title') + 1] = `docs: fix ${homePath} handling`;
+
+  const code = await run({
+    argv,
+    suite: () => ({ ok: true, stdout: 'ℹ fail 0\n' }),
+    pack: packGuard(PACK_GREEN),
+    exec,
+    out,
+    err,
+  });
+
+  assert.equal(code, RED);
+  assert.match(
+    err.text,
+    /^pr-policy: the title: a home directory that is not a placeholder/m,
+    'the policy the ritual runs does not read the title it is about to publish',
+  );
+  assert.match(err.text, /write <user>/, 'the refusal does not name the cure');
+  assert.match(err.text, /the policy refuses this pull request, so nothing was created/);
+  assert.doesNotMatch(err.text, new RegExp(segment), 'the refusal printed the account it refuses (S5)');
   assert.equal(calls.length, 0, 'a refused pull request is never created');
 });
 
