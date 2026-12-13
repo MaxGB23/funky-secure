@@ -403,27 +403,30 @@ test('an index git cannot read is not an empty index', () => {
 /// deleting them and returning `0` would leave the suite green, over an index git refused. A real index replaced by
 /// bytes that are not an index is what a real host does, and `git grep --cached` answers `fatal` with status 128.
 
-test('an index git cannot read exits 2 and says the commit is stopped', (t) => {
+test('a git that cannot answer exits 2 and says the commit is stopped', (t) => {
   const directory = repository(t);
   write(directory, 'notes.md', ['# notes', '', PLACEHOLDER_PATH, ''].join('\n'));
   stage(directory, 'notes.md');
-  // The index git reads is named explicitly: overwriting `.git/index` fails on some platforms and is
-  // silently ignored on others, and the branch this case exists for is the one where git refuses to read it.
-  // A directory where an index belongs: git refuses it on every platform, while a file of junk is refused on
-  // some and read as an empty index on others — the portability trap this fixture already fell into once.
-  const unreadable = join(directory, 'unreadable-index');
-  mkdirSync(unreadable, { recursive: true });
+  // The lever is a git that refuses to answer, not an index it cannot read — and the difference is measured.
+  // Pointing `GIT_INDEX_FILE` at a file of junk, at a directory, or at a path under a regular file answers
+  // differently on different platforms: Windows and Linux fail on the directory with "index file smaller than
+  // expected", macOS reads an index it cannot open as an empty one and then exits 1 with nothing on stderr —
+  // which `readStaged` correctly calls a clean index, because that is what an empty index looks like. A
+  // directory named as `GIT_DIR` is a refusal git prints on every platform: exit 128 and "not a git
+  // repository", so the branch this case exists for is reached wherever it runs.
+  const notARepository = join(directory, 'not-a-repository');
+  mkdirSync(notARepository, { recursive: true });
 
   const result = spawnSync('node', [join(directory, 'scripts', 'check-staged.js')], {
     cwd: directory,
     encoding: 'utf8',
-    env: { ...process.env, GIT_INDEX_FILE: unreadable },
+    env: { ...process.env, GIT_DIR: notARepository },
   });
 
   assert.equal(
     result.status,
     2,
-    `an index git refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
+    `a git that refused was read as an answer: status ${result.status}\n${result.stdout}${result.stderr}`,
   );
   assert.match(result.stderr, /cannot read the index/, 'the sentence does not say the index could not be read');
   assert.match(result.stderr, /stops the commit/, 'the sentence does not say the commit is stopped');
