@@ -328,13 +328,39 @@ message and never the account, because the gate's own message never prints it:
 | the same test launched from `src/` | green, `pass 15`: the repository root is passed to `trackedFiles` rather than inherited from the process. With that argument dropped the floor answers instead: `git ls-files answers 45 tracked files, and this gate is written for at least 300` |
 | two hits on one line | **two** locations, not one, each carrying the line's count: `docs/guide.md:291:9 — 2 hits on this line, capture length 9, reaches the end of the line: no` and `docs/guide.md:291:32 — 2 hits on this line, capture length 9, reaches the end of the line: no` |
 
+### The three surfaces the tree gate cannot see
+
+A pull request body, a pull request title and a commit message are not the tree, and they are where a pasted path
+survives longest: indexed, public and permanent. `B25` gave them the same pattern — `scripts/home-path.js`, one
+module for the tree gate and both new readers (`S1`) — and the same sentence: the location and the shape of the
+finding, never the segment. Six runs of the real commands are recorded below, and each fixture was assembled from
+parts at run time, because one written out whole would redden the gate it exercises (`S4`):
+
+| Mutation | The red it produced |
+|---|---|
+| a pull request body carrying a pasted path on its fourth line | `pr-policy: the body line 4: a home directory that is not a placeholder — 1 hit on this line, capture length 4, reaches the end of the line: no; write <user>, and docs/testing.md lists what may stand there`, exit `1` |
+| a pull request title carrying the same path inside a sentence | `pr-policy: the title: a home directory that is not a placeholder — 1 hit on this line, capture length 4, reaches the end of the line: no; write <user>, and docs/testing.md lists what may stand there`, exit `1` |
+| a redacted body whose line still ends with the placeholder, the shape the list refuses on purpose | `pr-policy: the body line 4: a home directory that is not a placeholder — 1 hit on this line, capture length 6, reaches the end of the line: yes; write <user>, and docs/testing.md lists what may stand there`, exit `1` |
+| a commit message carrying the same path on its third line, in a throwaway repository | `check-commits: 95a4bca line 3: a home directory that is not a placeholder — 1 hit on this line, capture length 4, reaches the end of the line: no; write <user>, and docs/testing.md lists what may stand there`, then `check-commits: reword it with \`git rebase -i\`, then push with \`git push --force-with-lease\`; see CONTRIBUTING.md`, exit `1` |
+| the same body with the path carrying the placeholder instead | **green**, and that is the mutation's point: `pr-policy: issue link, one type label and a conventional branch name`, exit `0` — a check that reddens on the cure forbids it |
+| the message check over a range git cannot read (`PR_BASE` a sha this clone does not have) | exit `2`, and never a green line: `check-commits: cannot read the range aaaaaaaa…aaaa..HEAD: fatal: Invalid revision range aaaaaaaa…aaaa..HEAD` then `check-commits: a range that cannot be read is not an empty range, so this fails the job`. That is `L3`: a check that answers as if the range held no commits is the failure this rule exists for |
+
+The job that runs both readers carries the reason in its own file: the `pr-policy` checkout fetches full history
+(`fetch-depth: 0`), because a shallow clone holds one commit and `base.sha..HEAD` would measure almost nothing;
+and the same job runs the message check on a push to the default branch, where `before..sha` is the range — a
+direct push to `main` skips every pull request gate otherwise. `tests/ci-coverage.test.js` pins both, the way it
+pins the live label read.
+
 **What this gate does not see.** It is a comparison over one spelling, not a proof about a tree, and the holes are
 written down so that a reader who needs them does not have to find them:
 
 - **Another spelling of a home directory.** `/home/…`, `%USERPROFILE%`, `~` and a path that stops at the separator
   itself are not matched at all: the pattern knows `Users` followed by separators, and nothing else.
-- **A name in prose with no `Users` in front of it.** `logged in as …`, a name in a commit message, a name in an
-  issue, and the account inside `v0.16.0`'s tarball are all outside what a pattern over the tracked files can say.
+- **A name in prose with no `Users` in front of it.** `logged in as …`, a name in an issue body, and the account
+  inside `v0.16.0`'s tarball are outside what a pattern over the tracked files can say. A commit message, a pull
+  request body and a pull request title were in this list until `B25`: they are read now, by the same pattern, and
+  the section above records what each one printed. The issue body is the one left, it is editable in place, and
+  `B30` owns it.
 - **A path wrapped between the separator and the segment**, measured in the table above: the two halves are two
   lines and the gate reads a line at a time.
 - **A period after a segment**, also measured: it joins the capture, so a correct line that ends a prompt in a full

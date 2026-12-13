@@ -62,6 +62,6 @@ node --test                    # the suite; fewer tests than the last run has no
 node scripts/gen-golden.js     # regenerate goldens after an intended report change
 node scripts/pack-guard.js     # the packed set against the `files` contract (`npm run pack:check`)
 node bin/funky-secure.js scan --scope repo --fail-on warn   # self-scan, what CI runs
-PR_BODY="$(cat body.md)" PR_LABELS=type:docs PR_HEAD_REF="$(git branch --show-current)" \
-  node scripts/check-pr-policy.js   # the pull request policy, before the push
+PR_BODY="$(cat body.md)" PR_TITLE="$(git log -1 --format=%s)" PR_LABELS=type:docs \
+  PR_HEAD_REF="$(git branch --show-current)" node scripts/check-pr-policy.js   # the policy, before the push
 ```

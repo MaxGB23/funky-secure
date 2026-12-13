@@ -174,7 +174,7 @@ test('the gate is the matrix, and the summary is not', () => {
   const completed = (conclusion, jobs) => ({ status: 'completed', conclusion, jobs });
 
   assert.equal(decideVerdict(completed('success', [{ name: 'test', conclusion: 'success' }])).code, GREEN);
-  // A skipped job is the guard working: `pr-policy` reads skipped on a push to main.
+  // A skipped job is the guard working, not a failure: `pr-policy` skips a draft pull request.
   assert.equal(decideVerdict(completed('success', [{ name: 'pr-policy', conclusion: 'skipped' }])).code, GREEN);
   // The reading that makes a red check look green, and the reason this module keeps no rule of its own.
   assert.equal(decideVerdict(completed('success', [{ name: 'test', conclusion: 'failure' }])).code, RED);
