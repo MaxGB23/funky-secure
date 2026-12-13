@@ -20,11 +20,19 @@ import { pathToFileURL } from 'node:url';
 
 import { scanLine } from './home-path.js';
 
-/** The commit and its raw message in one call, in a shape a line reader splits: `%H` on a line, then `%B`. */
-const FORMAT = '--format=%H%n%B';
+/**
+ * One record, delimited by a byte a message cannot be mistaken for: a sentinel, the full sha, a sentinel, the raw
+ * message. `%B` may hold any text, including a line of exactly 40 hex characters, so the boundary is the sentinel
+ * and never a line that looks like a header — a body quoting a full sha used to start a phantom commit, and every
+ * line below the quote was reported against it.
+ */
+const FORMAT = '--format=%x00%H%x00%B';
 
-/** A record header is the full sha on a line of its own, at the start or after the blank line `%B` leaves. */
-const HEADER = /^[0-9a-f]{40}$/;
+/** The delimiter `%x00` emits between the record's pieces. */
+const SENTINEL = '\0';
+
+/** A record's first piece is the full sha, and nothing else is a header. */
+const SHA = /^[0-9a-f]{40}$/;
 
 /** A `git` with no ceiling does not fail, it hangs, and the job would sit there until the runner gives up. */
 const GIT_TIMEOUT_MS = 60_000;
@@ -46,32 +54,40 @@ export function rangeFromEnv(env = {}) {
 }
 
 /**
- * Split `git log --format=%H%n%B` into one record per commit. A line of 40 hex characters at the start of the
- * output or right after the blank line `%B` leaves is a header; every other line belongs to the message above it,
- * and keeps its own number, because a line is the unit the rule is read in.
+ * Split `git log --format=%x00%H%x00%B` into one record per commit. The sentinel is the boundary, so a message
+ * that quotes a full sha stays inside the record it was written in; every line of it belongs to that commit and
+ * keeps its own number, because a line is the unit the rule is read in.
  * @param {string} text
  * @returns {{ sha: string, lines: string[] }[]}
  */
 export function parseLog(text) {
+  const pieces = String(text ?? '').split(SENTINEL);
   const commits = [];
-  let current = null;
-  let previous = '';
 
-  for (const raw of String(text ?? '').split('\n')) {
-    // A message written on Windows is not a different message: the carriage return is the line ending, never a
-    // byte of the line the rule reads.
-    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
-
-    if (HEADER.test(line) && (current === null || previous === '')) {
-      current = { sha: line, lines: [] };
-      commits.push(current);
-    } else if (current !== null) {
-      current.lines.push(line);
-    }
-    previous = line;
+  // Each record opens with its own sentinel, so from index 1 the pieces pair up as (sha, message). The piece
+  // before the first sentinel is whatever git printed ahead of the first record, which is nothing.
+  for (let index = 1; index + 1 < pieces.length; index += 2) {
+    const sha = pieces[index].trim();
+    // A piece that is not a full sha is not a record: skipping it loses a commit, while reading it as one would
+    // attribute its message to a commit that never carried it.
+    if (!SHA.test(sha)) continue;
+    commits.push({ sha, lines: messageLines(pieces[index + 1]) });
   }
 
   return commits;
+}
+
+/**
+ * One raw message as the lines the rule reads. The carriage return is the line ending and never a byte of the
+ * line: a message written on Windows is not a different message, and a `\r` left on the line would be a byte
+ * after a redacted placeholder that ends it, hiding an offence `docs/testing.md` refuses.
+ * @param {string} body
+ * @returns {string[]}
+ */
+function messageLines(body) {
+  return String(body)
+    .split('\n')
+    .map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
 }
 
 /**

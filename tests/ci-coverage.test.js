@@ -272,6 +272,15 @@ test('the policy reads the labels the pull request has now, not the ones the eve
 });
 
 /**
+ * A job header: the key at the indentation jobs are declared at. Matched a line at a time and over a whole block,
+ * so one definition serves both the boundary search and an assertion that a block stayed inside its own job.
+ */
+const JOB_HEADER = /^ {2}[a-z0-9-]+:$/m;
+
+/** A step marker: the list item at the indentation this workflow declares its steps at. */
+const STEP_MARKER = /^ {6}- /;
+
+/**
  * One job's block: from its header to the next job header, so an assertion about a job cannot be
  * satisfied by a line that belongs to another one.
  * @param {string} name
@@ -282,12 +291,27 @@ function jobBlock(name) {
   const start = lines.findIndex((line) => line === `  ${name}:`);
   assert.notEqual(start, -1, `ci.yml declares no ${name} job`);
 
-  const end = lines.findIndex((line, index) => index > start && /^ {2}[a-z0-9-]+:$/.test(line));
+  const end = lines.findIndex((line, index) => index > start && JOB_HEADER.test(line));
   return lines.slice(start, end === -1 ? undefined : end).join('\n');
 }
 
 /**
- * One step's block in a workflow: from its `- name:` line to the next step's, so an assertion about a
+ * One list item's block in a workflow: from its own line to the next step marker or the next job header,
+ * whichever comes first, so an assertion about a step cannot be satisfied by a line that belongs to
+ * another one — including a job below it, which is what a block ending only at the next `- name:` swallowed.
+ * @param {string[]} lines
+ * @param {number} start
+ * @returns {string}
+ */
+function blockAt(lines, start) {
+  const end = lines.findIndex(
+    (line, index) => index > start && (STEP_MARKER.test(line) || JOB_HEADER.test(line)),
+  );
+  return lines.slice(start, end === -1 ? undefined : end).join('\n');
+}
+
+/**
+ * One step's block in a workflow: from its `- name:` line to the next step or job, so an assertion about a
  * step cannot be satisfied by a line that belongs to another one.
  * @param {string} workflow
  * @param {string} name
@@ -298,8 +322,7 @@ function stepBlock(workflow, name) {
   const start = lines.findIndex((line) => line === `      - name: ${name}`);
   assert.notEqual(start, -1, `the workflow declares no step named \`${name}\``);
 
-  const end = lines.findIndex((line, index) => index > start && line.startsWith('      - name:'));
-  return lines.slice(start, end === -1 ? undefined : end).join('\n');
+  return blockAt(lines, start);
 }
 
 test('the runtime claims are measured on a runner, by a job that declares the permission it proves', () => {
@@ -505,10 +528,25 @@ test('the range is the pair the workflow hands over, and HEAD when it hands over
   );
 });
 
+/**
+ * `git log --format=%x00%H%x00%B` as `git log` prints it: a sentinel, the full sha, a sentinel, the raw message,
+ * and the newline git appends after every record. `ending` is the line ending the message was written with, so one
+ * fixture shape serves both the platform it was typed on and the one it is read on.
+ * @param {[string, string[]][]} records
+ * @param {string} [ending]
+ * @returns {string}
+ */
+function logOf(records, ending = '\n') {
+  return records.map(([sha, lines]) => `\0${sha}\0${lines.join(ending)}${ending}\n`).join('');
+}
+
 test('every offending message line is reported with its commit and its line, and never the segment', () => {
   const first = 'a'.repeat(40);
   const second = 'b'.repeat(40);
-  const log = [first, 'docs: a clean subject', '', MESSAGE_PATH, '', second, `feat: ${MESSAGE_PATH}`].join('\n');
+  const log = logOf([
+    [first, ['docs: a clean subject', '', MESSAGE_PATH]],
+    [second, [`feat: ${MESSAGE_PATH}`]],
+  ]);
 
   const { ok, problems } = checkMessages(parseLog(log));
 
@@ -525,8 +563,49 @@ test('every offending message line is reported with its commit and its line, and
 });
 
 test('a message whose home directory is the placeholder is not a problem', () => {
-  const log = ['c'.repeat(40), `docs: the capture writes ${MESSAGE_PLACEHOLDER} in the file`].join('\n');
+  const log = logOf([['c'.repeat(40), [`docs: the capture writes ${MESSAGE_PLACEHOLDER} in the file`]]]);
   assert.deepEqual(checkMessages(parseLog(log)), { ok: true, problems: [] });
+});
+
+test('a message written on Windows is read as its lines, so a redacted paste that ends one is still an offence', () => {
+  // A redacted paste that reaches the end of its line has no byte after it to say where the segment stopped,
+  // which is why `docs/testing.md` refuses it. A carriage return left on the line is a byte after it, and it
+  // would hide exactly that offence on the platform the paste was made on.
+  const sha = 'd'.repeat(40);
+  const redacted = ['C:', '\\', 'Users', '\\', '<user>'].join('');
+  const log = logOf([[sha, ['docs: the capture', '', `Pasted: ${redacted}`]]], '\r\n');
+
+  const { ok, problems } = checkMessages(parseLog(log));
+
+  assert.equal(ok, false, 'a CRLF message whose line ends on the placeholder was read as clean');
+  assert.equal(problems.length, 1, `expected only the home-path problem, got: ${problems.join(' | ')}`);
+  assert.match(problems[0], new RegExp(`^${sha.slice(0, 7)} line 3: `), 'the line is not located');
+  assert.match(problems[0], /reaches the end of the line: yes/);
+});
+
+test('a message quoting a full sha on its own line stays one commit, and the red names the right one', (t) => {
+  // Records are delimited by a sentinel, never by a line that looks like a header. A body quoting a full sha on a
+  // line of its own, with the pasted path below it, used to start a phantom commit named by the quote: the red
+  // pointed at a commit that carries none of that text and at the wrong line of the wrong message.
+  const directory = repository(t);
+  commit(directory, 'docs: a clean message');
+  const quoted = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).stdout.trim();
+  const sha = commit(directory, `docs: the capture\n\n${quoted}\n\n${MESSAGE_PATH}`);
+
+  const result = checked(directory, { PR_HEAD: 'HEAD' });
+
+  assert.equal(result.status, 1, `expected the check to refuse:\n${result.stdout}${result.stderr}`);
+  assert.match(
+    result.stderr,
+    new RegExp(`^check-commits: ${sha.slice(0, 7)} line 5: `, 'm'),
+    'the path below the quoted sha is not located on the commit that carries it',
+  );
+  assert.doesNotMatch(
+    result.stderr,
+    new RegExp(`^check-commits: ${quoted.slice(0, 7)} `, 'm'),
+    'the red names the commit the quote refers to, which carries none of this text',
+  );
+  assert.equal(result.stderr.match(/^check-commits: .* line \d+: /gm)?.length, 1, 'one line offends, so one problem');
 });
 
 test('a git that cannot answer is a problem, never an empty list', () => {
@@ -594,8 +673,11 @@ test('the message check runs over full history on a pull request, and on a push 
   const lines = job.split('\n');
   const checkout = lines.findIndex((line) => /^ {6}- uses: actions\/checkout@[0-9a-f]{40} # v/.test(line));
   assert.notEqual(checkout, -1, 'the pr-policy job does not check the repository out');
-  assert.ok(
-    lines.slice(checkout, checkout + 5).some((line) => /^ {10}fetch-depth: 0$/.test(line)),
+  // Scoped to the checkout step's own block, never a window of lines below it: a window is satisfied by the
+  // same key set on the step that follows, and `fetch-depth` under `setup-node` fetches nothing.
+  assert.match(
+    blockAt(lines, checkout),
+    /^ {10}fetch-depth: 0$/m,
     'the pr-policy checkout is shallow, so the message check measures one commit or none',
   );
 
@@ -628,4 +710,16 @@ test('the message check runs over full history on a pull request, and on a push 
     /^ {8}if: github\.event_name == 'pull_request'$/m,
     'the pull request policy runs on a push, where it has no body and no labels to read',
   );
+
+  // The label read is load-bearing for the same reason and on its own: the job runs on a push now, and a push
+  // carries no pull request number, so an unguarded `gh pr view ""` fails every direct push to `main`.
+  assert.match(
+    stepBlock(CI, 'the labels the pull request has now'),
+    /^ {8}if: github\.event_name == 'pull_request'$/m,
+    'the labels step runs on a push, where the pull request number it reads does not exist',
+  );
+
+  // This is the job's last step, and `stepBlock` ends at the job's own edge as well as at the next step: a block
+  // that ran into `runtime-claims` would let another job's lines satisfy an assertion about this one.
+  assert.doesNotMatch(push, JOB_HEADER, 'the step block ran past its job, into the job below it');
 });

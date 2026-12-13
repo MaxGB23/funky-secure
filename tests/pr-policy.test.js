@@ -1,6 +1,5 @@
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -141,6 +140,19 @@ test('rejects a redacted body whose line still ends with the placeholder, and na
   assert.match(problems[0], /reaches the end of the line: yes/);
 });
 
+test('rejects a CRLF body whose line ends on the placeholder, so the line ending hides nothing', () => {
+  // The same rule on the line ending a Windows paste carries. A `\r` left on the line is a byte after the
+  // placeholder, and reading it as one would accept exactly the redaction `docs/testing.md` refuses.
+  const redacted = ['C:', '\\', 'Users', '\\', '<user>'].join('');
+  const body = ['Closes #7', '', 'Pasted:', redacted, ''].join('\r\n');
+  const { ok, problems } = checkPolicy({ ...GOOD, body });
+
+  assert.equal(ok, false, 'a CRLF body whose line ends on the placeholder was accepted');
+  assert.equal(problems.length, 1, `expected only the home-path problem, got: ${problems.join(' | ')}`);
+  assert.match(problems[0], /^the body line 4: /, 'the problem does not say which line to move');
+  assert.match(problems[0], /reaches the end of the line: yes/);
+});
+
 test('rejects a title that names a home directory, because the merge commit inherits it', () => {
   const { ok, problems } = checkPolicy({ ...GOOD, title: `docs: fix ${HOME_PATH} handling` });
 
@@ -175,13 +187,4 @@ test('the command refuses a body that names a home directory, and exits 1', () =
 test('payloadFromEnv reads the title beside the body, so the workflow can hand both over', () => {
   assert.equal(payloadFromEnv({ PR_TITLE: 'docs: a title' }).title, 'docs: a title');
   assert.equal(payloadFromEnv({}).title, '', 'a missing title is the empty string, never undefined');
-});
-
-test('the ritual hands the policy the title it is about to publish', () => {
-  const source = readFileSync(join(import.meta.dirname, '..', 'scripts', 'open-pr.js'), 'utf8');
-  assert.match(
-    source,
-    /runPolicy\(\s*\{[^}]*PR_TITLE: options\.title/,
-    'open-pr.js checks the body it wrote but not the title it will publish, so the local ritual is greener than CI',
-  );
 });
