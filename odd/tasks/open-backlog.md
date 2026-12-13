@@ -50,8 +50,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
-| `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
-| `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
@@ -375,45 +373,6 @@ allowlist unchanged, and the rows `docs/validation.md` can then delete actually 
 
 **Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
 
-## B25 — Nothing reads a home path in a body or a message
-
-**Problem.** Every direction in `B21` reads the tree. A pull request body, an issue body and a commit message are
-not the tree, and they are indexed, public and permanent. `scripts/check-pr-policy.js` already receives the body and
-reads it for an issue link and a label; nothing looks for a home path in it.
-
-**Justification.** It is the most likely vector of all: pasting tool output into a body costs nothing, and `B21`'s
-own PRs did exactly that with paths and command output. A gate over the tree cannot see any of it.
-
-**Success criterion.** `check-pr-policy.js` refuses a body carrying a `Users` segment outside the eight placeholders
-— reading the list from `docs/testing.md`, as the tree gate does — with a mutation proving it; and a CI step reads
-the commit messages of the pull request range and applies the same rule.
-
-**Cost, honestly.** The body half is small, in a script that already has the text. The message half needs a step over
-`git log` for the range and a decision on whether a red blocks the pull request or only warns.
-
-**Trigger.** The next pull request that pastes tool output.
-
-**Docs.** Modifies `scripts/check-pr-policy.js` and its workflow, `docs/validation.md`; creates the message step.
-
-## B26 — Nothing catches it before the commit
-
-**Problem.** There is no hook of any kind, so the first look is CI, after the commit exists and after the push. The
-gate itself runs in 451 ms when it is run alone, which is fast enough to sit before a commit.
-
-**Justification.** A commit is cheap to prevent and history is not; `B21` spent effort removing what a hook would have
-stopped on the way in.
-
-**Success criterion.** A versioned `.githooks/pre-commit` running the gate alone, `core.hooksPath` named in
-`CONTRIBUTING.md` with the one command that enables it, and the same page saying plainly that `--no-verify` skips it.
-The repository keeps its zero-dependency rule: a hook is a shell script, not a package.
-
-**Cost, honestly.** Small, and honest about its limit: a hook only exists once a contributor configures it, and any
-contributor may skip it. It narrows the window; it does not close it.
-
-**Trigger.** The owner's word. It is an ergonomics change, not a gate.
-
-**Docs.** Creates `.githooks/pre-commit`; modifies `CONTRIBUTING.md`.
-
 ## B27 — The redirect that isolates the machine is itself untested
 
 **Problem.** `tests/rules/quarantine.test.js` now points `LOCALAPPDATA`, `XDG_CONFIG_HOME` and `APPDATA` at one
@@ -675,3 +634,11 @@ a bot comment, which is a different product decision.
   the release note, a direct push to `main`, and the issue body. The first four are now covered or declared; the
   issue body is `B30`, because it is the one a stranger writes and a maintainer can edit in place, which makes a
   checklist a better mechanism than a workflow.
+- L24 — `B25` and `B26` landed, 2026-12-12: `#680` (`49ecac2`, the gate) and the pull request that carries this
+  line (the hook). One scanner now serves four readers — the tree gate, the pull request policy (body and title),
+  the message check and the pre-commit hook — and the hook judges the **index**, because a staged blob cleaned
+  afterwards would commit the leak through a green hook. Two judges broke the first plan and two broke the code:
+  an unpinnable message check over a range the checkout could not see, a hook git would have skipped on POSIX, a
+  CRLF line ending that silently accepted the paste the rule refuses, and an exit code nothing asserted. The issue
+  body is `B30`, and the family is enumerated in `odd/tasks/what-no-gate-sees.md` so the next reader knows what was
+  waived on purpose.
