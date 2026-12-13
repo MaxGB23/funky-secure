@@ -276,7 +276,7 @@ not.
 | `scripts/gen-golden.js` | regenerates `tests/golden/*.json` with a deterministic collector (RFC 15.2) |
 | `scripts/check-commits.js` | every commit message in a range against the home-path rule; a range git cannot read fails instead of answering as if it held no commits |
 | `scripts/check-pr-policy.js` | the issue link, single `type:*` label, branch-name and home-path gate over the body and the title (RFC 17 aside, `CONTRIBUTING.md`) |
-| `scripts/home-path.js` | the pattern, the allowlist and the line scan the tree gate, the policy and the message check share: one rule, three readers |
+| `scripts/home-path.js` | the pattern, the allowlist and the line scan the tree gate, the policy, the message check and the hook share: one rule, four readers |
 | `scripts/check-staged.js` | the same rule over the **index**, for the pre-commit hook: a staged blob cleaned in the working tree afterwards still fails |
 | `.githooks/pre-commit` | the opt-in hook that runs the staged check before a commit; mode `100755`, and `core.hooksPath` is per clone |
 | `scripts/release-guard.js` | the tag/version check and the packed-file check of RFC 17.3-17.4 |

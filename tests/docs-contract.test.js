@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { COMMANDS, FLAGS, renderHelp } from '../src/cli.js';
-import { HOME, PLACEHOLDERS, scanLine } from '../scripts/home-path.js';
+import { HOME, PLACEHOLDERS, scanLine, scanText } from '../scripts/home-path.js';
 import { trackedFiles } from '../src/lib/git.js';
 import { createCollector } from '../src/lib/probes.js';
 import { catalog } from '../src/rules/index.js';
@@ -592,15 +592,15 @@ test('no tracked file names a home directory that is not a placeholder', async (
     }
     compared += 1;
 
-    // A line is the unit, so a match may not cross a line break: a path wrapped across two lines is the two
-    // halves it is, and the halves are what this reads.
-    for (const [index, line] of text.split('\n').entries()) {
-      const scanned = scanLine(line);
-      hits += scanned.hits;
-      for (const offence of scanned.offences) {
-        offences.push(`${file}:${index + 1}:${offence.column} — ${offence.message}`);
-        if (offence.placeholderTail) placeholderTails += 1;
-      }
+    // The split, the terminator and the scan are `scripts/home-path.js`'s (`F8`): a copy of them here was a second
+    // rule, and the copy could not see a carriage return the index keeps. A line is still the unit, so a match may
+    // not cross a line break: a path wrapped across two lines is the two halves it is, and the halves are what this
+    // reads. The counters and the message shape are this gate's, unchanged.
+    const scanned = scanText(text);
+    hits += scanned.hits;
+    for (const offence of scanned.offences) {
+      offences.push(`${file}:${offence.line}:${offence.column} — ${offence.message}`);
+      if (offence.placeholderTail) placeholderTails += 1;
     }
   }
 
@@ -621,5 +621,78 @@ test('no tracked file names a home directory that is not a placeholder', async (
         : []),
       'a real home directory is written <user> in the file; it is never an entry above',
     ].join('\n'),
+  );
+});
+
+/// The rule the gate above reads, proved at its own boundary: a text block is split into lines, one terminator is
+/// not part of a line, and an offence keeps its line number. A tracked CRLF fixture cannot make this case — the gate
+/// this file is would refuse it — so the block is a string assembled here, a piece at a time, the way every other
+/// fixture in this repository is (`S4`).
+
+/** A home path ending with the placeholder: the shape a capture pasted at the end of a line arrives in. */
+const PLACEHOLDER_TAIL = ['C:', '\\', 'Users', '\\', ['<', 'user', '>'].join('')].join('');
+
+test('scanText reads a CRLF line without its terminator, so the placeholder that ends it still offends', () => {
+  const scanned = scanText(`a\r\nPasted: ${PLACEHOLDER_TAIL}\r\n`);
+
+  assert.equal(scanned.hits, 1, `${scanned.hits} hit(s) over a line carrying one home path, and it must be one`);
+  assert.equal(
+    scanned.offences.length,
+    1,
+    `${scanned.offences.length} offence(s) over a line that ends with the placeholder: the carriage return git printed after it is the terminator, not the byte that makes the capture a path`,
+  );
+  assert.equal(
+    scanned.offences[0].line,
+    2,
+    `the offence is reported at line ${scanned.offences[0].line}, and the offending line is the second one`,
+  );
+  assert.match(
+    scanned.offences[0].message,
+    /reaches the end of the line: yes/,
+    `the offence is not the one a line ending in the placeholder earns: ${scanned.offences[0].message}`,
+  );
+});
+
+test('the same block with LF terminators reports the same offence, because the terminator is not the finding', () => {
+  const lf = scanText(`a\nPasted: ${PLACEHOLDER_TAIL}\n`);
+  const crlf = scanText(`a\r\nPasted: ${PLACEHOLDER_TAIL}\r\n`);
+
+  assert.equal(lf.offences.length, 1, `${lf.offences.length} offence(s) over an LF block that ends with the placeholder`);
+  assert.equal(lf.offences[0].line, 2, `the LF offence is reported at line ${lf.offences[0].line}`);
+  assert.deepEqual(
+    lf.offences,
+    crlf.offences,
+    'the two terminators describe different offences, so one of them is being read as content',
+  );
+});
+
+/// Two readings of the same byte, and only one of them is the rule: a carriage return is a terminator where it ends
+/// the line and content everywhere else. The control below is deliberately green under either strip, so it pins the
+/// reading rather than the code; the case after it is the one that tells the two strips apart.
+
+test('a carriage return followed by content is content, and this control answers the same under either strip', () => {
+  const scanned = scanText(`a\r\nPasted: ${PLACEHOLDER_TAIL}\rX\r\n`);
+
+  assert.equal(scanned.hits, 1, `${scanned.hits} hit(s) over a line carrying one home path, and it must be one`);
+  assert.equal(
+    scanned.offences.length,
+    0,
+    `${scanned.offences.length} offence(s) over a placeholder with content after it: a capture that does not reach the end of its line is the accepted form, and this control is deliberately green under a \`\\r$\` strip and under a global one — it pins the reading, not the strip`,
+  );
+  assert.equal(
+    scanned.hits,
+    1,
+    'the hit is not what is at stake here: the placeholder is accepted because the line continues, whatever was stripped',
+  );
+});
+
+test('exactly one terminator is removed, so a line ending in two carriage returns keeps the second as content', () => {
+  const scanned = scanText(`a\r\nPasted: ${PLACEHOLDER_TAIL}\r\r\n`);
+
+  assert.equal(scanned.hits, 1, `${scanned.hits} hit(s) over a line carrying one home path, and it must be one`);
+  assert.equal(
+    scanned.offences.length,
+    0,
+    `${scanned.offences.length} offence(s) over a line ending \`\\r\\r\`: one terminator is removed, and the second carriage return is content — a strip that removed both would leave the placeholder at the end of the line and report an offence here, which is the declared limitation rather than a finding`,
   );
 });

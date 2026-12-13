@@ -3,8 +3,9 @@
  *
  * The tree gate reads tracked files. A commit message is not the tree, and it is where a pasted path survives
  * longest: indexed, public, permanent, and inherited by every clone. This reads every message in a range and
- * applies the same rule the tree gate applies — the pattern, the allowlist and the line scan are
- * `scripts/home-path.js`, imported and never restated (`S1`).
+ * applies the same rule the tree gate applies: `scanLine` from `scripts/home-path.js`, imported and never
+ * restated (`S1`). The pattern and the allowlist stay with the tree gate, which holds them against the page that
+ * owns them.
  *
  * **A range it cannot read fails the job.** `git log` over a branch that was never fetched, a shallow clone or a
  * base that does not exist answers nothing, and answering nothing looks exactly like a clean history. `L3` of the
