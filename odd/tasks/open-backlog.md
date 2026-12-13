@@ -330,29 +330,6 @@ saying the limit stands as measured for the shapes that were tested.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
 
-## B28 — A remediation command carries the absolute root
-
-**Problem.** `spellAtRoot` prints `(cd "<root>" && pnpm install)` with the absolute root, because a relative
-spelling after a grouped `cd` resolves one level above it and never runs. When the repository sits under the
-home directory — the common case on a developer machine — that line carries the account, in the default report
-and behind `--verbose` alike, and it is the one line whose purpose is to be pasted.
-
-**Justification.** Every other surface now substitutes `<user>` (`B23`). This one cannot: a placeholder inside a
-command is not a command. The batch that closed the account everywhere declared this surface and excluded it by
-name from its acceptance test, rather than leaving a silence that reads as an oversight.
-
-**Success criterion.** The command names the root without the account — the distance `pathsAtCwd` already
-computes, or an explicit `--root` — and stays pasteable on `cmd` and on `bash`, with one test that pastes it and
-one that proves no home segment reaches stdout.
-
-**Cost, honestly.** Small code, real risk: the absolute spelling is idempotent and the relative one is not, which
-is why it was chosen. The change has to prove both shells and both root shapes, or it trades a leak for a command
-that silently runs in the wrong directory.
-
-**Trigger.** The next edit to the command spelling, or the owner's word.
-
-**Docs.** Modifies `src/lib/render-human.js` (`spellAtRoot`), `tests/report.test.js`, `docs/spec/report.md` 10.3.
-
 ## B24 — The gate knows one spelling of home
 
 **Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
@@ -393,6 +370,29 @@ must either branch on the major or assert the pair; that branch is the work, not
 **Trigger.** The next pnpm major bump, or the next edit to `tests/rules/quarantine.test.js`.
 
 **Docs.** Modifies `tests/rules/quarantine.test.js`; records the answer in `docs/decisions.md` under `I-119`.
+
+## B28 — A remediation command carries the absolute root
+
+**Problem.** `spellAtRoot` prints `(cd "<root>" && pnpm install)` with the absolute root, because a relative
+spelling after a grouped `cd` resolves one level above it and never runs. When the repository sits under the
+home directory — the common case on a developer machine — that line carries the account, in the default report
+and behind `--verbose` alike, and it is the one line whose purpose is to be pasted.
+
+**Justification.** Every other surface now substitutes `<user>` (`B23`). This one cannot: a placeholder inside a
+command is not a command. The batch that closed the account everywhere declared this surface and excluded it by
+name from its acceptance test, rather than leaving a silence that reads as an oversight.
+
+**Success criterion.** The command names the root without the account — the distance `pathsAtCwd` already
+computes, or an explicit `--root` — and stays pasteable on `cmd` and on `bash`, with one test that pastes it and
+one that proves no home segment reaches stdout.
+
+**Cost, honestly.** Small code, real risk: the absolute spelling is idempotent and the relative one is not, which
+is why it was chosen. The change has to prove both shells and both root shapes, or it trades a leak for a command
+that silently runs in the wrong directory.
+
+**Trigger.** The next edit to the command spelling, or the owner's word.
+
+**Docs.** Modifies `src/lib/render-human.js` (`spellAtRoot`), `tests/report.test.js`, `docs/spec/report.md` 10.3.
 
 ## B29 — The command block says three things about the version and the count
 
