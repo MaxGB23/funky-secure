@@ -48,6 +48,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B19` | The shell matrix: `cd`, `cd /d`, `pushd` and `-C` per shell and root shape | — | the worker returns, or the owner retires it | field |
 | `B28` | A remediation command keeps the absolute root, so a capture taken from below it still carries the account | — | the next edit to the command spelling | delivery |
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
+| `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B25` | Nothing reads a home path in a pull request body or a commit message | — | the next PR that pastes tool output | delivery |
 | `B26` | Nothing catches it before the commit; CI is the first look, after the push | — | the owner's word; optional by nature | docs |
@@ -460,6 +461,27 @@ command, at the same version" or its reader loses the number. That is a word mor
 
 **Docs.** Modifies `README.md` (packed); the drift test already pins the order.
 
+## B30 — The issue body is the one surface nothing reads
+
+**Problem.** `CONTRIBUTING.md`'s bug checklist asks for "the exact command, its full output, and the exit code" —
+so the canonical first paste of a real terminal, with the user's own account in it, is an issue body. No workflow
+reads it, and `B25` covers the pull request body, the title and the commit messages, not this.
+
+**Justification.** It is the surface a stranger reaches first and the one the project cannot edit for them. It is
+also editable in place, which is the difference that makes a gate less useful here than a habit: a maintainer can
+fix an issue in one click, and the checklist is where the habit is written.
+
+**Success criterion.** The bug checklist demands `<user>` for pasted output, beside the sentence that asks for the
+output at all; and an issue template field says it in the form itself, where a person is filling it in. A gate is
+the alternative if the habit is not enough, and it needs an `issues` workflow and a maintainer who can run it.
+
+**Cost, honestly.** Minutes for the template and the checklist; a gate over every issue is a workflow, a token and
+a bot comment, which is a different product decision.
+
+**Trigger.** The next edit to the issue templates, or the next issue that pastes a real path.
+
+**Docs.** Modifies `.github/ISSUE_TEMPLATE/bug_report.yml` and `CONTRIBUTING.md`.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -648,3 +670,8 @@ command, at the same version" or its reader loses the number. That is a word mor
   catalog rule off (`src/lib/policy.js`, `PRESET_SEVERITY`). The pin is deliberate — `README.md:103` keeps one
   editable place for a release — but it landed on the secondary line. `B29` records both, with the split that
   keeps one edit: pin the line a reader copies first, and name the count the preset actually runs.
+- L23 — `B25` and `B26` were written from `L18`, and the batch that carries them found the family larger than the
+  two rows said: the pull request title (GitHub writes it into the merge commit message), the reviewer's comment,
+  the release note, a direct push to `main`, and the issue body. The first four are now covered or declared; the
+  issue body is `B30`, because it is the one a stranger writes and a maintainer can edit in place, which makes a
+  checklist a better mechanism than a workflow.
