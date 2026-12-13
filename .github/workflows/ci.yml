@@ -102,10 +102,17 @@ jobs:
   pr-policy:
     # A draft is not a candidate yet: the policy judges a pull request that may merge, so the job skips a
     # draft and `ready_for_review` is what fires the run that decides.
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    # A push to the default branch is not a pull request and skips every pull-request gate, which is why the
+    # commit-message check runs here on both events: a direct push to `main` is the case nobody reviews.
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     steps:
+      # Full history, on this job alone: the message check reads a range, and a shallow checkout holds one
+      # commit — so `base.sha..HEAD` would fail or measure nothing and the step would be green over zero
+      # messages, which is worse than no step at all.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -118,6 +125,7 @@ jobs:
       # answer as if the pull request had none.
       - name: the labels the pull request has now
         id: labels
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -125,12 +133,32 @@ jobs:
           set -euo pipefail
           names=$(timeout 60 gh pr view "$PR_NUMBER" --json labels --jq '[.labels[].name] | join(",")')
           echo "names=$names" >> "$GITHUB_OUTPUT"
+      # Guarded to a pull request: a push carries no body, no labels and no head ref, so this step would fail
+      # for a reason that is not the message — and its red would be the one a contributor reads.
       - name: pull request policy
+        if: github.event_name == 'pull_request'
         run: node scripts/check-pr-policy.js
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
           PR_LABELS: ${{ steps.labels.outputs.names }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      # A commit message is a surface no gate over the tree can read (`B25`). The range is the pull request's
+      # base to the commit that was checked out, over the full history the checkout above fetched.
+      - name: the commit messages of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.sha }}
+        run: node scripts/check-commits.js
+      # The push half: `before` is the commit this push lands on top of, and the check fails the job when the
+      # range cannot be read instead of answering as if it held no commits.
+      - name: the commit messages of a push
+        if: github.event_name == 'push'
+        env:
+          PR_BASE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.sha }}
+        run: node scripts/check-commits.js
 
   runtime-claims:
     # Three claims `docs/validation.md` used to leave to a static reading, measured on one runner. The
