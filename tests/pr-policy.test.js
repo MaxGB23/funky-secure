@@ -57,7 +57,7 @@ test('the command reports every problem at once and exits 1', () => {
   assert.equal(stderr.text.match(/^pr-policy: /gm)?.length, 4, 'three problems plus the pointer to CONTRIBUTING.md');
 });
 
-test('payloadFromEnv trims labels and ignores the empty string', () => {
+test('a label list is trimmed and an empty entry is dropped', () => {
   assert.deepEqual(payloadFromEnv({ PR_LABELS: ' type:docs , ,status:approved ' }), {
     body: '',
     title: '',
@@ -184,7 +184,7 @@ test('the command refuses a body that names a home directory, and exits 1', () =
   assert.doesNotMatch(stderr.text, new RegExp(SEGMENT));
 });
 
-test('payloadFromEnv reads the title beside the body, so the workflow can hand both over', () => {
+test('a title is handed to the policy beside the body, and a missing one is empty, never undefined', () => {
   assert.equal(payloadFromEnv({ PR_TITLE: 'docs: a title' }).title, 'docs: a title');
   assert.equal(payloadFromEnv({}).title, '', 'a missing title is the empty string, never undefined');
 });
