@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { COMMANDS, FLAGS, renderHelp } from '../src/cli.js';
+import { HOME, PLACEHOLDERS, scanLine } from '../scripts/home-path.js';
 import { trackedFiles } from '../src/lib/git.js';
 import { createCollector } from '../src/lib/probes.js';
 import { catalog } from '../src/rules/index.js';
@@ -490,45 +491,13 @@ test('the packed set §17.4 enumerates is `files` plus what npm always packs', (
 /// cannot decide it, and it reads it through `git`, the one process this file spawns: the set that comes back is
 /// the input under test, not ambient state.
 
-/** The pattern `S3` pins, with its two alternatives named rather than left to one character class. */
-const HOME = /Users[\\/]+(<[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)/gi;
-
-/**
- * Every segment a hit may carry, compared for equality with the capture and never by prefix, so `members` is
- * not `me`. The criterion the list is admitted by, and the defence of each entry, are in `docs/testing.md`
- * beside the admission rule; a real home directory is written `<user>` and is never added here.
- */
-const PLACEHOLDERS = ['…', '...', 'you', 'me', 'someone', '<user>', '<name>', '<username>'];
+/// The pattern, the allowlist and the line scan moved to `scripts/home-path.js` (`S1` of
+/// `odd/tasks/what-no-gate-sees.md`, `I-121`): two readers cannot disagree about a rule one module owns.
+/// **The fixtures stay here.** They are the proof that the pattern works, and moving them beside the pattern
+/// would let one edit weaken both, in a file nothing can redden.
 
 /** The smallest tracked set this gate is written for: a smaller answer came from the wrong directory. */
 const TRACKED_FLOOR = 300;
-
-/**
- * What one line contributes to this gate: how many hits it carried, and the offences described without ever
- * printing the segment. Pure, and outside the test body, so the red path is proved on a string assembled here
- * instead of on a mutation somebody ran once by hand and never again.
- * @param {string} line
- * @returns {{ hits: number, offences: { column: number, message: string, placeholderTail: boolean }[] }}
- */
-function scanLine(line) {
-  const found = [...line.matchAll(HOME)];
-  const offences = [];
-  for (const match of found) {
-    const segment = match[1];
-    const atEnd = match.index + match[0].length === line.length;
-    // A placeholder is accepted where it finishes a path. A capture that reaches the end of the line has no
-    // byte after it to say where the segment stopped, and S3 makes that a defect in this gate: reported, never
-    // answered by accepting whatever it captured.
-    if (!atEnd && PLACEHOLDERS.includes(segment)) continue;
-    const tail = PLACEHOLDERS.find((entry) => segment.length > entry.length && segment.startsWith(entry));
-    offences.push({
-      column: match.index + 1,
-      placeholderTail: tail !== undefined,
-      message: `${found.length} hit${found.length === 1 ? '' : 's'} on this line, capture length ${segment.length}, reaches the end of the line: ${atEnd ? 'yes' : 'no'}${tail === undefined ? '' : `, and the capture is the placeholder ${tail} followed by ${segment.length - tail.length} more byte(s): a period after a placeholder is the line's to fix, not the list's`}`,
-    });
-  }
-  return { hits: found.length, offences };
-}
 
 test('no tracked file names a home directory that is not a placeholder', async () => {
   const collector = createCollector();
@@ -544,6 +513,23 @@ test('no tracked file names a home directory that is not a placeholder', async (
   assert.ok(
     files.length >= TRACKED_FLOOR,
     `git ls-files answers ${files.length} tracked files, and this gate is written for at least ${TRACKED_FLOOR}: a set that small is a listing taken from the wrong directory, and every assertion below would be green over almost nothing`,
+  );
+
+  // The allowlist's authority is the page, not this file (`S4`, `S2`): a ninth entry is admitted in
+  // `docs/testing.md` first, and a module array that drifted from the table would enforce a list nobody can
+  // find. The first cell of each row is what names placeholders; the prose cells quote file names.
+  const allowlistPage = read('docs', 'testing.md');
+  const tableStart = allowlistPage.indexOf('| Entry | Why it is not an account |');
+  assert.notEqual(tableStart, -1, 'docs/testing.md carries no placeholder table, so the allowlist has no page');
+  const documented = allowlistPage
+    .slice(tableStart, allowlistPage.indexOf('\n\n', tableStart))
+    .split('\n')
+    .filter((row) => row.startsWith('|') && !row.startsWith('| Entry') && !/^\|\s*-+/.test(row))
+    .flatMap((row) => [...row.split('|')[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  assert.deepEqual(
+    [...documented].sort(),
+    [...PLACEHOLDERS].sort(),
+    'the placeholder table in docs/testing.md and the allowlist this gate reads disagree: the page is the authority, and the module follows it',
   );
 
   // A gate that compares nothing is green for ever, so the pattern and the list are proved on a string
