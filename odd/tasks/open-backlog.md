@@ -50,6 +50,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
+| `B33` | `wait-for-ci` can report a pass from the wrong workflow run of a commit | — | the next release or merge that gates on `wait-for-ci` | tooling |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
@@ -463,6 +464,28 @@ the limitation.
 
 **Docs.** Modifies `scripts/check-staged.js` and `tests/githooks.test.js`; `docs/testing.md` if the limitation is
 described there.
+## B33 — The gate that read the wrong run
+
+**Problem.** `scripts/wait-for-ci.js` resolved commit `5fca896` to run `49082783094`, which is the `drift`
+workflow — one job, `newest-tools`, green — and reported `wait-for-ci: passed` while run `49082783039`, the
+`ci` workflow for the same commit, had `test-macos` failing. A commit can carry more than one run, and the tool
+takes one.
+
+**Justification.** It is the command this repository's own policy names as the way to wait for CI, and it answered
+about a different workflow than the one that tests the change. The parent merged a red pull request on that answer;
+the gate sentence in `CONTRIBUTING.md` was right and the tool was wrong, which is the harder failure to notice.
+
+**Success criterion.** Asked about a commit with several runs, the tool either reports every run's state or refuses
+to answer as a pass while any run for that commit is unfinished or red; and a case in `tests/wait-for-ci.test.js`
+proves both: two runs, one red, the answer is not `passed`.
+
+**Cost.** The run selector, the aggregation, and the cases around a commit with two workflows.
+
+**Trigger.** The next release or merge that gates on `wait-for-ci`.
+
+**Docs.** Modifies `scripts/wait-for-ci.js`, `tests/wait-for-ci.test.js`; `CONTRIBUTING.md` if the command's
+contract gains a clause.
+
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -687,3 +710,13 @@ described there.
   sentences), `R2-001` (the colon limitation), `R2-003` (this date), `R3-002` and `R4-002` (the fixture and its
   probe) — are recorded here because the row that defined them left the table on landing. `B32` owns the `-z` switch that
   would remove the colon limitation.
+
+- L27 — `B31` was merged red on `2026-12-13`: `#685` (`89598a3`) carries a `test-macos` failure, and the merge
+  went through because two things answered wrong. The parent's own gate printed `no-ok=3` and merged anyway; and
+  `scripts/wait-for-ci.js` had reported `passed` from the `drift` run of the same commit while the `ci` run was
+  red (`B33`). The macos leg itself is a third correction of one fixture: `GIT_INDEX_FILE` at junk, at a
+  directory, and under a regular file are hard failures on Windows and Linux and a silent empty index on macOS, and
+  `GIT_DIR` at a directory answers "not a git repository" on Windows while macOS exited 1 with nothing on stderr.
+  No fixture built from git's behaviour is portable, so `run()` now takes the reader and the case injects a
+  refusal: the subject was always the refusal, never git. Fixed forward rather than rewritten, because the merge
+  is public and the branch is the record.
