@@ -49,7 +49,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B28` | A remediation command keeps the absolute root, so a capture taken from below it still carries the account | — | the next edit to the command spelling | delivery |
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
-| `B31` | The hook accepts a CRLF line that ends with the placeholder, and four count/portability claims the reviewer called out | — | the next `scripts/check-staged.js` edit | docs |
+| `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
 | `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
@@ -442,33 +442,27 @@ a bot comment, which is a different product decision.
 
 **Docs.** Modifies `.github/ISSUE_TEMPLATE/bug_report.yml` and `CONTRIBUTING.md`.
 
-## B31 — The advisories the validator left, and the one that is a defect
+## B32 — The separator git already prints
 
-**Problem.** The review of `B25`/`B26` approved and burned, and left seven non-blocking findings. Six are claims to
-correct or fixtures to make portable; one is a false negative in the hook. `R4-001`: `parseGrep` passes a staged
-line to `scanLine` without stripping a trailing carriage return, so a CRLF-indexed line that ends with the
-placeholder is accepted by the pre-commit hook while the shared rule refuses it at end-of-line — the same class the
-pull request body reader already normalises.
+**Problem.** `scripts/check-staged.js` splits a `git grep` record at its first two colons, so a POSIX path that
+carries a colon is reported under a truncated name at line `0`. The comment now says what the command could have
+been told instead: `-z` / `--null` ends the path with a NUL, which is exactly the boundary this reader needs.
 
-**Justification.** The batch that closed the account everywhere should not leave a reader that is one byte more
-permissive than the rule it claims to apply. The other six are the difference between a record that can be trusted
-and one that has to be re-measured: `I-122` counts nine new cases where the file defines thirteen (`R2-004`), the
-module header says all four readers import three values when the staged reader imports one (`R2-002`), the colon-path
-limitation blames `git grep` for a separator it never asked for (`R2-001`), `L24` dates the landing later than the
-review it describes (`R2-003`), and two fixtures assume a PATH layout that usrmerge breaks (`R3-002`, `R4-002`).
+**Justification.** The limitation is declared and fails closed — the line is still scanned and still reported, and
+only its location is wrong — so it hides no leak. It is a row rather than a note because the fix is one flag and the
+shape it moves is the parser: `-z` changes `parseGrep`, its `unparsed` counting and the case in
+`tests/githooks.test.js` that pins the truncated name today.
 
-**Success criterion.** A staged CRLF line ending with the placeholder is refused, with the test that proves it red
-before the fix; `I-122` states the count the file defines; the header names what each reader actually imports; the
-colon-path limitation says what the command could have been told instead of what git does not offer; and the two
-PATH fixtures are built so `sh` survives the filter on a usrmerge host.
+**Success criterion.** With `-z`, a staged path carrying a colon is reported at its real path and its real line; the
+declared limitation is deleted from the module and from the case that pins it; no other record shape changes.
 
-**Cost.** One line in the scanner, one in the decision row, two comments, two fixtures. The judgement is in the
-fixtures: proving a missing interpreter without also removing the shell is the whole difficulty.
+**Cost.** One flag on `GREP_ARGS`, a parser that reads a NUL as the field boundary, and the case that stops pinning
+the limitation.
 
-**Trigger.** The next edit to `scripts/check-staged.js`, or any change to the PATH fixtures.
+**Trigger.** The next change to `parseGrep`'s record shape.
 
-**Docs.** Modifies `scripts/check-staged.js`, `tests/githooks.test.js`, `docs/decisions.md` (`I-122`).
-
+**Docs.** Modifies `scripts/check-staged.js` and `tests/githooks.test.js`; `docs/testing.md` if the limitation is
+described there.
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -678,3 +672,18 @@ fixtures: proving a missing interpreter without also removing the shell is the w
   found and `gentle-ai sync` run; the plan then entered through the provider verb, and `gentle_review_run` resumed
   the lineage through validation and acknowledgement. The seven advisories the validator left are `B31`, where the
   CRLF false negative is a defect and the rest is record-keeping.
+
+- L26 — `B31` landed, 2026-12-13 (UTC): the pull request that carries this line, whose two commits are
+  `fix(b31): read a line terminator as a terminator, not as content` and `docs(b31): the count a landing defines,
+  and the row that owns the -z switch`. `L24` said "landed, 2026-12-12" with no offset, so a reader in UTC dated the
+  landing a day early: `#680` merged `2026-12-13T02:23:35Z`, `#682` `2026-12-13T04:45:12Z`, the commits authored
+  `2026-12-12T20:23:35-06:00` .. `2026-12-12T22:18:07-06:00`; each value is one `gh pr view <n> --json mergedAt` or
+  one `git log -1 --format=%cI <sha>`. Three judge rounds refuted the plan 33 times and never the change: the
+  trigger was a CRLF blob `.gitattributes:4` never stages, the fixture named a host no CI leg is, the count was
+  pinned to a commit that did not exist yet, and the gate's own fix was untestable where it was placed. What
+  landed: one terminator stripped in `parseGrep`, the same rule as a pure `scanText` the tree gate calls, a
+  `PATH`-free no-node fixture, and four sentences about what each reader imports. It closes `#684`, and the seven
+  findings the validator left — `R4-001` (the CRLF false negative), `R2-004` (the count), `R2-002` (the import
+  sentences), `R2-001` (the colon limitation), `R2-003` (this date), `R3-002` and `R4-002` (the fixture and its
+  probe) — are recorded here because the row that defined them left the table on landing. `B32` owns the `-z` switch that
+  would remove the colon limitation.
