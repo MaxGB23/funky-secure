@@ -2,9 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
-import { decideGate, query, run, wait, PASS, FAIL, UNKNOWN } from '../scripts/wait-for-ci.js';
+import {
+  decideGate,
+  decideRuns,
+  query,
+  run,
+  wait,
+  childOptions,
+  PASS,
+  FAIL,
+  UNKNOWN,
+} from '../scripts/wait-for-ci.js';
 
-const COMPLETED = { databaseId: 42910167125, status: 'completed', conclusion: 'success' };
+const COMPLETED = { databaseId: 42910167125, status: 'completed', conclusion: 'success', workflowName: 'ci' };
+const DRIFT = { databaseId: 42910167100, status: 'completed', conclusion: 'success', workflowName: 'drift' };
 const MATRIX = [
   { name: 'pr-policy', conclusion: 'success' },
   { name: 'test (ubuntu-24.04, 22)', conclusion: 'success' },
@@ -21,19 +32,31 @@ function capture() {
   };
 }
 
-/** An exec whose answers are consumed in order, so a polling test can script attempt by attempt. */
-function scripted(answers) {
+/**
+ * A `gh` that answers by the shape of the call rather than by a scripted order, so a test states what
+ * the API says and not how many times the code asks. `runs` may be a function of the call count, for a
+ * commit whose runs appear one after another.
+ */
+function fakeGh({ runs = [COMPLETED], jobs = () => MATRIX, listError = null, viewError = null } = {}) {
   const calls = [];
+  let reads = 0;
   const exec = (args) => {
     calls.push(args.join(' '));
-    const answer = answers[Math.min(calls.length - 1, answers.length - 1)];
-    return typeof answer === 'string' ? { ok: false, stdout: answer } : answer;
+    if (args[0] === 'run' && args[1] === 'list') {
+      reads += 1;
+      if (listError !== null) return listError;
+      const value = typeof runs === 'function' ? runs(reads) : runs;
+      return { ok: true, stdout: JSON.stringify(value), stderr: '' };
+    }
+    if (args[0] === 'run' && args[1] === 'view') {
+      if (viewError !== null) return viewError;
+      const id = Number(args[2]);
+      return { ok: true, stdout: JSON.stringify({ jobs: jobs(id) }), stderr: '' };
+    }
+    return { ok: false, stdout: '', stderr: `unexpected call: ${args.join(' ')}` };
   };
   return { exec, calls };
 }
-
-const started = (runs) => ({ ok: true, stdout: JSON.stringify(runs) });
-const viewed = (jobs) => ({ ok: true, stdout: JSON.stringify({ jobs }) });
 
 test('passes when the run completed and every job is success, skipped or neutral', () => {
   const verdict = decideGate({ run: COMPLETED, jobs: [...MATRIX, { name: 'optional', conclusion: 'skipped' }] });
@@ -45,17 +68,20 @@ test('passes when the run completed and every job is success, skipped or neutral
 });
 
 test('fails when a job concluded failure', () => {
-  const verdict = decideGate({ run: { ...COMPLETED, conclusion: 'failure' }, jobs: [...MATRIX, { name: 'test (windows-2025, 22)', conclusion: 'failure' }] });
+  const verdict = decideGate({
+    run: { ...COMPLETED, conclusion: 'failure' },
+    jobs: [...MATRIX, { name: 'test (windows-2025, 22)', conclusion: 'failure' }],
+  });
 
   assert.equal(verdict.code, FAIL);
-  assert.match(verdict.reason, /1 job\(s\) outside/);
+  assert.match(verdict.reason, /1 job\(s\) concluded a failure/);
 });
 
 test('fails when the run says success but a job did not, because the gate is the matrix', () => {
   const verdict = decideGate({ run: COMPLETED, jobs: [{ name: 'pr-policy', conclusion: 'failure' }] });
 
   assert.equal(verdict.code, FAIL, 'the run summary is not the gate');
-  assert.match(verdict.reason, /outside success, skipped and neutral/);
+  assert.match(verdict.reason, /1 job\(s\) concluded a failure: pr-policy=failure/);
 });
 
 test('does not decide while the run is still going', () => {
@@ -71,29 +97,178 @@ test('does not decide without a run, and says so instead of blaming the matrix',
   assert.match(decideGate({}).reason, /no run for this commit yet/);
 });
 
+test('the incident shape: a green drift beside a red ci is not a pass', () => {
+  // `B33` itself: the newest run of any workflow was `drift`, green, and the command answered
+  // `passed` over the `ci` run that was red. The join is the rule the incident was made of.
+  const verdict = decideRuns([
+    { run: DRIFT, jobs: [{ name: 'newest-tools', conclusion: 'success' }] },
+    { run: COMPLETED, jobs: [{ name: 'test-macos (macos-26 arm64, node 24)', conclusion: 'failure' }] },
+  ]);
+
+  assert.equal(verdict.code, FAIL);
+  assert.notEqual(verdict.code, PASS);
+  assert.match(verdict.lines.join('\n'), /run 42910167125 ci: failed/);
+  assert.match(verdict.reason, /run 42910167125 ci/);
+});
+
+test('one green run and one unfinished run is unknown, not passed', () => {
+  const verdict = decideRuns([
+    { run: DRIFT, jobs: [{ name: 'newest-tools', conclusion: 'success' }] },
+    { run: { databaseId: 9, status: 'in_progress', conclusion: null, workflowName: 'ci' }, jobs: [] },
+  ]);
+
+  assert.equal(verdict.code, UNKNOWN);
+  assert.match(verdict.reason, /the run is in_progress/);
+});
+
+test('a job that never answered is unknown and names the state, not a failure', () => {
+  const verdict = decideGate({
+    run: COMPLETED,
+    jobs: [...MATRIX, { name: 'test-macos (macos-26 arm64, node 24)', conclusion: 'cancelled' }],
+  });
+
+  assert.equal(verdict.code, UNKNOWN, 'a job that never executed is not "it broke"');
+  assert.match(verdict.reason, /1 job\(s\) never answered: test-macos \(macos-26 arm64, node 24\)=cancelled/);
+});
+
+test('timed_out fails, and a missing conclusion is unknown', () => {
+  assert.equal(decideGate({ run: COMPLETED, jobs: [{ name: 'slow', conclusion: 'timed_out' }] }).code, FAIL);
+  const missing = decideGate({ run: COMPLETED, jobs: [{ name: 'mystery', conclusion: null }] });
+  assert.equal(missing.code, UNKNOWN);
+  assert.match(missing.reason, /mystery=no conclusion/);
+});
+
+test('a run that never started is a failure, not a wait', () => {
+  const verdict = decideGate({
+    run: { databaseId: 5, status: 'completed', conclusion: 'startup_failure' },
+    jobs: [],
+  });
+
+  assert.equal(verdict.code, FAIL);
+  assert.match(verdict.reason, /reports no job/);
+});
+
+test('action_required returns at once, because waiting will not change it', async () => {
+  const { exec } = fakeGh({
+    jobs: () => [...MATRIX, { name: 'release', conclusion: 'action_required' }],
+  });
+  const out = capture();
+  let slept = 0;
+
+  const code = await wait({
+    sha: 'a'.repeat(40),
+    exec,
+    sleep: async () => {
+      slept += 1;
+    },
+    out,
+    timeoutSeconds: 900,
+    intervalSeconds: 15,
+  });
+
+  assert.equal(code, UNKNOWN);
+  assert.equal(slept, 0, 'a state waiting cannot change must not spend the budget');
+  assert.match(out.text, /release=action_required/);
+  assert.match(out.text, /waiting will not change it/);
+});
+
+test('a terminal job beside an unfinished run still waits, because the sibling can go red', () => {
+  const verdict = decideRuns([
+    { run: COMPLETED, jobs: [{ name: 'release', conclusion: 'action_required' }] },
+    { run: { databaseId: 9, status: 'in_progress', conclusion: null, workflowName: 'ci' }, jobs: [] },
+  ]);
+
+  assert.equal(verdict.code, UNKNOWN);
+  assert.notEqual(verdict.stuck, true, 'a sibling that can still resolve keeps the wait alive');
+});
+
+test('a jobless run awaiting approval returns at once, and names why', () => {
+  for (const conclusion of ['action_required', 'stale']) {
+    const verdict = decideGate({
+      run: { databaseId: 6, status: 'completed', conclusion },
+      jobs: [],
+    });
+    assert.equal(verdict.code, UNKNOWN);
+    assert.equal(verdict.stuck, true, `a run concluding ${conclusion} never starts by waiting`);
+    assert.match(verdict.reason, /waiting will not change it/);
+  }
+});
+
+test('a terminal job beside a cancelled job in one run still waits', () => {
+  const verdict = decideGate({
+    run: COMPLETED,
+    jobs: [
+      { name: 'release', conclusion: 'action_required' },
+      { name: 'test-macos (macos-26 arm64, node 24)', conclusion: 'cancelled' },
+    ],
+  });
+
+  assert.equal(verdict.code, UNKNOWN);
+  assert.notEqual(verdict.stuck, true, 'a cancelled sibling can be re-run, so the wait continues');
+});
+
+test('while a run can still resolve, the reason names it and not the terminal one', () => {
+  const verdict = decideRuns([
+    { run: COMPLETED, jobs: [{ name: 'release', conclusion: 'action_required' }] },
+    { run: { databaseId: 9, status: 'in_progress', conclusion: null, workflowName: 'ci' }, jobs: [] },
+  ]);
+
+  assert.equal(verdict.stuck, false);
+  assert.match(verdict.reason, /in_progress/, 'the reason names the run the wait is still about');
+});
+
+test('a confirmed failure stops the remaining views, because nothing later can turn it green', () => {
+  const { exec, calls } = fakeGh({
+    runs: [COMPLETED, DRIFT],
+    jobs: (id) => (id === COMPLETED.databaseId
+      ? [{ name: 'pr-policy', conclusion: 'failure' }]
+      : [{ name: 'newest-tools', conclusion: 'success' }]),
+  });
+
+  const answer = query(exec, 'a'.repeat(40));
+
+  assert.equal(answer.answers.length, 1, 'the second run was never viewed');
+  assert.equal(calls.filter((line) => line.includes('run view')).length, 1);
+  assert.equal(decideRuns(answer.answers).code, FAIL);
+});
+
+test('runs without a workflow name still decide', () => {
+  const unnamed = { databaseId: 11, status: 'completed', conclusion: 'success' };
+
+  assert.equal(decideRuns([{ run: unnamed, jobs: MATRIX }]).code, PASS);
+  const failed = decideRuns([
+    { run: unnamed, jobs: MATRIX },
+    { run: { ...unnamed, databaseId: 12 }, jobs: [{ name: 'x', conclusion: 'failure' }] },
+  ]);
+  assert.equal(failed.code, FAIL);
+  assert.match(failed.lines.join('\n'), /run 12: failed/);
+});
+
 test('reads the answer the API gives, and treats an unreadable one as no answer', () => {
-  const { exec } = scripted([started([COMPLETED]), viewed(MATRIX)]);
+  const { exec } = fakeGh();
   const answer = query(exec, '7ddd30d');
-  assert.equal(answer.run.databaseId, COMPLETED.databaseId);
-  assert.equal(answer.jobs.length, 3);
+  assert.equal(answer.answers.length, 1);
+  assert.equal(answer.answers[0].run.databaseId, COMPLETED.databaseId);
+  assert.equal(answer.answers[0].jobs.length, 3);
   assert.equal(answer.problem, null, 'a readable answer has nothing to report');
 
-  const broken = scripted(['boom']);
   // The shape keeps the failure: the same `run: null, jobs: []` used to mean "no run", "no login"
   // and "not JSON" at once, and the reader was told the first.
+  const broken = fakeGh({ listError: { ok: false, stdout: '', stderr: 'HTTP 401: Bad credentials' } });
   const unreadable = query(broken.exec, '7ddd30d');
-  assert.equal(unreadable.run, null);
-  assert.deepEqual(unreadable.jobs, []);
-  assert.match(unreadable.problem, /gh run list failed/);
+  assert.deepEqual(unreadable.answers, []);
+  assert.match(unreadable.problem, /gh run list failed: HTTP 401/);
 
-  const garbled = scripted([{ ok: true, stdout: 'not json at all' }]);
+  const garbled = fakeGh({ listError: { ok: true, stdout: 'not json at all' } });
   assert.match(query(garbled.exec, '7ddd30d').problem, /not JSON/);
 });
 
 test('returns as soon as the run appears, without waiting out the timeout', async () => {
   // The first answer is an empty list, the second is the finished run: exactly the shape of "I asked
   // too early", which is what a hand-rolled loop turns into a false alarm.
-  const { exec, calls } = scripted([started([]), started([COMPLETED]), viewed(MATRIX)]);
+  const { exec, calls } = fakeGh({
+    runs: (reads) => (reads <= 1 ? [] : [COMPLETED]),
+  });
   const out = capture();
   let slept = 0;
 
@@ -101,12 +276,30 @@ test('returns as soon as the run appears, without waiting out the timeout', asyn
 
   assert.equal(code, PASS);
   assert.equal(slept, 1, 'it polls once more and then stops');
-  assert.equal(calls.length, 3, 'one list, one list, one view');
+  assert.equal(calls.length, 4, 'one empty list, then two lists that agree, then one view');
   assert.match(out.text, /wait-for-ci: passed/);
 });
 
+test('the two reads must name the same runs, because a commit runs do not appear at once', async () => {
+  // `drift` and `ci` are created by separate events: a single read can see one run and answer
+  // `passed` over the other one that does not exist yet. `open-pr.js` reads twice for the same reason.
+  const { exec, calls } = fakeGh({
+    runs: (reads) => (reads === 1 ? [DRIFT] : [DRIFT, COMPLETED]),
+    jobs: () => [{ name: 'newest-tools', conclusion: 'success' }],
+  });
+  const out = capture();
+  let slept = 0;
+
+  const code = await wait({ sha: 'abc', exec, sleep: async () => { slept += 1; }, out, timeoutSeconds: 10, intervalSeconds: 1 });
+
+  assert.equal(code, PASS);
+  assert.equal(slept, 1, 'the poll whose two reads disagreed slept instead of deciding');
+  assert.match(out.text, /the set of runs is still growing/);
+  assert.equal(calls.length, 6, 'two reads, one more pair that agreed, and a view for each run');
+});
+
 test('gives up as unknown, never as a failure, when the run never appears', async () => {
-  const { exec, calls } = scripted([started([])]);
+  const { exec, calls } = fakeGh({ runs: [] });
   const out = capture();
   let slept = 0;
 
@@ -127,7 +320,7 @@ test('the command line refuses to wait for nothing and names what it needs', asy
 });
 
 test('the command line reads its options and stops at the first decided answer', async () => {
-  const { exec } = scripted([started([COMPLETED]), viewed(MATRIX)]);
+  const { exec } = fakeGh();
   const out = capture();
 
   // The one abbreviation every clone can resolve, shallow checkouts included: `7ddd30d` was resolved
@@ -144,7 +337,7 @@ test('the command line asks for the full commit, because an abbreviated one answ
   // answers the run. Unresolved, the command reads that empty answer as "no run yet" and waits out the
   // whole timeout, which is exactly the false alarm it exists to prevent.
   const fullSha = '7ddd30d0bae816d390572c05e4610070ccd4d26e';
-  const { exec, calls } = scripted([started([COMPLETED]), viewed(MATRIX)]);
+  const { exec, calls } = fakeGh();
   const out = capture();
 
   const code = await run({
@@ -188,7 +381,7 @@ test('the command line passes a full commit through without resolving it', async
   // A full sha needs no resolution: the API matched it for a commit this clone does not have. The
   // planted `resolveSha` would break the query if it were consulted, so the counter proves it was not.
   const fullSha = 'b4461f676ef8608210d23334efd62d7121ec9041';
-  const { exec, calls } = scripted([started([COMPLETED]), viewed(MATRIX)]);
+  const { exec, calls } = fakeGh();
   const out = capture();
   let resolutions = 0;
 
@@ -210,12 +403,10 @@ test('the command line passes a full commit through without resolving it', async
 });
 
 test('a wait that is still undecided says so once per change, so it never looks hung', async () => {
-  const { exec } = scripted([
-    started([{ ...COMPLETED, status: 'in_progress', conclusion: null }]),
-    started([{ ...COMPLETED, status: 'in_progress', conclusion: null }]),
-    started([COMPLETED]),
-    viewed(MATRIX),
-  ]);
+  const inProgress = { ...COMPLETED, status: 'in_progress', conclusion: null };
+  const { exec } = fakeGh({
+    runs: (reads) => (reads <= 4 ? [inProgress] : [COMPLETED]),
+  });
   const out = capture();
 
   const code = await wait({ sha: 'abc1234', exec, sleep: async () => {}, out, timeoutSeconds: 10, intervalSeconds: 1 });
@@ -239,8 +430,7 @@ test('a green matrix is not vetoed by a summary that disagrees with it', () => {
   assert.match(verdict.reason, /every job is accepted/);
 });
 
-test('every child process is bounded by the wait budget', async () => {
-  const { childOptions } = await import('../scripts/wait-for-ci.js');
+test('every child process is bounded by the wait budget', () => {
   const options = childOptions(30_000);
 
   assert.equal(options.timeout, 30_000, 'an unbounded gh on a network stall never fails, it hangs');
@@ -258,14 +448,14 @@ test('a query that failed says so instead of claiming no run exists', () => {
 
   // The difference between "there is no run yet" and "I could not ask" is the whole value of the
   // message: the first tells the reader to wait, the second tells them to log in.
-  assert.equal(answer.run, null);
+  assert.deepEqual(answer.answers, []);
   assert.match(answer.problem, /401/, 'the failure travels with the answer');
 });
 
 test('a commit with no run yet has no problem to report', () => {
   const answer = query(always({ ok: true, stdout: '[]', stderr: '' }), 'a'.repeat(40));
 
-  assert.equal(answer.run, null);
+  assert.deepEqual(answer.answers, []);
   assert.equal(answer.problem, null, 'waiting is not a failure');
 });
 
@@ -279,8 +469,28 @@ test('a run whose jobs cannot be read reports that, not "no job"', () => {
 
   const answer = query(exec, 'a'.repeat(40));
 
-  assert.equal(answer.run.databaseId, 7);
+  assert.deepEqual(answer.answers, [], 'an unreadable view answers nothing at all');
   assert.match(answer.problem, /404/);
+});
+
+test('an unreadable view is unknown, never a failure, even when the run concluded one', async () => {
+  const { exec } = fakeGh({
+    runs: [{ ...COMPLETED, conclusion: 'failure' }],
+    viewError: { ok: false, stdout: '', stderr: 'gh: Bad Gateway (HTTP 502)' },
+  });
+  const out = capture();
+
+  const code = await wait({
+    sha: 'a'.repeat(40),
+    exec,
+    sleep: async () => {},
+    out,
+    timeoutSeconds: 1,
+    intervalSeconds: 1,
+  });
+
+  assert.equal(code, UNKNOWN, 'the matrix was never read, so the failure is not confirmed');
+  assert.match(out.text, /502/);
 });
 
 test('the timeout names the last real failure instead of guessing', async () => {

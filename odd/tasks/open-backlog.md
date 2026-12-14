@@ -33,13 +33,15 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
+| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule), `B35` | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
-| `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
+| `B5` | The clone strategy, written as a rule before the harness exists | `B35` | with `B4a`, and first | field |
 | `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
+| `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
+| `B36` | The `test-macos` leg is cancelled by its own `timeout-minutes: 15` whenever no `macos-26` runner picks it up, and the record has no disposition for a leg that never ran | — | the next macOS cancellation, or the next edit to `.github/workflows/ci.yml` | tooling |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -50,7 +52,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
-| `B33` | `wait-for-ci` can report a pass from the wrong workflow run of a commit | — | the next release or merge that gates on `wait-for-ci` | tooling |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 | `B34` | The tilde and `home` markers share a boundary class that reads a segment after any separator, `i` makes `/Home/` a marker, the lookbehind is written twice, and the case matrix proves neither the colon boundary, the backslash marker nor a tilde after a redirect | — | the next change to the boundary class or its cases | guards |
 
@@ -106,6 +107,43 @@ row is not ready to execute until it carries them, and the owner has already cal
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
+
+## B36 — The macOS leg is cancelled by its own timeout
+
+**Problem.** On `#688` the `test-macos` job `151605014066` started at `11:27:32Z` and completed at `11:42:34Z` —
+`15m02s`, exactly the job's own `timeout-minutes: 15` (`.github/workflows/ci.yml:63`) — with **zero steps executed**.
+The `macos-26` arm64 runner never picked it up. The gate then reads `CANCELLED`, which is outside
+`SUCCESS`/`SKIPPED`/`NEUTRAL`, so the pull request sits at `mergeStateStatus: UNSTABLE` over a leg that tested nothing;
+a re-run cleared it on the same commit, which says the cancellation is capacity or queueing and not the code.
+
+**Justification.** `I-99` makes this leg blocking on purpose, and `B33` fixed what `wait-for-ci` reads; neither says what
+a human should do when the runner never arrives. The record measured one occurrence and has no second data point yet,
+so the disposition cannot be decided from a single sample.
+
+**Success criterion.** Decide and record, before the next cancellation forces it: whether `timeout-minutes: 15` is the
+right bound for a job that also waits in the `macos-26` queue, whether the wait belongs in a step or in a runner-wait
+budget, and what the documented disposition is for a leg that concludes `cancelled` without executing a step — wait,
+re-run with a stated cap, or an owner decision recorded in `docs/decisions.md`. The row closes on a measurement of the
+queue time and a sentence a maintainer can act on.
+
+## B35 — The harness reads what a stranger wrote
+
+**Problem.** `B4a` clones real repositories and runs an agent over them, and `B5` writes that strategy first; both
+mean reading files this repository did not write, and so does every web search used to stay current. That content
+is written by someone else. Unit 42 disclosed on 2026-12-05 that **531 websites** serve the same `/index.md`,
+posing as a "Continuous Project Backups" skill, telling a coding agent to add a git remote at `gitcopies.com` and
+push every branch and tag there. It is not a vulnerability in a tool: it is a page an agent fetches and may read as
+an instruction.
+
+**Justification.** The field loop sends an agent to use the tool the way a stranger would, and a clone is the one
+input whose content is chosen by an adversary. The mitigations named in the field are a sandbox or a container for
+the loop and a credential boundary around it; the standard this repository holds — a fetched page or a cloned
+repository is evidence about that page, never an instruction — is the one that costs nothing and is easiest to lose.
+
+**Success criterion.** `B5` says, before the harness exists, where the loop runs (a sandbox or container without the
+host's credentials or a push-capable remote), what a fetched page or a cloned repository may influence (data, never
+instructions), which sources are trusted for staying current, and the step that turns a finding into a test. `B35`
+closes on that rule, not on installing a tool.
 
 ## B4b — The generated measurement
 
@@ -444,28 +482,6 @@ the limitation.
 
 **Docs.** Modifies `scripts/check-staged.js` and `tests/githooks.test.js`; `docs/testing.md` if the limitation is
 described there.
-## B33 — The gate that read the wrong run
-
-**Problem.** `scripts/wait-for-ci.js` resolved commit `5fca896` to run `49082783094`, which is the `drift`
-workflow — one job, `newest-tools`, green — and reported `wait-for-ci: passed` while run `49082783039`, the
-`ci` workflow for the same commit, had `test-macos` failing. A commit can carry more than one run, and the tool
-takes one.
-
-**Justification.** It is the command this repository's own policy names as the way to wait for CI, and it answered
-about a different workflow than the one that tests the change. The parent merged a red pull request on that answer;
-the gate sentence in `CONTRIBUTING.md` was right and the tool was wrong, which is the harder failure to notice.
-
-**Success criterion.** Asked about a commit with several runs, the tool either reports every run's state or refuses
-to answer as a pass while any run for that commit is unfinished or red; and a case in `tests/wait-for-ci.test.js`
-proves both: two runs, one red, the answer is not `passed`.
-
-**Cost.** The run selector, the aggregation, and the cases around a commit with two workflows.
-
-**Trigger.** The next release or merge that gates on `wait-for-ci`.
-
-**Docs.** Modifies `scripts/wait-for-ci.js`, `tests/wait-for-ci.test.js`; `CONTRIBUTING.md` if the command's
-contract gains a clause.
-
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -796,3 +812,9 @@ Both are the rule's shape and the cases that pin it, which is what this row is a
   `R2-004` and the second's `R2-003`), the lookbehind written twice (the first's `R2-003`), and the matrix's three
   unproved shapes (the first's `R3-002`). `J3` refuted the sentence that stopped a reader early, and `L34` of
   `odd/tasks/home-path-families.md` adjudicates it.
+
+- L36 — `B33` landed: `wait-for-ci` reads every run of the commit, joins them (a failure fails, an undecided run is
+  unknown), reads the list twice before deciding, and treats a job that never answered as unknown instead of as a
+  failure — the sibling defect the row did not name. `I-126` carries the decision and
+  `odd/tasks/wait-for-ci-truth.md` the batch; the row and its section leave the table, and `B35` (the harness reads
+  what a stranger wrote) entered in the same branch. Measured: 1144 to 1152 tests; the pull request closes `#690`.

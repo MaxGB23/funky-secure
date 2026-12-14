@@ -451,10 +451,11 @@ test('the macOS leg is the shape the record claims: arm64, blocking, and three g
     'the `tests` guard lost its floor, so only the presence of a total is asserted',
   );
 
-  // Blocking is a conclusion, not a word: `scripts/wait-for-ci.js:23` accepts only `success`, `skipped`
-  // and `neutral`, and `:68` filters out every job whose conclusion is outside that set. The one key
-  // that turns a failing job into a passing conclusion is `continue-on-error`, so the assertion is its
-  // absence in this block -- not a second copy of the gate's logic, which would agree with the gate by
+  // Blocking is a conclusion, not a word: `scripts/wait-for-ci.js` accepts only `success`, `skipped`
+  // and `neutral` as a job conclusion, and nothing outside that set lets the run pass — a failure fails
+  // the gate and an unanswered state leaves it unknown (`B33`, `I-126`). The one key that turns a
+  // failing job into a passing conclusion is `continue-on-error`, so the assertion is its absence in
+  // this block -- not a second copy of the gate's logic, which would agree with the gate by
   // construction and prove nothing about the workflow.
   // A prose mention is not a setting. The pattern is anchored to a key's own indentation, so a comment
   // explaining why the key is absent satisfies this case instead of failing it, while a real key — at job
