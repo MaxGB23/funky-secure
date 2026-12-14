@@ -704,7 +704,7 @@ test('exactly one terminator is removed, so a line ending in two carriage return
 /// this file is one of the files it reads. Each label names the shape and never the capture — a red test is not the
 /// capture this rule exists to keep out of the tree, and neither is a failure message.
 
-/** The five shapes that carry a name: the column each marker opens at, and whether it stops at the line's end. */
+/** The six shapes that carry a name: the column each marker opens at, and whether it stops at the line's end. */
 const OFFENDING_FAMILIES = [
   {
     label: 'the `/home` family opening the line, a segment and then a tail',
@@ -734,6 +734,12 @@ const OFFENDING_FAMILIES = [
     label: 'the `/home` family after a shell redirect, the boundary the `>` in the class exists for',
     fixture: ['echo done >>/home/', 'acct', '/log'].join(''),
     column: 13,
+    atEnd: false,
+  },
+  {
+    label: 'the `/home` family behind a `file://` URL, where the marker follows a separator',
+    fixture: ['file:///home/', 'acct', '/x'].join(''),
+    column: 8,
     atEnd: false,
   },
 ];

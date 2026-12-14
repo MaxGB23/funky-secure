@@ -40,7 +40,7 @@
  * accounts. `~<user>` is therefore not matched at all — a placeholder carries no name, and it is not captured to
  * be accepted.
  */
-export const HOME = /Users[\\/]+(?<users><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>])\/home[\\/]+(?<home><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>])~(?<tilde>[A-Za-z][A-Za-z0-9_.-]*)/gi;
+export const HOME = /Users[\\/]+(?<users><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])\/home[\\/]+(?<home><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])~(?<tilde>[A-Za-z][A-Za-z0-9_.-]*)/gi;
 
 /**
  * The shape the renderer reads, and explicitly **not** the gate's rule.

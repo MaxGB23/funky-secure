@@ -356,9 +356,9 @@ pins the live label read.
 are written down so that a reader who needs them does not have to find them:
 
 - **A path that stops at the separator itself.** `C:\Users\`, `/home/` and a bare `~` carry no segment, so there is
-  nothing to capture and the line is green. The same boundary is why a `file://` URL is not matched: `/home` must
-  open the path, and admitting the slash before it would readmit `src/home/…`, a directory named `home` and not an
-  account. `$HOME/x`, `%USERPROFILE%\x`, `$env:USERPROFILE` and `~/x` spell no segment at all, and `/root` names a
+  nothing to capture and the line is green. The boundary admits a separator, so a `file:///home/…`
+  URL and a doubled separator are capture positions, and it still refuses `src/home/…`: the letter before that
+  marker is what keeps a directory merely named `home` out, not the absence of the slash. `$HOME/x`, `%USERPROFILE%\x`, `$env:USERPROFILE` and `~/x` spell no segment at all, and `/root` names a
   role rather than a person: none of the five is caught and none is listed.
 - **A name in prose with no `Users` in front of it.** `logged in as …`, a name in an issue body, and the account
   inside `v0.16.0`'s tarball are outside what a pattern over the tracked files can say. A commit message, a pull
