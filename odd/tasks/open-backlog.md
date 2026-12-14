@@ -52,6 +52,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
 | `B33` | `wait-for-ci` can report a pass from the wrong workflow run of a commit | — | the next release or merge that gates on `wait-for-ci` | tooling |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
+| `B34` | The tilde and `home` markers share a boundary class that reads a segment after any separator, `i` makes `/Home/` a marker, the lookbehind is written twice, and the case matrix proves neither the colon boundary, the backslash marker nor a tilde after a redirect | — | the next change to the boundary class or its cases | guards |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -495,6 +496,38 @@ contract gains a clause.
   pre-change outputs nobody re-ran, and facade metadata the tree cannot hold. They will never become checkable, and
   that is recorded rather than pending.
 
+## B34 — The markers read a segment where the shape is not a home
+
+**Problem.** Two refusals this batch introduced are wider than they read, both measured at `07b6917` with the
+gate's own `scanLine`. First, the tilde alternative shares the boundary class of the `home` marker and that class
+carries `/`, so any segment after a separator is a capture position: `path/~<name>/x` and
+`https://host/~<name>/repo` answer one offence each, and the baseline — which had no tilde branch at all — refused
+nothing of the kind. Second, the `i` flag the pattern has always carried now applies to `/home` as well, so
+`/Home/<name>/x`, `/HOME/<name>/x` and `C:/Home/<name>/file.js` are refused as accounts. Neither shape is in the
+accepted-family matrix, so nothing pins the current answer either way.
+
+**Justification.** The advisory came from the batch's own native review (`review-783e30d6e979ea8e`, families
+`R2-001` and `R3-001`), and it is a rule decision rather than a correction: `https://host/~<name>/` is a real home
+spelling on the web, so "narrow the class until the fixture passes" would trade a documented false positive for an
+undocumented false negative. The same review found the comment explaining this, which attributes to the letter rule
+what the boundary already excludes (`RUNNER~1`, `1.0.0~rc1` and `~~struck~~` answer zero hits because the boundary
+never opens), and a page that documents the boundary for the `home` marker only although the tilde alternative
+uses the same class.
+
+**Success criterion.** Each of the three shapes carries a decision and a case: a segment after a separator, a URL's
+`~<user>`, and a capitalised `Home` component are either refused with the reason written down or accepted with a
+fixture, `docs/validation.md` states the disposition, the comment names which guard excludes which fixture, and
+the lookbehind has one spelling for both alternatives, the matrix carries the colon, the backslash marker
+and a tilde after a redirect, and `docs/testing.md` describes the boundary once for both alternatives. `B34` closes on the batch that decides it,
+not on a wording edit.
+
+**Two more advisories share the row, and they are why it is one row.** The *first* review's `R2-003` finds the
+boundary lookbehind written twice, once per alternative, so an edit to one silently makes `/home` and `~` two rules
+— the same class of defect this batch repaired between the gate and its readers. Its `R3-002` finds the matrix
+proving neither the colon the module calls a capture position, nor the backslash marker the module calls none, nor a
+tilde after a shell redirect, so a regression in the tilde alternative's own copy of the lookbehind would stay green.
+Both are the rule's shape and the cases that pin it, which is what this row is about.
+
 ## Log
 
 - L1 — the owner's request, verbatim:
@@ -744,3 +777,22 @@ contract gains a clause.
   owner, so the pair has one instrument per round after the first; the third round exceeds the two-round cap this
   family holds, by the owner's instruction and with the instrument changed, which is recorded rather than smoothed.
   The published body is `3d2b68af…` (sha256, 122 lines).
+
+- L33 — `B24` is merged, and the record says so where it belongs: `#688` into `b371078` on `2026-12-14`, eight
+  commits from `7d7b9c6`, every check terminal and green. The closeout is `L32` of
+  `odd/tasks/home-path-families.md`; the five advisories the two native reviews left open are `B34`, and the one
+  finding that was a false explanation the batch itself introduced is fixed in `07b6917`. `L28` said the batch had
+  landed when it was six unpushed commits and no pull request; this entry is what makes that sentence true rather
+  than what rewrites it.
+
+- L35 — `L33` counts "the five advisories the two native reviews left open", and five is the second review's
+  noun, not the pair's. The two reviews left **eleven** findings: six (`review-7bd267e9df0fd689`) and five
+  (`review-783e30d6e979ea8e`). Of those, one is fixed (the first review's `R2-001`, the backslash explanation, in
+  `07b6917`), one is answered in the record (its `R2-002`, the fixture count, which `L30` pins to `1e004a7` and the
+  head), one is the hole `docs/validation.md` declares rather than a row (the second review's `R1-001`, a home
+  under a parent directory), and **eight ids — six families — are `B34`**: the tilde after a separator (the second
+  review's `R2-001` and `R3-001`), the `i` flag on `/Home/` (the first's `R3-001`), the comment that groups two
+  guards into one (the second's `R2-002`), the page documenting the boundary for one alternative only (the first's
+  `R2-004` and the second's `R2-003`), the lookbehind written twice (the first's `R2-003`), and the matrix's three
+  unproved shapes (the first's `R3-002`). `J3` refuted the sentence that stopped a reader early, and `L34` of
+  `odd/tasks/home-path-families.md` adjudicates it.
