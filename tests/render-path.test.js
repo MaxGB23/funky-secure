@@ -28,6 +28,9 @@ import { fileURLToPath } from 'node:url';
 import { applyPlan, planItem, renderPlanHuman } from '../src/lib/plan.js';
 import { renderHuman } from '../src/lib/render-human.js';
 import { buildReport } from '../src/lib/report.js';
+// The renderer's reader, owned by the module that owns both shapes (`S2` of
+// `odd/tasks/home-path-families.md`, `I-124`): this file held a copy, and a copy is a second rule.
+import { HOME_SHAPED } from '../scripts/home-path.js';
 
 const BIN = fileURLToPath(new URL('../bin/funky-secure.js', import.meta.url));
 // The identity the suite's other commits use: this machine carries a global hook that refuses any other
@@ -346,18 +349,11 @@ test('an apply line renders `<user>`', async (t) => {
   assert.equal(readFileSync(target, 'utf8'), content, 'the file the line names is the file it wrote');
 });
 
-/**
- * The gate's own pattern (`tests/docs-contract.test.js`), widened by the one word its own tree never
- * carried: `home`. It is declared here, above its use, so the test reads the same shape the gate does
- * rather than an easier one.
- */
-const HOME_SHAPED = /(?:Users|home)[\\/]+([^\\/:]+)/gi;
-
 test('no command prints an account in a path, on stdout or on stderr (T4)', async (t) => {
   // The batch's net: the four surfaces are pinned one by one above, and this runs the commands a reader
-  // actually runs against a fixture rooted under a home-shaped directory, then applies the gate's own
-  // `Users|home` pattern to every line. It is one test because it is one promise -- a capture of this
-  // tool carries the shape of a path and never the name of the account (`S1`).
+  // actually runs against a fixture rooted under a home-shaped directory, then applies `HOME_SHAPED` --
+  // the module's reader for what renders, imported above -- to every line. It is one test because it is one
+  // promise -- a capture of this tool carries the shape of a path and never the name of the account (`S1`).
   const base = mkdtempSync(join(tmpdir(), 'fs-net-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const root = join(base, 'home', 'you', 'repo');

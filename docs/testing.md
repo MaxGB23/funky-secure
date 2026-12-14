@@ -101,9 +101,12 @@ message in a range) and the pre-commit hook (`scripts/check-staged.js`, the stag
 because it belongs to a person, not to the gate, and a test asserts that this table and the module's array agree:
 the page is the authority and the module follows it.
 
-The tree gate reads every tracked file that is not binary, one line at a time, and matches `Users`, one or more
-separators, and then a segment; the captured segment must equal one of eight entries, and a ninth is admitted here
-first.
+The tree gate reads every tracked file that is not binary, one line at a time, and matches one of three leading
+forms and then the segment it captures: `Users`, one or more separators and a segment; `/home`, one or more
+separators and a segment, where the marker opens the path — the start of the line, or after whitespace, a quote or
+the punctuation a shell puts before a path, or a separator, which is where a `file:///` URL and a
+doubled separator put it; and `~`, a name that starts with a letter. The captured segment must
+equal one of eight entries, and a ninth is admitted here first.
 
 | Entry | Why it is not an account |
 |---|---|

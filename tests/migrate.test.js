@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { run } from '../src/cli.js';
+// The renderer's reader, owned by the module that owns both shapes (`S2` of
+// `odd/tasks/home-path-families.md`, `I-124`): this file held a copy, and a copy is a second rule.
+import { HOME_SHAPED } from '../scripts/home-path.js';
 // The identity the suite's other commits use: this machine carries a global hook that refuses any
 // other author, and a test that fails on the developer's git config is a test nobody keeps running.
 const IDENTITY = [
@@ -17,22 +20,17 @@ const IDENTITY = [
   'user.name=MaxGB23',
 ];
 
-/**
- * The gate's own pattern (`tests/docs-contract.test.js`), widened by the one word its own tree never
- * carried: `home`. A path is asserted through it and never by substring, so an assertion cannot be
- * answered by the code under test and cannot pass over a spelling the gate would reject.
- */
-const HOME_SHAPED = /(?:Users|home)[\\/]+([^\\/:]+)/g;
-
-/** Every home-shaped segment a line carries, as the pattern captured it. */
+/** Every home-shaped segment a line carries, as the module's reader captured it. */
 function homeCaptures(line) {
   return [...line.matchAll(HOME_SHAPED)].map((match) => match[1]);
 }
 
 /**
- * Asserts that every home-shaped segment in `lines` renders `<user>`, through the gate's own pattern.
- * The offending segment is withheld from the message on purpose: a red test must not be the capture the
- * gate exists to keep out of the tree.
+ * Asserts that every home-shaped segment in `lines` renders `<user>`, through the reader the module exports.
+ * The shape is `HOME_SHAPED` and not `HOME`: a path is asserted through the wide reader that decides what renders,
+ * because what these lines are measured for is the redaction and not the gate's refusal (`S2`). The offending
+ * segment is withheld from the message on purpose: a red test must not be the capture the gate exists to keep
+ * out of the tree.
  * @param {string[]} lines
  * @param {string} where what the lines are, for the failure message
  */

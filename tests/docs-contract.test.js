@@ -696,3 +696,159 @@ test('exactly one terminator is removed, so a line ending in two carriage return
     `${scanned.offences.length} offence(s) over a line ending \`\\r\\r\`: one terminator is removed, and the second carriage return is content — a strip that removed both would leave the placeholder at the end of the line and report an offence here, which is the declared limitation rather than a finding`,
   );
 });
+
+/// The two families the gate could not see (`S1` of `odd/tasks/home-path-families.md`, `I-124`), proved in both
+/// directions because a wider pattern fails in the other one first: the shapes that spell a name are refused, and
+/// the shapes this repository already writes are accepted. Each fixture is assembled a piece at a time with the
+/// split **inside the capture** (`S4`): a whole path written here would be a hit of this gate's own making, since
+/// this file is one of the files it reads. Each label names the shape and never the capture — a red test is not the
+/// capture this rule exists to keep out of the tree, and neither is a failure message.
+
+/** The six shapes that carry a name: the column each marker opens at, and whether it stops at the line's end. */
+const OFFENDING_FAMILIES = [
+  {
+    label: 'the `/home` family opening the line, a segment and then a tail',
+    fixture: ['/home/', 'acct', '/x'].join(''),
+    column: 1,
+    atEnd: false,
+  },
+  {
+    label: 'the tilde family opening the line, a segment and then a tail',
+    fixture: ['~', 'acct', '/x'].join(''),
+    column: 1,
+    atEnd: false,
+  },
+  {
+    label: 'the tilde family after a space, at the end of the line',
+    fixture: `Pasted: ${['~', 'acct'].join('')}`,
+    column: 9,
+    atEnd: true,
+  },
+  {
+    label: 'the `Users` family behind a literal path with a doubled separator',
+    fixture: ['\\\\?\\C:', '\\', 'Users', '\\', 'acct', '\\', 'x'].join(''),
+    column: 8,
+    atEnd: false,
+  },
+  {
+    label: 'the `/home` family after a shell redirect, the boundary the `>` in the class exists for',
+    fixture: ['echo done >>/home/', 'acct', '/log'].join(''),
+    column: 13,
+    atEnd: false,
+  },
+  {
+    label: 'the `/home` family behind a `file://` URL, where the marker follows a separator',
+    fixture: ['file:///home/', 'acct', '/x'].join(''),
+    column: 8,
+    atEnd: false,
+  },
+];
+
+test('each family that spells a name is one offence, at its marker, with where it ends', () => {
+  const problems = [];
+
+  for (const { label, fixture, column, atEnd } of OFFENDING_FAMILIES) {
+    const scanned = scanLine(fixture);
+    const [offence] = scanned.offences;
+    if (scanned.hits !== 1) {
+      problems.push(
+        `${label}: ${scanned.hits} hit(s) on a line carrying exactly one home path, and it must be one: a family the pattern does not carry is a family this gate is green over`,
+      );
+    } else if (scanned.offences.length !== 1) {
+      problems.push(
+        `${label}: ${scanned.offences.length} offence(s) over a shape that spells a name, and it must be one: an accepted non-placeholder is the leak, and a doubled offence is one line reported twice`,
+      );
+    } else {
+      if (offence.column !== column) {
+        problems.push(
+          `${label}: the offence is reported at column ${offence.column}, and the marker the reading is about opens at column ${column}`,
+        );
+      }
+      const ends = `reaches the end of the line: ${atEnd ? 'yes' : 'no'}`;
+      if (!offence.message.includes(ends)) {
+        problems.push(
+          `${label}: the message does not say \`${ends}\`, and it must: ${offence.message}`,
+        );
+      }
+      if (offence.placeholderTail) {
+        problems.push(`${label}: the capture was read as a placeholder with a tail, and it carries no placeholder at all`);
+      }
+    }
+  }
+
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+/** The eleven shapes that carry no name, each with the number of hits it must earn: zero, or one accepted hit. */
+const ACCEPTED_FAMILIES = [
+  { label: 'a directory that is named `home` but is relative', fixture: ['src/home/', 'acct'].join(''), hits: 0 },
+  { label: 'the bare tilde of a shell and a tail', fixture: ['~', '/x'].join(''), hits: 0 },
+  { label: 'a dotfile under the bare tilde', fixture: ['~', '/.npmrc'].join(''), hits: 0 },
+  { label: 'the `HOME` variable and a tail', fixture: ['$HOME', '/x'].join(''), hits: 0 },
+  { label: 'the Windows profile variable and a tail', fixture: ['%USERPROFILE%', '\\', 'x'].join(''), hits: 0 },
+  { label: 'a version range, where the tilde precedes a digit', fixture: ['~', '5.9.2'].join(''), hits: 0 },
+  { label: 'an approximation, where the tilde precedes a digit', fixture: ['~', '400'].join(''), hits: 0 },
+  { label: 'markdown strike-through', fixture: ['~~', 'struck', '~~'].join(''), hits: 0 },
+  { label: 'a short name with a digit, where the tilde follows a word', fixture: ['RUNNER', '~', '1'].join(''), hits: 0 },
+  { label: 'a pre-release, where the tilde follows a digit', fixture: ['1.0.0', '~', 'rc1'].join(''), hits: 0 },
+  {
+    label: 'a placeholder after the `/home` marker, mid-line',
+    fixture: `Pasted: ${['/home/', '<user>', '/x'].join('')} and the line goes on`,
+    hits: 1,
+  },
+];
+
+test('the eleven shapes that carry no name are accepted, which is the half a wider pattern breaks first', () => {
+  const problems = [];
+
+  for (const { label, fixture, hits } of ACCEPTED_FAMILIES) {
+    const scanned = scanLine(fixture);
+    if (scanned.hits !== hits) {
+      problems.push(
+        `${label}: ${scanned.hits} hit(s) and this line carries ${hits}: a family that reaches a shape carrying no name is the false positive that blocks a contributor's commit`,
+      );
+    }
+    if (scanned.offences.length !== 0) {
+      problems.push(
+        `${label}: ${scanned.offences.length} offence(s) over a line that carries no name, and it must be none: ${scanned.offences[0]?.message ?? 'no message'}`,
+      );
+    }
+  }
+
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('the same placeholder is accepted mid-line and refused where it ends the line (S1)', () => {
+  // The two halves of one rule, in one case: a placeholder is accepted where it finishes a path, because the byte
+  // after it says where the segment stopped, and a capture that reaches the end of the line has no such byte. The
+  // tilde family cannot reach a placeholder at all — its name starts with a letter — so the rule is proved on the
+  // `/home` family, which is where a redacted path is pasted.
+  const midLine = scanLine(`Pasted: ${['/home/', '<user>', '/x'].join('')} and the line goes on`);
+  const atEnd = scanLine(`Pasted: ${['/home/', '<user>'].join('')}`);
+
+  assert.equal(
+    midLine.hits,
+    1,
+    `${midLine.hits} hit(s) over a placeholder after the marker, and it must be one: this case measures the acceptance rule and not the pattern`,
+  );
+  assert.equal(
+    midLine.offences.length,
+    0,
+    `${midLine.offences.length} offence(s) over a placeholder that a later byte finishes: the line continues, so the capture is a path segment and one of the eight`,
+  );
+  assert.equal(
+    atEnd.hits,
+    1,
+    `${atEnd.hits} hit(s) over the same placeholder ending the line, and it must be one: the two halves are one rule and one match`,
+  );
+  assert.equal(
+    atEnd.offences.length,
+    1,
+    `${atEnd.offences.length} offence(s) over a capture that reaches the end of the line, and it must be one: at the end of a line there is no byte to say where the segment stopped, and a placeholder that ends the line is reported rather than accepted`,
+  );
+  assert.match(
+    atEnd.offences[0].message,
+    /reaches the end of the line: yes/,
+    `the offence over the capture that ends the line does not say so: ${atEnd.offences[0].message}`,
+  );
+});

@@ -14,16 +14,49 @@
  * The fixtures that prove the pattern stay in `tests/docs-contract.test.js` (`S1`): a self-check beside the
  * thing it checks would let one edit weaken both, in a file nothing can redden.
  *
+ * Two shapes live here, and only one of them is a rule. `HOME` decides what offends: it is what the tree gate and
+ * the three capture readers refuse. `HOME_SHAPED` decides what renders: it is the wider shape a command redacts,
+ * so a relative `…/home/<user>/…` that `HOME` deliberately ignores — a directory named `home`, not an account — is
+ * still reprinted as `<user>`. A reader that took `HOME` for that job would print the segment it must redact.
+ *
  * `scripts/` is outside `package.json`'s `files`, so the tarball does not grow by this module.
  */
 
 /**
- * The pattern `S3` pins, with its two alternatives named rather than left to one character class.
+ * The rule `S3` pins, with its alternatives named rather than left to one character class: one alternative per
+ * family a person writes a home directory in, so the pattern and its cases can be read side by side.
  *
  * The `g` and `i` flags are part of it: a capture is matched wherever it appears on a line, and the spelling of
  * a home directory is not what makes it one.
+ *
+ * `Users` needs no boundary because it is not a word a path can contain by accident; the other two do. `/home`
+ * and `~` open only where one of `^`, whitespace, `"`, `'`, `` ` ``, `=`, `:`, `(`, `,`, `;`, `[`, `{`, `>` or `/`
+ * sits in front of them, so a relative directory that happens to be called `home` is the directory it looks like.
+ * The `>` is a shell redirect: appending to a log under a home path is a capture position, and a class without it
+ * leaves `echo done >>` and the path that follows it invisible; the `/` is what makes a `file:///` URL and a doubled
+ * separator positions. The set carries `/` and not `\`, so `C:/home/<name>` is read while `C:\home\<name>` is not —
+ * and a backslash in the set would not close that hole, because the marker is a forward-slash `/home`: a Windows
+ * path reaches this rule through `Users`, which needs no boundary, never through a `home` component. A component
+ * before the marker keeps it out too, so `/var/home/<name>` — a home under a parent directory — reads green, the
+ * same way `src/home/<name>` reads green because it is not one.
+ *
+ * The tilde's name starts with a letter, which is what keeps `~5.9.2`, `~400`, `~~`, `RUNNER~1` and `1.0.0~rc1`
+ * outside the rule: a range, an approximation, markdown strike-through, a short name and a pre-release are not
+ * accounts. `~<user>` is therefore not matched at all — a placeholder carries no name, and it is not captured to
+ * be accepted.
  */
-export const HOME = /Users[\\/]+(<[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)/gi;
+export const HOME = /Users[\\/]+(?<users><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])\/home[\\/]+(?<home><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])~(?<tilde>[A-Za-z][A-Za-z0-9_.-]*)/gi;
+
+/**
+ * The shape the renderer reads, and explicitly **not** the gate's rule.
+ *
+ * It is wider on purpose: any `Users` or `home` followed by a separator and then a segment, wherever it sits on
+ * the line, with no boundary and no name-shaped check. What renders is every home-shaped segment there is, so the
+ * relative `…/home/<user>/…` the rule above ignores is redacted rather than printed, and the short name it would
+ * refuse is not what this reader is asked about. Two readers, one shape each, and the difference is the sentence
+ * at the top of this file.
+ */
+export const HOME_SHAPED = /(?:Users|home)[\\/]+([^\\/:]+)/gi;
 
 /**
  * Every segment a hit may carry, compared for equality with the capture and never by prefix, so `members` is
@@ -70,7 +103,9 @@ export function scanLine(line) {
   const found = [...line.matchAll(HOME)];
   const offences = [];
   for (const match of found) {
-    const segment = match[1];
+    // One alternative per family, so which group carries the segment depends on which family matched. The
+    // `Users` branch is first and its group is numbered `1`, which is what the gate's own fixture reads.
+    const segment = match.groups.users ?? match.groups.home ?? match.groups.tilde;
     const atEnd = match.index + match[0].length === line.length;
     // A placeholder is accepted where it finishes a path. A capture that reaches the end of the line has no
     // byte after it to say where the segment stopped, and S3 makes that a defect in this gate: reported, never

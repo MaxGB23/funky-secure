@@ -309,8 +309,9 @@ nobody ordered.
 
 ## The home-path gate, and its mutations
 
-`tests/docs-contract.test.js` compares every tracked file that is not binary against one pattern: `Users`, one or more
-separators, then a segment that must equal one of eight placeholders, which are listed with their criterion in
+`tests/docs-contract.test.js` compares every tracked file that is not binary against one pattern with three leading
+forms — `Users`; `/home`, where it opens the path; and `~`, before a name that starts with a letter — and the segment
+it captures must equal one of eight placeholders, which are listed with their criterion in
 [`docs/testing.md`](testing.md). Eight mutations ran in a scratch clone of this repository — ten rows, because two of
 them had two shapes and the launch from `src/` was run twice — each through the real suite, and the record carries the
 message and never the account, because the gate's own message never prints it:
@@ -351,11 +352,21 @@ and the same job runs the message check on a push to the default branch, where `
 direct push to `main` skips every pull request gate otherwise. `tests/ci-coverage.test.js` pins both, the way it
 pins the live label read.
 
-**What this gate does not see.** It is a comparison over one spelling, not a proof about a tree, and the holes are
-written down so that a reader who needs them does not have to find them:
+**What this gate does not see.** It is a comparison over three leading forms, not a proof about a tree, and the holes
+are written down so that a reader who needs them does not have to find them:
 
-- **Another spelling of a home directory.** `/home/…`, `%USERPROFILE%`, `~` and a path that stops at the separator
-  itself are not matched at all: the pattern knows `Users` followed by separators, and nothing else.
+- **A path that stops at the separator itself.** `C:\Users\`, `/home/` and a bare `~` carry no segment, so there is
+  nothing to capture and the line is green. The boundary admits a separator, so a `file:///home/…`
+  URL and a doubled separator are capture positions, and it still refuses `src/home/…`: the letter before that
+  marker is what keeps a directory merely named `home` out, not the absence of the slash. `$HOME/x`, `%USERPROFILE%\x`, `$env:USERPROFILE` and `~/x` spell no segment at all, and `/root` names a
+  role rather than a person: none of the five is caught and none is listed.
+- **A home under a parent directory, and a marker behind a backslash.** The boundary asks what sits before the
+  marker's own slash, so a path that is absolute and still carries a component in front of `home` reads green —
+  `/var/home/<name>`, the layout Fedora's ostree installs use, and `/mnt/home/<name>` the same way — and a Windows
+  path spelled with backslashes carries no `/home` marker for the rule to find, so `C:/home/<name>` is a capture
+  position and `C:\home\<name>` is not, a backslash in the boundary class changing neither. Both are stated
+  rather than implied: refusing a marker inside a longer word is what keeps a relative `src/home/<name>` out, and a
+  rule that read the earlier component instead would trade this hole for that false positive.
 - **A name in prose with no `Users` in front of it.** `logged in as …`, a name in an issue body, and the account
   inside `v0.16.0`'s tarball are outside what a pattern over the tracked files can say. A commit message, a pull
   request body and a pull request title were in this list until `B25`: they are read now, by the same pattern, and

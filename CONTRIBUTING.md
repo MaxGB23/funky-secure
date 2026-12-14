@@ -90,10 +90,10 @@ issue reference, exactly one checked type, the evidence of what you ran, and the
       [`docs/field-loop.md`](docs/field-loop.md) lands in `tests/` as a case. Tests
       assert every observable effect (exit code, exact stdout and stderr, and that rejected input
       leaves stored files and counters untouched) through the public interface.
-- [ ] No tracked file names a home directory that is not a placeholder: the segment after `Users` and a
-      separator is one of the eight listed in [`docs/testing.md`](docs/testing.md), and a real one becomes
-      `<user>` — the list grows only with a placeholder, never with an account name, and a person is the
-      mechanism (`I-118`).
+- [ ] No tracked file names a home directory that is not a placeholder: the segment after `Users` and a separator,
+      after an absolute `/home/` — not a directory merely named `home` — or after `~` and a word that starts with a
+      letter, is one of the eight listed in [`docs/testing.md`](docs/testing.md), and a real one becomes `<user>` —
+      the list grows only with a placeholder, never with an account name, and a person is the mechanism (`I-118`).
 - [ ] No pull request body, pull request title or commit message names one either (`I-121`). CI reads all three
       and refuses with the line the segment sits on, the capture's length and the cure — `write <user>` — and
       never the segment, because printing it publishes it a second time. A title is judged on its own: GitHub
