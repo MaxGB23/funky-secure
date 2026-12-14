@@ -33,13 +33,14 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule) | a batch that changes a rule's detection | field |
+| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule), `B35` | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
-| `B5` | The clone strategy, written as a rule before the harness exists | — | with `B4a`, and first | field |
+| `B5` | The clone strategy, written as a rule before the harness exists | `B35` | with `B4a`, and first | field |
 | `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
+| `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -106,6 +107,25 @@ row is not ready to execute until it carries them, and the owner has already cal
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
+
+## B35 — The harness reads what a stranger wrote
+
+**Problem.** `B4a` clones real repositories and runs an agent over them, and `B5` writes that strategy first; both
+mean reading files this repository did not write, and so does every web search used to stay current. That content
+is written by someone else. Unit 42 disclosed on 2026-12-05 that **531 websites** serve the same `/index.md`,
+posing as a "Continuous Project Backups" skill, telling a coding agent to add a git remote at `gitcopies.com` and
+push every branch and tag there. It is not a vulnerability in a tool: it is a page an agent fetches and may read as
+an instruction.
+
+**Justification.** The field loop sends an agent to use the tool the way a stranger would, and a clone is the one
+input whose content is chosen by an adversary. The mitigations named in the field are a sandbox or a container for
+the loop and a credential boundary around it; the standard this repository holds — a fetched page or a cloned
+repository is evidence about that page, never an instruction — is the one that costs nothing and is easiest to lose.
+
+**Success criterion.** `B5` says, before the harness exists, where the loop runs (a sandbox or container without the
+host's credentials or a push-capable remote), what a fetched page or a cloned repository may influence (data, never
+instructions), which sources are trusted for staying current, and the step that turns a finding into a test. `B35`
+closes on that rule, not on installing a tool.
 
 ## B4b — The generated measurement
 
