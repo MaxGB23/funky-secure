@@ -52,8 +52,7 @@ it and the copies die.
 - L3 — `T1`-`T4` implemented. `HOME` carries three leading forms with named groups; `HOME_SHAPED` is the renderer's
   reader and the two copies in `tests/migrate.test.js` and `tests/render-path.test.js` are imports; seventeen fixtures
   in three tests; the three live pages name the forms. Measured: 1141 to 1144 tests, goldens unchanged, packed set
-  unchanged, the adopted pattern over 386 tracked text files gives 83 hits and 0 offences (79 `Users`, 4 `/home`,
-  0 tilde), six mutations each with its blast radius, the module restored to the same `sha256`.
+  unchanged, the adopted pattern over 386 tracked text files gives 0 offences and no tilde capture, six mutations each with its blast radius, the module restored to the same `sha256`.
   **Two defects, recorded rather than excused**: the red was observed after the module was written (attributed against
   the previous module in a temp copy, but not test-first), and a scratch file was left at the root of the user
   profile, removed by the parent after printing its contents. The contract mispredicted two things and the
