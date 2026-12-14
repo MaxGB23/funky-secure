@@ -100,3 +100,35 @@ it and the copies die.
   decision — this entry names them so that decision starts from evidence rather than from memory. The published body
   is `96e47e65…` (sha256, 127 lines); `L6` and `L29` name `3d2b68af…`, which is the body as it stood when they were
   written, before `R2-001` was fixed.
+- L31 — the second native review approved the final range and left five advisories, and every one of them was
+  measured before it became work. Lineage `review-783e30d6e979ea8e`, three lenses, 10 paths and 445 changed lines,
+  `authority: burned`. **`R1-001` is the hole this batch declared**, restated rather than discovered: a home under
+  a parent directory is still invisible, and `docs/validation.md` says so in the words a reader needs.
+  **`R2-001` and `R3-001` are one new family**: the tilde branch shares the boundary class of the `home` marker,
+  and that class carries `/`, so `path/~<name>/x` and `https://host/~<name>/repo` answer **1 offence** each at
+  `07b6917` — a shape the baseline, which had no tilde branch at all, refused nothing of. **`R3-001` of the first
+  review is the same family one flag over**: the `i` flag makes the `/home` alternative read `/Home/<name>/x`,
+  `/HOME/<name>/x` and `C:/Home/<name>/file.js` — **1 offence** each, measured the same way. **`R2-002` is a
+  comment that groups two guards into one**: `RUNNER~1`, `1.0.0~rc1` and `~~struck~~` answer **0 hits** because the
+  boundary never opens on them, not because the name does not start with a letter, and the sentence that lumps the
+  two makes future blast-radius reasoning wrong. **`R2-003`** is `docs/testing.md` documenting the boundary for the
+  `home` marker only, when the tilde alternative uses the same class. All five are `B34`, and none of them reopens
+  this candidate.
+- L32 — `B24` is closed, and the closeout is what a reader of the merge needs. Shipped as pull request `#688`,
+  merged `2026-12-14T11:59:49Z` into `b3710781543852de6524e69becfc6f54660a19fd`, eight commits from `7d7b9c6`.
+  **Every check terminal and green**: `ci` on Ubuntu and Windows for Node 22 and 24, `runtime-claims` on both,
+  `pr-policy`, `drift`/`newest-tools`, and `test-macos`. **The macOS leg is the one that cost the most and taught
+  the most**: its first run was `CANCELLED` after 15m02s without executing a single step — a runner that never
+  picked the job up, cut by the job's own `timeout-minutes: 15` — and the record holds no disposition for a leg
+  that never ran. Two things answered wrong on the way: `wait-for-ci.js` reported `passed` from the `drift` run of
+  the same commit (`B33`, still open), and a re-run was the cure the record does not name but the only one that
+  kept the gate intact. The job-level `cancelled` classification is a second, unnamed defect: `wait-for-ci.js:22`
+  admits only `success`, `skipped` and `neutral`, so a job that never executed reads as a failure.
+  **`S1`-`S6` met**, and `S5` was met twice: once broken by `319e2b5`, once repaired by `L6`, `L29` and `I-125`.
+  `J2` closed in three rounds — a `PAIR`, then `A` alone, then `B` alone — with the third over this family's
+  two-round cap by the owner's instruction and the instrument changed, which `L6` records rather than smooths.
+  Two native reviews approved and burned: `review-7bd267e9df0fd689` with six advisories and
+  `review-783e30d6e979ea8e` with five. One advisory was a false explanation this batch introduced and is fixed
+  (`R2-001` of the first review); the rest are `L30` and `L31`, and `B34` is their row.
+  **`J3` audits this record as a `SINGLE` audit, and its adjudication is appended in a later entry** — never in
+  this one, because a frozen record cannot carry the verdict on itself.
