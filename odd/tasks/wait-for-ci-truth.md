@@ -103,3 +103,14 @@ corrections are therefore unjudged by `J1`; `J2` judges the claims about them.
   were at `:53` and `:447` at `902d585`, the criterion at `:458-460`, and both have left the table — and the body
   now says that issue `#690`'s own *Expected* asked for newest-per-workflow and that the every-run join deliberately
   rejects it. `J2`'s cap is two rounds, so these corrections are unjudged by `J2`, as `S7` declares for `J1`.
+- L6 — the first native review of this candidate stopped without a continuation: `review-c564505b34910b0a`,
+  `native_stop_required`, `escalation.cause: unknown_causality`, finding `R3-001`. The finding is the one family
+  `R3-002` describes: `stuck` was set when **any** unanswered job of a run was terminal, not when every one was, so
+  a completed run carrying a terminal job beside a `cancelled` sibling returned at once although that sibling could
+  be re-run. The review authority is left as it was — no lifecycle operation was run on it — and the lineage stays
+  as the diagnostic. The cause is fixed: `stuck` is `every` at the job level, the set reason names a waitable run
+  while one exists, the closing line speaks of a job or a run, the remaining views stop once a failure is confirmed,
+  the budget is a deadline as well as a count, and `CONTRIBUTING.md` carries the run-with-no-job failure branch.
+  Three cases were added (`tests/wait-for-ci.test.js` at 34). `B36` entered the backlog beside `B35`: the
+  `test-macos` leg is cancelled by its own `timeout-minutes: 15` when no `macos-26` runner picks it up. Measured:
+  1157 tests, 1156 pass, 0 fail, 1 skip.

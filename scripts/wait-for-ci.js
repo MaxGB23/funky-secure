@@ -124,7 +124,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
     return {
       code: UNKNOWN,
       state: 'unknown',
-      stuck: unanswered.some((job) => TERMINAL_JOB.has(job.conclusion)),
+      stuck: unanswered.every((job) => TERMINAL_JOB.has(job.conclusion)),
       reason: `${unanswered.length} job(s) never answered: ${named(unanswered)}`,
       lines,
     };
@@ -180,11 +180,13 @@ export function decideRuns(answers = []) {
     // The at-once return is the set's, not one run's: while any run is undecided in a way waiting
     // can resolve — an in-progress sibling can still go red — the wait keeps waiting.
     const undecidedAll = judged.filter(({ verdict }) => verdict.code === UNKNOWN);
+    const stuck = undecidedAll.every(({ verdict }) => verdict.stuck === true);
+    const named = stuck ? undecided : (undecidedAll.find(({ verdict }) => verdict.stuck !== true) ?? undecided);
     return {
       code: UNKNOWN,
       state: 'unknown',
-      stuck: undecidedAll.every(({ verdict }) => verdict.stuck === true),
-      reason: `${label(undecided.run)}: ${undecided.verdict.reason}`,
+      stuck,
+      reason: `${label(named.run)}: ${named.verdict.reason}`,
       lines,
     };
   }
@@ -275,13 +277,18 @@ export function query(exec, sha) {
       answers.push({ run, jobs: [] });
       return { answers, problem: describe('gh run view', viewed), growing: false };
     }
+    let jobs;
     try {
       const parsed = JSON.parse(viewed.stdout);
-      answers.push({ run, jobs: Array.isArray(parsed?.jobs) ? parsed.jobs : [] });
+      jobs = Array.isArray(parsed?.jobs) ? parsed.jobs : [];
     } catch {
       answers.push({ run, jobs: [] });
       return { answers, problem: 'gh run view printed something that is not JSON', growing: false };
     }
+    answers.push({ run, jobs });
+    // A confirmed failure decides the set: nothing a later view says can turn it green, so the wait
+    // stops paying for views it cannot use.
+    if (decideGate({ run, jobs }).code === FAIL) break;
   }
   return { answers, problem: null, growing: false };
 }
@@ -310,16 +317,22 @@ export async function wait({
   let verdict = decideRuns([]);
   let lastReason = null;
   let lastProblem = null;
+  // The budget is a deadline as well as a count: a poll that spends seconds in its children must not
+  // turn a 900-second wait into one that outlives it.
+  const began = Date.now();
+  const budgetMs = Math.max(1, timeoutSeconds) * 1000;
   for (let attempt = 0; attempt <= attempts; attempt += 1) {
+    if (attempt > 0 && Date.now() - began >= budgetMs) break;
     const answer = query(exec, sha);
     lastProblem = answer.problem ?? null;
 
-    if (answer.problem !== null) {
+    const answered = answer.answers.length > 0 ? decideRuns(answer.answers) : null;
+    if (answer.problem !== null && !(answered !== null && answered.code === FAIL)) {
       verdict = { code: UNKNOWN, state: 'unknown', reason: answer.problem, lines: [] };
     } else if (answer.growing) {
       verdict = { code: UNKNOWN, state: 'unknown', reason: 'the set of runs is still growing', lines: [] };
     } else {
-      verdict = decideRuns(answer.answers);
+      verdict = answered ?? decideRuns([]);
     }
 
     if (verdict.code !== UNKNOWN || verdict.stuck === true) {
@@ -327,7 +340,7 @@ export async function wait({
       for (const line of verdict.lines) out.write(`${line}\n`);
       if (verdict.stuck === true) {
         out.write(
-          'wait-for-ci: unknown — a job needs approval or the run is stale; waiting will not change it\n',
+          'wait-for-ci: unknown — a job or run needs approval, or is stale; waiting will not change it\n',
         );
       } else {
         out.write(`wait-for-ci: ${verdict.state}\n`);

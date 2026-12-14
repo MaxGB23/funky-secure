@@ -138,8 +138,8 @@ that last one is refused in one line instead of waiting out the budget. **Every 
 never the newest of any workflow** (`B33`, `I-126`): any run that failed fails the gate, else any undecided
 run leaves it unknown, else it passed; and the list is read twice per poll, because a commit's runs are
 created by separate events and one read can answer `passed` over a run that does not exist yet. The matrix
-is the gate and not the run summary, and only a job that answered a failure (`failure`, `timed_out`,
-`startup_failure`) fails it. `action_required` and `stale` answer `2` at once, because waiting does not
+is the gate and not the run summary; a job that answered a failure (`failure`, `timed_out`,
+`startup_failure`) fails it, and so does a run that reports no job and concluded one of them. `action_required` and `stale` answer `2` at once, because waiting does not
 change them; `cancelled` waits, because a re-run is the cure. A full 40-character sha is passed to the API
 unresolved, because the API matches it even for a merge commit this clone has not fetched, and the wait is on
 the commit and never on the branch. On a push to `main`, `pr-policy` still runs: the

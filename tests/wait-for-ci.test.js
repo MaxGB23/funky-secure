@@ -194,6 +194,44 @@ test('a jobless run awaiting approval returns at once, and names why', () => {
   }
 });
 
+test('a terminal job beside a cancelled job in one run still waits', () => {
+  const verdict = decideGate({
+    run: COMPLETED,
+    jobs: [
+      { name: 'release', conclusion: 'action_required' },
+      { name: 'test-macos (macos-26 arm64, node 24)', conclusion: 'cancelled' },
+    ],
+  });
+
+  assert.equal(verdict.code, UNKNOWN);
+  assert.notEqual(verdict.stuck, true, 'a cancelled sibling can be re-run, so the wait continues');
+});
+
+test('while a run can still resolve, the reason names it and not the terminal one', () => {
+  const verdict = decideRuns([
+    { run: COMPLETED, jobs: [{ name: 'release', conclusion: 'action_required' }] },
+    { run: { databaseId: 9, status: 'in_progress', conclusion: null, workflowName: 'ci' }, jobs: [] },
+  ]);
+
+  assert.equal(verdict.stuck, false);
+  assert.match(verdict.reason, /in_progress/, 'the reason names the run the wait is still about');
+});
+
+test('a confirmed failure stops the remaining views, because nothing later can turn it green', () => {
+  const { exec, calls } = fakeGh({
+    runs: [COMPLETED, DRIFT],
+    jobs: (id) => (id === COMPLETED.databaseId
+      ? [{ name: 'pr-policy', conclusion: 'failure' }]
+      : [{ name: 'newest-tools', conclusion: 'success' }]),
+  });
+
+  const answer = query(exec, 'a'.repeat(40));
+
+  assert.equal(answer.answers.length, 1, 'the second run was never viewed');
+  assert.equal(calls.filter((line) => line.includes('run view')).length, 1);
+  assert.equal(decideRuns(answer.answers).code, FAIL);
+});
+
 test('runs without a workflow name still decide', () => {
   const unnamed = { databaseId: 11, status: 'completed', conclusion: 'success' };
 

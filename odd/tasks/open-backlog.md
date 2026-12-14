@@ -41,6 +41,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
 | `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
+| `B36` | The `test-macos` leg is cancelled by its own `timeout-minutes: 15` whenever no `macos-26` runner picks it up, and the record has no disposition for a leg that never ran | — | the next macOS cancellation, or the next edit to `.github/workflows/ci.yml` | tooling |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -106,6 +107,24 @@ row is not ready to execute until it carries them, and the owner has already cal
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
+
+## B36 — The macOS leg is cancelled by its own timeout
+
+**Problem.** On `#688` the `test-macos` job `151605014066` started at `11:27:32Z` and completed at `11:42:34Z` —
+`15m02s`, exactly the job's own `timeout-minutes: 15` (`.github/workflows/ci.yml:63`) — with **zero steps executed**.
+The `macos-26` arm64 runner never picked it up. The gate then reads `CANCELLED`, which is outside
+`SUCCESS`/`SKIPPED`/`NEUTRAL`, so the pull request sits at `mergeStateStatus: UNSTABLE` over a leg that tested nothing;
+a re-run cleared it on the same commit, which says the cancellation is capacity or queueing and not the code.
+
+**Justification.** `I-99` makes this leg blocking on purpose, and `B33` fixed what `wait-for-ci` reads; neither says what
+a human should do when the runner never arrives. The record measured one occurrence and has no second data point yet,
+so the disposition cannot be decided from a single sample.
+
+**Success criterion.** Decide and record, before the next cancellation forces it: whether `timeout-minutes: 15` is the
+right bound for a job that also waits in the `macos-26` queue, whether the wait belongs in a step or in a runner-wait
+budget, and what the documented disposition is for a leg that concludes `cancelled` without executing a step — wait,
+re-run with a stated cap, or an owner decision recorded in `docs/decisions.md`. The row closes on a measurement of the
+queue time and a sentence a maintainer can act on.
 
 ## B35 — The harness reads what a stranger wrote
 
