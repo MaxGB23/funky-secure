@@ -114,3 +114,11 @@ corrections are therefore unjudged by `J1`; `J2` judges the claims about them.
   Three cases were added (`tests/wait-for-ci.test.js` at 34). `B36` entered the backlog beside `B35`: the
   `test-macos` leg is cancelled by its own `timeout-minutes: 15` when no `macos-26` runner picks it up. Measured:
   1157 tests, 1156 pass, 0 fail, 1 skip.
+- L7 — the batch landed as `#691` into `e30cf6f` and the record is closed. Two native-review lineages ran on this
+  candidate: `review-c564505b34910b0a` stopped (`native_stop_required`, `R3-001` with unknown causality, not
+  continued) and `review-fdeb8281791b59b7` ended in one bounded correction, approved by the targeted validator and
+  burned. The correction is `d5d1719`: an unreadable `gh run view` pushed a synthetic empty job list, so a run whose
+  own conclusion was a failure became exit `1` through the no-job branch without its matrix read; an unreadable view
+  now answers nothing, the problem stays, and the wait answers `2` and retries. Five non-blocking findings are
+  `B37`. Measured at the merge: 1158 tests, 1157 pass, 0 fail, 1 skip; `B33` left the table, `B35` and `B36`
+  entered, and `L37` of the backlog carries the final counts.
