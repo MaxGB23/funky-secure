@@ -273,8 +273,9 @@ export function query(exec, sha) {
       continue;
     }
     const viewed = exec(['run', 'view', String(run.databaseId), '--json', 'jobs']);
+    // An unreadable view answers nothing: a synthetic empty job list would let a run whose own
+    // conclusion is a failure take the no-job branch and become exit 1 without its matrix ever read.
     if (!viewed.ok) {
-      answers.push({ run, jobs: [] });
       return { answers, problem: describe('gh run view', viewed), growing: false };
     }
     let jobs;
@@ -282,7 +283,6 @@ export function query(exec, sha) {
       const parsed = JSON.parse(viewed.stdout);
       jobs = Array.isArray(parsed?.jobs) ? parsed.jobs : [];
     } catch {
-      answers.push({ run, jobs: [] });
       return { answers, problem: 'gh run view printed something that is not JSON', growing: false };
     }
     answers.push({ run, jobs });

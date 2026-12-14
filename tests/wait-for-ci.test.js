@@ -469,8 +469,28 @@ test('a run whose jobs cannot be read reports that, not "no job"', () => {
 
   const answer = query(exec, 'a'.repeat(40));
 
-  assert.equal(answer.answers[0].run.databaseId, 7);
+  assert.deepEqual(answer.answers, [], 'an unreadable view answers nothing at all');
   assert.match(answer.problem, /404/);
+});
+
+test('an unreadable view is unknown, never a failure, even when the run concluded one', async () => {
+  const { exec } = fakeGh({
+    runs: [{ ...COMPLETED, conclusion: 'failure' }],
+    viewError: { ok: false, stdout: '', stderr: 'gh: Bad Gateway (HTTP 502)' },
+  });
+  const out = capture();
+
+  const code = await wait({
+    sha: 'a'.repeat(40),
+    exec,
+    sleep: async () => {},
+    out,
+    timeoutSeconds: 1,
+    intervalSeconds: 1,
+  });
+
+  assert.equal(code, UNKNOWN, 'the matrix was never read, so the failure is not confirmed');
+  assert.match(out.text, /502/);
 });
 
 test('the timeout names the last real failure instead of guessing', async () => {
