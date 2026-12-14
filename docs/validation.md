@@ -362,8 +362,9 @@ are written down so that a reader who needs them does not have to find them:
   role rather than a person: none of the five is caught and none is listed.
 - **A home under a parent directory, and a marker behind a backslash.** The boundary asks what sits before the
   marker's own slash, so a path that is absolute and still carries a component in front of `home` reads green —
-  `/var/home/<name>`, the layout Fedora's ostree installs use, and `/mnt/home/<name>` the same way — and the set
-  carries `/` and not `\`, so `C:/home/<name>` is a capture position and `C:\home\<name>` is not. Both are stated
+  `/var/home/<name>`, the layout Fedora's ostree installs use, and `/mnt/home/<name>` the same way — and a Windows
+  path spelled with backslashes carries no `/home` marker for the rule to find, so `C:/home/<name>` is a capture
+  position and `C:\home\<name>` is not, a backslash in the boundary class changing neither. Both are stated
   rather than implied: refusing a marker inside a longer word is what keeps a relative `src/home/<name>` out, and a
   rule that read the earlier component instead would trade this hole for that false positive.
 - **A name in prose with no `Users` in front of it.** `logged in as …`, a name in an issue body, and the account

@@ -80,3 +80,23 @@ it and the copies die.
   carries no boundary and is wider than both other regexes (`myhome/<name>`), and a home under a parent directory
   (`/var/home/<name>`, `/mnt/home/<name>`) reads green. The module's comment now enumerates the set it enforces,
   `docs/validation.md` states both holes, and the published body is `3d2b68af…` (sha256, 122 lines).
+- L30 — the native review approved this batch with six non-blocking findings, and one of them was a sentence the
+  batch itself introduced. Lineage `review-7bd267e9df0fd689`, three lenses (`risk`, `readability`, `reliability`),
+  10 paths and 422 changed lines, `authority: burned`, `delivery: ordinary-repository-policy`. **`R2-001` (WARNING,
+  `scripts/home-path.js:37`) is the one that is fixed here**: the module comment and `docs/validation.md` explained a
+  backslash-spelled home by the boundary class alone, and a `\` in the set would not have closed it, because the
+  marker the rule looks for is a forward-slash `/home` — both files now say so, and the body too. **`R2-002`**
+  (WARNING, `docs/decisions.md:170`) is a count the row pinned to no commit: five fixtures offend at `1e004a7` and
+  **six** at the head, the sixth being the `file:///` case `175bf41` added; the row stays as history and the count at
+  the head is this entry's. **`R3-001`** (WARNING, `scripts/home-path.js:47`) names a trade-off this batch decided
+  without stating: the `i` flag makes the `/home` alternative read `/Home/<name>` and `/HOME/<name>`, so a
+  case-sensitive path whose first component is `Home` is refused as an account; scoping case-folding to the `Users`
+  branch is a rule change and belongs to a batch, not to a correction. `R2-003` (SUGGESTION) notes the lookbehind
+  duplicated across the `home` and `~` alternatives; `R2-004` (SUGGESTION) notes `docs/testing.md` documenting the
+  boundary for the `home` marker only; `R3-002` (WARNING) names fixtures the boundary matrix does not carry — a colon
+  boundary, the backslash marker, and the tilde branch after a shell redirect.
+  **Five of the six stay open on purpose**, as the review itself instructs: none reopens this candidate and none is
+  this pull request's correction. They are the next batch's work, and whether they become an issue is the owner's
+  decision — this entry names them so that decision starts from evidence rather than from memory. The published body
+  is `96e47e65…` (sha256, 127 lines); `L6` and `L29` name `3d2b68af…`, which is the body as it stood when they were
+  written, before `R2-001` was fixed.
