@@ -106,7 +106,7 @@ it and the copies die.
   a parent directory is still invisible, and `docs/validation.md` says so in the words a reader needs.
   **`R2-001` and `R3-001` are one new family**: the tilde branch shares the boundary class of the `home` marker,
   and that class carries `/`, so `path/~<name>/x` and `https://host/~<name>/repo` answer **1 offence** each at
-  `07b6917` — a shape the baseline, which had no tilde branch at all, refused nothing of. **`R3-001` of the first
+  `07b6917` — and the baseline, with no tilde branch at all, answered nothing on either line. **`R3-001` of the first
   review is the same family one flag over**: the `i` flag makes the `/home` alternative read `/Home/<name>/x`,
   `/HOME/<name>/x` and `C:/Home/<name>/file.js` — **1 offence** each, measured the same way. **`R2-002` is a
   comment that groups two guards into one**: `RUNNER~1`, `1.0.0~rc1` and `~~struck~~` answer **0 hits** because the
@@ -132,3 +132,18 @@ it and the copies die.
   (`R2-001` of the first review); the rest are `L30` and `L31`, and `B34` is their row.
   **`J3` audits this record as a `SINGLE` audit, and its adjudication is appended in a later entry** — never in
   this one, because a frozen record cannot carry the verdict on itself.
+- L34 — `J3` closed the batch over ten rows: nine confirmed, one refuted, and the tenth a class the judge added itself — and the refutation was a count. The audit
+  was `SINGLE` (`jd-judge-a`) over `odd/tasks/home-path-families.md` at `ff16176` — blob `3c60e787`, sha256
+  `82c62f6a`, 134 lines — with nine questions traced to the flow contract's sources plus a tenth it added and the
+  enumeration had missed, *every quoted output*, which confirmed clean. **What won**: `Q2` and `Q9`, the same object.
+  `L32` said "the rest are `L30` and `L31`, and `B34` is their row", and two of the first review's advisories had no
+  row at all: its `R2-003`, the boundary lookbehind written twice — once per alternative — and its `R3-002`, a matrix
+  that proves neither the colon the module calls a capture position, nor the backslash marker it calls none, nor a
+  tilde after a shell redirect. `B34` carries both now, in its own paragraph and its success criterion, because they
+  are what that row is about: the rule's shape and the cases that pin it. **What lost**: nothing else — the nine
+  checks, the eight commits, the 445 lines, the `15m02s`, the two burn receipts and every `S#` reproduced, and the
+  judge added the one class this record had left out. **The second correction is about the record's reach**: `L32`
+  says the closeout is "what a reader of the merge needs" and does not say the merge does not carry it — `main` at
+  `b371078` holds this record up to `L31`, and this entry and `B34` land in their own pull request, which is that
+  reader's route to them. Both corrections are appended: the sentence `J3` refuted stays where it is, as the cost of
+  writing it, and the backlog entry that counted the advisories as five is corrected by `L35`.
