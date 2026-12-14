@@ -132,11 +132,17 @@ suite, the packed set and every `gh` child bounded by what is left of it. A step
 is `2` and never a red check — an unanswered gate is not a failed one.
 
 `node scripts/wait-for-ci.js <commit>` answers `0` passed, `1` failed and `2` unknown, and `2` never
-means failure: no run yet, still running, the budget ran out, or the commit is not in this clone and could not
-be resolved — that last one is refused in one line instead of waiting out the budget. A full 40-character sha
-is passed to the API unresolved, because the API matches it even for a merge commit this clone has not
-fetched. It reads the matrix and not the run
-summary, and it waits on the commit and never on the branch. On a push to `main`, `pr-policy` still runs: the
+means failure: no run yet, still running, the budget ran out, a job that never answered — `cancelled`,
+`action_required`, `stale` or no conclusion — or the commit is not in this clone and could not be resolved;
+that last one is refused in one line instead of waiting out the budget. **Every run of the commit decides,
+never the newest of any workflow** (`B33`, `I-126`): any run that failed fails the gate, else any undecided
+run leaves it unknown, else it passed; and the list is read twice per poll, because a commit's runs are
+created by separate events and one read can answer `passed` over a run that does not exist yet. The matrix
+is the gate and not the run summary, and only a job that answered a failure (`failure`, `timed_out`,
+`startup_failure`) fails it. `action_required` and `stale` answer `2` at once, because waiting does not
+change them; `cancelled` waits, because a re-run is the cure. A full 40-character sha is passed to the API
+unresolved, because the API matches it even for a merge commit this clone has not fetched, and the wait is on
+the commit and never on the branch. On a push to `main`, `pr-policy` still runs: the
 pull request steps carry no payload there and are skipped, and the job checks the pushed commit messages instead
 (`I-121`). Letting it answer `skipped` for the whole job was what left a direct push to `main` unread.
 

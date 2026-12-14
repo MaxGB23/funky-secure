@@ -183,6 +183,15 @@ test('the gate is the matrix, and the summary is not', () => {
   assert.equal(decideVerdict({ status: 'in_progress', conclusion: null, jobs: [] }).code, UNKNOWN);
   assert.equal(decideVerdict(completed('success', [])).code, UNKNOWN);
   assert.equal(decideVerdict(null).code, UNKNOWN);
+  // The four states a job can report without answering: they were red here until \`B33\`, and they are
+  // undecided now — a job that never executed is not a verdict on the code the pull request carries.
+  for (const conclusion of ['cancelled', 'action_required', 'stale', null]) {
+    assert.equal(
+      decideVerdict(completed('success', [{ name: 'test', conclusion }])).code,
+      UNKNOWN,
+      `a job concluding ${conclusion} never answered`,
+    );
+  }
 });
 
 test('counts the failures the reporter summarized, in either reporter', () => {

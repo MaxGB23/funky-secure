@@ -1,11 +1,16 @@
 /**
- * Waits for the CI run of one commit and reports one of three outcomes instead of a boolean.
+ * Waits for the CI runs of one commit and reports one of three outcomes instead of a boolean.
  *
  * This exists because a hand-rolled polling loop compares what it printed with what it expected, and
  * gets it wrong in a way that looks like a CI problem: a loop that emits `completed|success` and then
  * matches `completed/success*` never fires, spins to its own timeout, and reports a green run as a
  * failure. Two of those in one day, once on a stale status field from the API and once on a separator
  * mismatch, are why the predicate lives here and not in a shell one-liner.
+ *
+ * One commit carries several runs, and several workflows. `B33` is the defect of reading one of them:
+ * the newest run of *any* workflow answered for the commit, so a green `drift` reported `passed` over a
+ * red `ci`. Every run of the commit decides here, by the join `scripts/open-pr.js:655-667` writes for
+ * its own set: any failure fails, else any undecided run is unknown, else it passed.
  *
  * The accepted conclusions are the ones `AGENTS.md` names for the merge gate. A run whose own
  * conclusion says success but which carries a failed job is a failure here, because the gate is the
@@ -20,18 +25,17 @@ export const FAIL = 1;
 export const UNKNOWN = 2;
 
 const ACCEPTED = new Set(['success', 'skipped', 'neutral']);
+/** A job that answered a failure. Everything else outside `ACCEPTED` never answered. */
+const FAILED_JOB = new Set(['failure', 'timed_out', 'startup_failure']);
+/** States a human has to clear: waiting will not change them, so the wait returns at once. */
+const TERMINAL_JOB = new Set(['action_required', 'stale']);
+/** `gh run list` answers 20 by default; one commit of two workflows and two events stays far below. */
+const RUN_LIMIT = 30;
 const DEFAULT_TIMEOUT_SECONDS = 900;
 const DEFAULT_INTERVAL_SECONDS = 15;
 /** The only form `gh run list --commit` matches; anything shorter answers an empty list. */
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-/**
- * The gate, as a function of what the API answered. No clock, no process: the three callers — the
- * command line, the tests and any later reader — cannot disagree about what a given answer means.
- *
- * @param {{ run?: { databaseId?: number, status?: string, conclusion?: string } | null, jobs?: Array<{ name?: string, conclusion?: string }> }} answer
- * @returns {{ code: number, state: 'passed'|'failed'|'unknown', reason: string, lines: string[] }}
- */
 /**
  * The options every child process gets. The timeout is not a nicety: `gh` on a network stall, or
  * `git` on a lock another process holds, does not fail — it hangs, and a wait that never returns is a
@@ -44,6 +48,28 @@ export function childOptions(timeoutMs) {
   return { encoding: 'utf8', timeout: timeoutMs };
 }
 
+/**
+ * The names of the jobs in a set, as one clause: `pr-policy=failure, test=timed_out`.
+ *
+ * @param {Array<{ name?: string, conclusion?: string|null }>} jobs
+ * @returns {string}
+ */
+function named(jobs) {
+  return jobs.map((job) => `${job.name ?? '(unnamed job)'}=${job.conclusion ?? 'no conclusion'}`).join(', ');
+}
+
+/**
+ * One run, as a function of what the API answered. No clock, no process: the three callers — the
+ * command line, the tests and any later reader — cannot disagree about what a given answer means.
+ *
+ * The classification is the whole of `B33`'s second half: a job that answered a failure fails the gate,
+ * and a job that never answered — `cancelled`, `action_required`, `stale`, or a conclusion the API did
+ * not report — is unknown, because exit `1` says "it broke" about something that did not run, and
+ * `CONTRIBUTING.md` says `2` never means failure.
+ *
+ * @param {{ run?: { databaseId?: number, status?: string, conclusion?: string, workflowName?: string } | null, jobs?: Array<{ name?: string, conclusion?: string|null }> }} answer
+ * @returns {{ code: number, state: 'passed'|'failed'|'unknown', reason: string, lines: string[], stuck?: boolean }}
+ */
 export function decideGate({ run = null, jobs = [] } = {}) {
   const list = Array.isArray(jobs) ? jobs : [];
 
@@ -61,23 +87,43 @@ export function decideGate({ run = null, jobs = [] } = {}) {
 
   const lines = list.map((job) => `  ${job.name ?? '(unnamed job)'}: ${job.conclusion ?? 'unknown'}`);
   if (list.length === 0) {
+    // A run that reports no job and concluded a failure never started: `startup_failure` is a
+    // run-level value, the one place this branch can see it.
+    if (FAILED_JOB.has(run.conclusion)) {
+      return {
+        code: FAIL,
+        state: 'failed',
+        reason: `the run concluded ${run.conclusion} and reports no job`,
+        lines,
+      };
+    }
     return { code: UNKNOWN, state: 'unknown', reason: 'the run reports no job', lines };
+  }
+
+  const failed = list.filter((job) => FAILED_JOB.has(job.conclusion));
+  if (failed.length > 0) {
+    return {
+      code: FAIL,
+      state: 'failed',
+      reason: `${failed.length} job(s) concluded a failure: ${named(failed)}`,
+      lines,
+    };
+  }
+
+  const unanswered = list.filter((job) => !ACCEPTED.has(job.conclusion));
+  if (unanswered.length > 0) {
+    return {
+      code: UNKNOWN,
+      state: 'unknown',
+      stuck: unanswered.some((job) => TERMINAL_JOB.has(job.conclusion)),
+      reason: `${unanswered.length} job(s) never answered: ${named(unanswered)}`,
+      lines,
+    };
   }
 
   // The matrix is the gate, so a failed job is a failure whatever the run summary says. The reverse
   // does not follow: a summary that disagrees with a green matrix is the stale field this command
   // exists to survive, and a stale field is a run nobody can decide yet — never a red check.
-  const rejected = list.filter((job) => !ACCEPTED.has(job.conclusion));
-
-  if (rejected.length > 0) {
-    return {
-      code: FAIL,
-      state: 'failed',
-      reason: `${rejected.length} job(s) outside success, skipped and neutral`,
-      lines,
-    };
-  }
-
   if (!ACCEPTED.has(run.conclusion)) {
     return {
       code: UNKNOWN,
@@ -88,6 +134,49 @@ export function decideGate({ run = null, jobs = [] } = {}) {
   }
 
   return { code: PASS, state: 'passed', reason: `run ${run.databaseId ?? ''}`.trim(), lines };
+}
+
+/**
+ * The join, over every run of one commit: any failure fails the gate, else any undecided run leaves it
+ * unknown, else it passed. The rule is `scripts/open-pr.js:655-667`'s, written the same way on purpose
+ * — a green sibling never averages a red one away, and an undecided sibling never averages to green.
+ *
+ * @param {Array<{ run?: object, jobs?: Array<object> }>} answers
+ * @returns {{ code: number, state: 'passed'|'failed'|'unknown', reason: string, lines: string[], stuck?: boolean }}
+ */
+export function decideRuns(answers = []) {
+  const list = Array.isArray(answers) ? answers : [];
+  if (list.length === 0) {
+    return { code: UNKNOWN, state: 'unknown', reason: 'no run for this commit yet', lines: [] };
+  }
+
+  const judged = list.map((answer) => {
+    const run = answer?.run ?? null;
+    return { run, verdict: decideGate(answer ?? {}) };
+  });
+  const label = (run) => `run ${run?.databaseId ?? '?'}${run?.workflowName ? ` ${run.workflowName}` : ''}`;
+  const lines = judged.flatMap(({ run, verdict }) => [
+    `  ${label(run)}: ${verdict.state} — ${verdict.reason}`,
+    ...verdict.lines,
+  ]);
+
+  const failed = judged.find(({ verdict }) => verdict.code === FAIL);
+  if (failed) {
+    return { code: FAIL, state: 'failed', reason: `${label(failed.run)}: ${failed.verdict.reason}`, lines };
+  }
+
+  const undecided = judged.find(({ verdict }) => verdict.code === UNKNOWN);
+  if (undecided) {
+    return {
+      code: UNKNOWN,
+      state: 'unknown',
+      stuck: judged.some(({ verdict }) => verdict.stuck === true),
+      reason: `${label(undecided.run)}: ${undecided.verdict.reason}`,
+      lines,
+    };
+  }
+
+  return { code: PASS, state: 'passed', reason: `${judged.length} run(s) of this commit accepted`, lines };
 }
 
 /**
@@ -104,43 +193,92 @@ function describe(step, answer) {
 }
 
 /**
- * Asks the API about one commit, through the answer shapes `decideGate` reads.
+ * The runs of one commit, as the API lists them.
  *
- * @param {(args: string[]) => { ok: boolean, stdout: string }} exec
+ * @param {(args: string[]) => { ok: boolean, stdout: string, stderr?: string }} exec
  * @param {string} sha
- * @returns {{ run: object | null, jobs: Array<object> }}
+ * @returns {{ runs: Array<object>, problem: string|null }}
  */
-export function query(exec, sha) {
-  const listed = exec(['run', 'list', '--commit', sha, '--limit', '1', '--json', 'databaseId,status,conclusion']);
-  if (!listed.ok) return { run: null, jobs: [], problem: describe('gh run list', listed) };
+function listRuns(exec, sha) {
+  const listed = exec([
+    'run',
+    'list',
+    '--commit',
+    sha,
+    '--limit',
+    String(RUN_LIMIT),
+    '--json',
+    'databaseId,status,conclusion,workflowName',
+  ]);
+  if (!listed.ok) return { runs: [], problem: describe('gh run list', listed) };
 
-  let runs;
+  let parsed;
   try {
-    runs = JSON.parse(listed.stdout);
+    parsed = JSON.parse(listed.stdout);
   } catch {
-    return { run: null, jobs: [], problem: 'gh run list printed something that is not JSON' };
+    return { runs: [], problem: 'gh run list printed something that is not JSON' };
   }
   // An empty list is a measurement: the API answered, and this commit has no run. That is the one
   // case where "no run yet" is true, so it is also the only case with nothing to report.
-  if (!Array.isArray(runs) || runs.length === 0) return { run: null, jobs: [], problem: null };
+  if (!Array.isArray(parsed)) return { runs: [], problem: null };
+  return { runs: parsed, problem: null };
+}
 
-  const run = runs[0];
-  if (run?.status !== 'completed') return { run, jobs: [], problem: null };
+/**
+ * Asks the API about one commit, through the answer shapes `decideRuns` reads.
+ *
+ * The list is read twice and the two reads must name the same runs. A commit's runs do not appear at
+ * once — `drift` and `ci` are created by separate events — so a single read can see a set that is still
+ * growing and answer `passed` over a run that has not been created yet. That is the same rule
+ * `scripts/open-pr.js:286-300` implements with `sameIds` at `:309-312`; here it is two consecutive
+ * reads inside one attempt, so the wait keeps its interval.
+ *
+ * @param {(args: string[]) => { ok: boolean, stdout: string, stderr?: string }} exec
+ * @param {string} sha
+ * @returns {{ answers: Array<{ run: object, jobs: Array<object> }>, problem: string|null, growing: boolean }}
+ */
+export function query(exec, sha) {
+  const first = listRuns(exec, sha);
+  if (first.problem !== null) return { answers: [], problem: first.problem, growing: false };
+  if (first.runs.length === 0) return { answers: [], problem: null, growing: false };
 
-  const viewed = exec(['run', 'view', String(run.databaseId), '--json', 'jobs']);
-  if (!viewed.ok) return { run, jobs: [], problem: describe('gh run view', viewed) };
-  try {
-    const parsed = JSON.parse(viewed.stdout);
-    return { run, jobs: Array.isArray(parsed?.jobs) ? parsed.jobs : [], problem: null };
-  } catch {
-    return { run, jobs: [], problem: 'gh run view printed something that is not JSON' };
+  const second = listRuns(exec, sha);
+  if (second.problem !== null) return { answers: [], problem: second.problem, growing: false };
+
+  const firstIds = first.runs.map((run) => String(run?.databaseId));
+  const secondIds = second.runs.map((run) => String(run?.databaseId));
+  if (firstIds.length !== secondIds.length || firstIds.some((id, index) => id !== secondIds[index])) {
+    return { answers: [], problem: null, growing: true };
   }
+
+  const answers = [];
+  for (const run of first.runs) {
+    if (run?.status !== 'completed') {
+      answers.push({ run, jobs: [] });
+      continue;
+    }
+    const viewed = exec(['run', 'view', String(run.databaseId), '--json', 'jobs']);
+    if (!viewed.ok) {
+      answers.push({ run, jobs: [] });
+      return { answers, problem: describe('gh run view', viewed), growing: false };
+    }
+    try {
+      const parsed = JSON.parse(viewed.stdout);
+      answers.push({ run, jobs: Array.isArray(parsed?.jobs) ? parsed.jobs : [] });
+    } catch {
+      answers.push({ run, jobs: [] });
+      return { answers, problem: 'gh run view printed something that is not JSON', growing: false };
+    }
+  }
+  return { answers, problem: null, growing: false };
 }
 
 /**
  * Polls until the gate is decided or the attempts run out. A timeout returns `UNKNOWN` and never
  * `FAIL`: "I could not find out" is not "it broke", and collapsing the two is the defect this command
- * exists to prevent.
+ * exists to prevent. A job that needs a human — approval, or a stale run — returns at once, because
+ * spending the budget on a state waiting cannot change is a message the reader would wait out for
+ * nothing.
  *
  * @param {{ sha: string, exec: Function, sleep: (ms: number) => Promise<void>, out: { write: Function }, timeoutSeconds?: number, intervalSeconds?: number }} options
  * @returns {Promise<number>}
@@ -156,20 +294,31 @@ export async function wait({
   const interval = Math.max(1, intervalSeconds);
   const attempts = Math.max(0, Math.ceil(Math.max(1, timeoutSeconds) / interval));
 
-  let verdict = decideGate({ run: null, jobs: [] });
+  let verdict = decideRuns([]);
   let lastReason = null;
   let lastProblem = null;
   for (let attempt = 0; attempt <= attempts; attempt += 1) {
     const answer = query(exec, sha);
-    verdict = decideGate(answer);
-    // The last attempt is the one the answer is about, so this is assigned rather than accumulated:
-    // a transient failure at the start of a long wait must not be reported as if it covered the window.
     lastProblem = answer.problem ?? null;
 
-    if (verdict.code !== UNKNOWN) {
+    if (answer.problem !== null) {
+      verdict = { code: UNKNOWN, state: 'unknown', reason: answer.problem, lines: [] };
+    } else if (answer.growing) {
+      verdict = { code: UNKNOWN, state: 'unknown', reason: 'the set of runs is still growing', lines: [] };
+    } else {
+      verdict = decideRuns(answer.answers);
+    }
+
+    if (verdict.code !== UNKNOWN || verdict.stuck === true) {
       out.write(`wait-for-ci  ${sha}  ·  ${verdict.reason}\n`);
       for (const line of verdict.lines) out.write(`${line}\n`);
-      out.write(`wait-for-ci: ${verdict.state}\n`);
+      if (verdict.stuck === true) {
+        out.write(
+          'wait-for-ci: unknown — a job needs approval or the run is stale; waiting will not change it\n',
+        );
+      } else {
+        out.write(`wait-for-ci: ${verdict.state}\n`);
+      }
       return verdict.code;
     }
 

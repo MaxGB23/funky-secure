@@ -51,7 +51,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
-| `B33` | `wait-for-ci` can report a pass from the wrong workflow run of a commit | — | the next release or merge that gates on `wait-for-ci` | tooling |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 | `B34` | The tilde and `home` markers share a boundary class that reads a segment after any separator, `i` makes `/Home/` a marker, the lookbehind is written twice, and the case matrix proves neither the colon boundary, the backslash marker nor a tilde after a redirect | — | the next change to the boundary class or its cases | guards |
 
@@ -464,28 +463,6 @@ the limitation.
 
 **Docs.** Modifies `scripts/check-staged.js` and `tests/githooks.test.js`; `docs/testing.md` if the limitation is
 described there.
-## B33 — The gate that read the wrong run
-
-**Problem.** `scripts/wait-for-ci.js` resolved commit `5fca896` to run `49082783094`, which is the `drift`
-workflow — one job, `newest-tools`, green — and reported `wait-for-ci: passed` while run `49082783039`, the
-`ci` workflow for the same commit, had `test-macos` failing. A commit can carry more than one run, and the tool
-takes one.
-
-**Justification.** It is the command this repository's own policy names as the way to wait for CI, and it answered
-about a different workflow than the one that tests the change. The parent merged a red pull request on that answer;
-the gate sentence in `CONTRIBUTING.md` was right and the tool was wrong, which is the harder failure to notice.
-
-**Success criterion.** Asked about a commit with several runs, the tool either reports every run's state or refuses
-to answer as a pass while any run for that commit is unfinished or red; and a case in `tests/wait-for-ci.test.js`
-proves both: two runs, one red, the answer is not `passed`.
-
-**Cost.** The run selector, the aggregation, and the cases around a commit with two workflows.
-
-**Trigger.** The next release or merge that gates on `wait-for-ci`.
-
-**Docs.** Modifies `scripts/wait-for-ci.js`, `tests/wait-for-ci.test.js`; `CONTRIBUTING.md` if the command's
-contract gains a clause.
-
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -816,3 +793,9 @@ Both are the rule's shape and the cases that pin it, which is what this row is a
   `R2-004` and the second's `R2-003`), the lookbehind written twice (the first's `R2-003`), and the matrix's three
   unproved shapes (the first's `R3-002`). `J3` refuted the sentence that stopped a reader early, and `L34` of
   `odd/tasks/home-path-families.md` adjudicates it.
+
+- L36 — `B33` landed: `wait-for-ci` reads every run of the commit, joins them (a failure fails, an undecided run is
+  unknown), reads the list twice before deciding, and treats a job that never answered as unknown instead of as a
+  failure — the sibling defect the row did not name. `I-126` carries the decision and
+  `odd/tasks/wait-for-ci-truth.md` the batch; the row and its section leave the table, and `B35` (the harness reads
+  what a stranger wrote) entered in the same branch. Measured: 1144 to 1152 tests; the pull request closes `#690`.
