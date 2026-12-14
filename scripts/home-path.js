@@ -30,10 +30,13 @@
  * a home directory is not what makes it one.
  *
  * `Users` needs no boundary because it is not a word a path can contain by accident; the other two do. `/home`
- * is matched only where it opens the path — the start of the line, after whitespace, a quote, `=`, `:`, `(`, `,`,
- * `;`, `[`, `{` or `>` — so a relative directory that happens to be called `home` is the directory it looks
- * like. The `>` is a shell redirect: appending to a log under a home path is a capture position, and a class
- * without it leaves `echo done >>` and the path that follows it invisible.
+ * and `~` open only where one of `^`, whitespace, `"`, `'`, `` ` ``, `=`, `:`, `(`, `,`, `;`, `[`, `{`, `>` or `/`
+ * sits in front of them, so a relative directory that happens to be called `home` is the directory it looks like.
+ * The `>` is a shell redirect: appending to a log under a home path is a capture position, and a class without it
+ * leaves `echo done >>` and the path that follows it invisible; the `/` is what makes a `file:///` URL and a doubled
+ * separator positions. The set carries `/` and not `\`, so `C:/home/<name>` is read and `C:\home\<name>` is not, and
+ * a component before the marker keeps it out — `/var/home/<name>` is a home under a parent directory that reads
+ * green, the same way `src/home/<name>` reads green because it is not one.
  *
  * The tilde's name starts with a letter, which is what keeps `~5.9.2`, `~400`, `~~`, `RUNNER~1` and `1.0.0~rc1`
  * outside the rule: a range, an approximation, markdown strike-through, a short name and a pre-release are not

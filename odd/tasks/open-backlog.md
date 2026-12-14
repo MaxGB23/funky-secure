@@ -726,3 +726,21 @@ contract gains a clause.
   and it left a scratch file at the root of the user profile, which the parent removed after printing its contents.
   Measured: 1141 to 1144 tests (+3, seventeen fixtures inside them), goldens unchanged, packed set unchanged at 84.
   `I-124` supersedes the spelling clause of `I-118`.
+- L29 — `J2` closed, and the defect was the cure. Round 2 measured the body's mutation paragraph and found four
+  numbers false at the branch head: `four fixtures` is five in three failing tests (the cure's own `file:///` case is
+  the fifth), dropping the `~` boundary reddens **16 offences across 15 lines in 8 files** rather than "seventeen
+  lines in eight files", widening the tilde class **45 offences across 33 lines in 19 files** rather than
+  "forty-seven lines in nineteen" (47 is the offence count the last amendment deleted), and "83 hits at the code
+  commit" pinned no commit: `c40d147` answers 83 and the head `319e2b5` answers 86 (78 `Users`, 8 `/home`, 0 tilde).
+  Round 3, `B` alone on `864ffd8a`, refuted three more sentences: "`~` at the start of a word" (the rule is a set —
+  `x|~<name>`, `x-~<name>` and `C:\~<name>` answer nothing while `=~<name>` and `>>~<name>` answer one), "Two
+  shapes, two places" against three tracked regexes (`HOME`, `HOME_SHAPED`, `HOME_SEGMENT`, the middle one carrying
+  no boundary and matching `myhome/<name>`), and `L6`/`L29` themselves, announced in the body before they existed.
+  All three are fixed in this entry's commit.
+  **The rewrite was the defect, and it is the reason this entry exists.** `319e2b5` edited `L3` and the entry above in
+  place and replaced the `I-124` row, against `S5` and `AGENTS.md`; four false numbers entered the Log in the same
+  move that deleted `L3`'s sentence naming their commit. This entry and `L6` are new, `I-125` supersedes the row's
+  counts by number, and the false radii stay visible above as what a rewrite costs. `B` round 2 was cancelled by the
+  owner, so the pair has one instrument per round after the first; the third round exceeds the two-round cap this
+  family holds, by the owner's instruction and with the instrument changed, which is recorded rather than smoothed.
+  The published body is `3d2b68af…` (sha256, 122 lines).

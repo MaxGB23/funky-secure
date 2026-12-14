@@ -360,6 +360,12 @@ are written down so that a reader who needs them does not have to find them:
   URL and a doubled separator are capture positions, and it still refuses `src/home/…`: the letter before that
   marker is what keeps a directory merely named `home` out, not the absence of the slash. `$HOME/x`, `%USERPROFILE%\x`, `$env:USERPROFILE` and `~/x` spell no segment at all, and `/root` names a
   role rather than a person: none of the five is caught and none is listed.
+- **A home under a parent directory, and a marker behind a backslash.** The boundary asks what sits before the
+  marker's own slash, so a path that is absolute and still carries a component in front of `home` reads green —
+  `/var/home/<name>`, the layout Fedora's ostree installs use, and `/mnt/home/<name>` the same way — and the set
+  carries `/` and not `\`, so `C:/home/<name>` is a capture position and `C:\home\<name>` is not. Both are stated
+  rather than implied: refusing a marker inside a longer word is what keeps a relative `src/home/<name>` out, and a
+  rule that read the earlier component instead would trade this hole for that false positive.
 - **A name in prose with no `Users` in front of it.** `logged in as …`, a name in an issue body, and the account
   inside `v0.16.0`'s tarball are outside what a pattern over the tracked files can say. A commit message, a pull
   request body and a pull request title were in this list until `B25`: they are read now, by the same pattern, and

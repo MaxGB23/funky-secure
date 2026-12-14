@@ -61,3 +61,22 @@ it and the copies die.
 - L4 — the gate refused the record itself twice, and both were mine: a registry row split across two physical lines,
   and a prose example naming an account (`acct`) where a placeholder belongs. `I-124` and `L28` carry the batch; the
   `B24` row and this section leave `odd/tasks/open-backlog.md`.
+- L6 — the amendment that tried to correct the record was the third defect, and `J2` cost three rounds to say it.
+  `319e2b5` rewrote `L3` and `L28` in place and replaced the `I-124` row, against `S5` and `AGENTS.md`; the rewrite
+  is where four false numbers entered both documents and where `L3` lost the sentence naming the commit its counts
+  were taken at. The correction is `L29` in `odd/tasks/open-backlog.md`, this entry, and `I-125`, which supersedes
+  the row's counts by number. Re-measured at `319e2b5` with the gate's own instrument: deleting the `/home` branch
+  reddens five fixtures in three failing tests; dropping the `~` boundary reddens **16 offences across 15 lines in 8
+  files**; widening the tilde class **45 offences across 33 lines in 19 files**; the tree answers **86 hits** (78
+  `Users`, 8 `/home`, 0 tilde) where 83 is `c40d147`'s.
+  **`J2` closed in three rounds, and the cap is exceeded by the owner's instruction.** Round 1 was a `PAIR` and
+  removed the declared `file:///` gap; round 2 was `A` alone after the owner cancelled `B`, and measured the four
+  numbers false; round 3 was `B` alone on the body's `864ffd8a`, and refuted three sentences — the boundary described
+  as a word start, `Two shapes` against three tracked regexes, and `L6`/`L29` announced before they existed. The
+  instrument changed between rounds, which is why the evidence is wider than the count: this family holds two judged
+  rounds per artifact, and the third is recorded here as the owner's decision rather than as a fact of the work.
+  **Round 3's findings are measured, and two of them are holes the record now states**: the boundary is the set the
+  class writes rather than a word start (`x|~<name>`, `x-~<name>` and `C:\~<name>` are not positions), `HOME_SHAPED`
+  carries no boundary and is wider than both other regexes (`myhome/<name>`), and a home under a parent directory
+  (`/var/home/<name>`, `/mnt/home/<name>`) reads green. The module's comment now enumerates the set it enforces,
+  `docs/validation.md` states both holes, and the published body is `3d2b68af…` (sha256, 122 lines).
