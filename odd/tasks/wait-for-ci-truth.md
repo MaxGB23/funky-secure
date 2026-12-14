@@ -1,6 +1,7 @@
 # wait-for-ci-truth
 
-`B33` of `odd/tasks/open-backlog.md` (row at `:54`, section at `:467`), and the defect it uncovered while `#688` was
+`B33` of `odd/tasks/open-backlog.md` — the row and its section were at `:53` and `:447` at `902d585`, and left the
+table with this branch —, and the defect it uncovered while `#688` was
 being merged: the command that waits for CI read the newest run of any workflow for the commit, and counted a job
 that never answered as a failure. Issue `#690`.
 
@@ -13,7 +14,7 @@ only when the two reads name the same run ids — a set that is still growing is
 any run that failed fails the gate; else any run that is undecided — unfinished, an unanswered job, or a conclusion
 outside success and skipped and neutral — is unknown; else passed. That is the rule `scripts/open-pr.js:655-667`
 writes for its own set, and it **closes `B33`'s own criterion literally** ("refuses to answer as a pass while any run
-for that commit is unfinished or red", `odd/tasks/open-backlog.md:480-482`): a superseded duplicate that is red keeps
+for that commit is unfinished or red", `odd/tasks/open-backlog.md:458-460` at `902d585`): a superseded duplicate that is red keeps
 the answer off `passed`, and the cure is to re-run or remove it. The alternative — newest run per workflow — was
 rejected because it would have narrowed the row's criterion without saying so.
 
@@ -91,3 +92,14 @@ corrections are therefore unjudged by `J1`; `J2` judges the claims about them.
   incident shape and the settle rule. `CONTRIBUTING.md`, `AGENTS.md` and the reworded
   `tests/ci-coverage.test.js:454` carry the rule; the `B33` row and its section left the table. `J1` used its
   two-round cap; `S7` declares the round-2 corrections unjudged by `J1`.
+- L5 — `J2` used both rounds (`A`, then `B`). Round 1 confirmed eight rows and named five omissions in the body —
+  the record movement, the 30-run bound, the job-level scope of the at-once return, the twice-read only when
+  non-empty, and the no-job failure branch. Round 2 confirmed the corrections and found the code narrower than the
+  body in two places: `stuck` propagated across the set, so a terminal job beside an `in_progress` sibling ended the
+  wait at once although the sibling could still go red; and a jobless run concluding `action_required` or `stale`
+  carried no `stuck`, so it would have spent the default budget. Both are fixed: the at-once return is the set's
+  only when every undecided verdict is terminal, and a run's own terminal conclusion sets `stuck`; one case each,
+  `tests/wait-for-ci.test.js` now 31. Round 2 also corrected three citations in this record — the row and section
+  were at `:53` and `:447` at `902d585`, the criterion at `:458-460`, and both have left the table — and the body
+  now says that issue `#690`'s own *Expected* asked for newest-per-workflow and that the every-run join deliberately
+  rejects it. `J2`'s cap is two rounds, so these corrections are unjudged by `J2`, as `S7` declares for `J1`.

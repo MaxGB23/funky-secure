@@ -9,7 +9,7 @@
  *
  * One commit carries several runs, and several workflows. `B33` is the defect of reading one of them:
  * the newest run of *any* workflow answered for the commit, so a green `drift` reported `passed` over a
- * red `ci`. Every run of the commit decides here, by the join `scripts/open-pr.js:655-667` writes for
+ * red `ci`. Every run of the commit decides here, by the join `scripts/open-pr.js:655-670` writes for
  * its own set: any failure fails, else any undecided run is unknown, else it passed.
  *
  * The accepted conclusions are the ones `AGENTS.md` names for the merge gate. A run whose own
@@ -97,6 +97,15 @@ export function decideGate({ run = null, jobs = [] } = {}) {
         lines,
       };
     }
+    if (TERMINAL_JOB.has(run.conclusion)) {
+      return {
+        code: UNKNOWN,
+        state: 'unknown',
+        stuck: true,
+        reason: `the run concluded ${run.conclusion} and reports no job — waiting will not change it`,
+        lines,
+      };
+    }
     return { code: UNKNOWN, state: 'unknown', reason: 'the run reports no job', lines };
   }
 
@@ -128,6 +137,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
     return {
       code: UNKNOWN,
       state: 'unknown',
+      stuck: TERMINAL_JOB.has(run.conclusion),
       reason: `the run concluded ${run.conclusion ?? 'in an unreadable state'} while every job is accepted`,
       lines,
     };
@@ -138,7 +148,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
 
 /**
  * The join, over every run of one commit: any failure fails the gate, else any undecided run leaves it
- * unknown, else it passed. The rule is `scripts/open-pr.js:655-667`'s, written the same way on purpose
+ * unknown, else it passed. The rule is `scripts/open-pr.js:655-670`'s, written the same way on purpose
  * — a green sibling never averages a red one away, and an undecided sibling never averages to green.
  *
  * @param {Array<{ run?: object, jobs?: Array<object> }>} answers
@@ -167,10 +177,13 @@ export function decideRuns(answers = []) {
 
   const undecided = judged.find(({ verdict }) => verdict.code === UNKNOWN);
   if (undecided) {
+    // The at-once return is the set's, not one run's: while any run is undecided in a way waiting
+    // can resolve — an in-progress sibling can still go red — the wait keeps waiting.
+    const undecidedAll = judged.filter(({ verdict }) => verdict.code === UNKNOWN);
     return {
       code: UNKNOWN,
       state: 'unknown',
-      stuck: judged.some(({ verdict }) => verdict.stuck === true),
+      stuck: undecidedAll.every(({ verdict }) => verdict.stuck === true),
       reason: `${label(undecided.run)}: ${undecided.verdict.reason}`,
       lines,
     };

@@ -172,6 +172,28 @@ test('action_required returns at once, because waiting will not change it', asyn
   assert.match(out.text, /waiting will not change it/);
 });
 
+test('a terminal job beside an unfinished run still waits, because the sibling can go red', () => {
+  const verdict = decideRuns([
+    { run: COMPLETED, jobs: [{ name: 'release', conclusion: 'action_required' }] },
+    { run: { databaseId: 9, status: 'in_progress', conclusion: null, workflowName: 'ci' }, jobs: [] },
+  ]);
+
+  assert.equal(verdict.code, UNKNOWN);
+  assert.notEqual(verdict.stuck, true, 'a sibling that can still resolve keeps the wait alive');
+});
+
+test('a jobless run awaiting approval returns at once, and names why', () => {
+  for (const conclusion of ['action_required', 'stale']) {
+    const verdict = decideGate({
+      run: { databaseId: 6, status: 'completed', conclusion },
+      jobs: [],
+    });
+    assert.equal(verdict.code, UNKNOWN);
+    assert.equal(verdict.stuck, true, `a run concluding ${conclusion} never starts by waiting`);
+    assert.match(verdict.reason, /waiting will not change it/);
+  }
+});
+
 test('runs without a workflow name still decide', () => {
   const unnamed = { databaseId: 11, status: 'completed', conclusion: 'success' };
 
