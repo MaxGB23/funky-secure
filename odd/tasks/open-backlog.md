@@ -51,7 +51,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
 | `B33` | `wait-for-ci` can report a pass from the wrong workflow run of a commit | — | the next release or merge that gates on `wait-for-ci` | tooling |
-| `B24` | The gate knows one spelling of home: Linux homes and environment variables are invisible to it | — | the next edit to the gate, or now | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
@@ -331,26 +330,6 @@ saying the limit stands as measured for the shapes that were tested.
 **Trigger.** The measurement worker returns, or the owner retires it.
 
 **Docs.** Modifies `docs/spec/report.md` §10.3 and `docs/validation.md`; creates nothing else.
-
-## B24 — The gate knows one spelling of home
-
-**Problem.** The gate reads `Users` and a separator. `/Users/<name>` on macOS is the same shape and is caught;
-`/home/<name>`, `/root`, `~<name>`, `$HOME`, `%USERPROFILE%` and `$env:USERPROFILE` are not, and neither is a path
-inside `\\?\C:\Users\...`. The maintainer works on Windows and on several Linux distributions, so the paste that
-matters next is as likely to be one of those.
-
-**Justification.** The gate exists to make the next paste visible, and today a Linux contributor's paste is
-invisible; `docs/validation.md` records the gap, which is honest but is not a cure.
-
-**Success criterion.** One alternative per family in the same pattern, each with a mutation that reddens it, the
-allowlist unchanged, and the rows `docs/validation.md` can then delete actually deleted.
-
-**Cost, honestly.** Minutes in the pattern and four mutations; the hard part is deciding what a "segment" is after
-`$HOME/` and `~`, where no literal `Users` marks the boundary.
-
-**Trigger.** The next edit to the gate, or the owner's word.
-
-**Docs.** Modifies `tests/docs-contract.test.js`, `docs/testing.md`, `docs/validation.md`.
 
 ## B27 — The redirect that isolates the machine is itself untested
 
@@ -720,3 +699,28 @@ contract gains a clause.
   No fixture built from git's behaviour is portable, so `run()` now takes the reader and the case injects a
   refusal: the subject was always the refusal, never git. Fixed forward rather than rewritten, because the merge
   is public and the branch is the record.
+
+- L28 — `B24` landed, 2026-12-13: the gate learns the two families that carry a name and decides the three that do
+  not. The row is gone from the table and this section goes with it. **The plan took two `PAIR` rounds and the
+  first one refuted its own pattern.** The tilde class inherited from `Users` admits digits, and the judges measured
+  it: 32 offences across 29 tracked lines (`~5.9.2`, `~400`, `~1m42s`). The cure is the rule the row called hard,
+  answered in one sentence — a name after `~` starts with a letter — and measured again: 83 hits, 0 offences over
+  386 text files, of which 79 `Users`, 4 `/home` and **0 tilde**. The same round found the tree count itself was an
+  artifact: `git grep -e '/home/'` on Git Bash answers 0 over a tree of ten, because MSYS rewrites an argument
+  shaped like a POSIX path. Every tree claim in this batch is now a pattern run over `git ls-files`, or a `git grep`
+  with `MSYS_NO_PATHCONV=1` and a control that proves the instrument sees.
+  **The second round found the readers.** Two test helpers held their own copy of a wider pattern, so the renderer
+  and the gate were two rules; the module now exports `HOME_SHAPED` beside `HOME` and both copies are imports. The
+  round also refused the first version of that fix — making the helpers import `HOME` would have left them seeing
+  zero captures on POSIX, because the gate deliberately ignores a relative `.../home/<user>/...` and the helpers
+  exist for exactly that shape.
+  **Six mutations, each with its blast radius, and one prediction corrected by measurement**: dropping the `/home`
+  boundary does not redden the redirect case (removing a boundary can only add matches); removing `>` from the
+  boundary class is what reddens it. Dropping the `~` boundary reddens 14 tracked lines in 8 files, and widening the
+  tilde class reddens 34 in 16 — which is why the mutation record carries the blast radius and not only the case.
+  Two shapes stay declared gaps: a `file:///home/...` URL and a path that stops at the separator.
+  **Two defects of this batch are recorded rather than excused.** The worker wrote the module before the cases, so
+  the red was observed against the previous module in a temp copy — a real failure, attributed, but not test-first;
+  and it left a scratch file at the root of the user profile, which the parent removed after printing its contents.
+  Measured: 1141 to 1144 tests (+3, seventeen fixtures inside them), goldens unchanged, packed set unchanged at 84.
+  `I-124` supersedes the spelling clause of `I-118`.
