@@ -705,7 +705,8 @@ contract gains a clause.
   first one refuted its own pattern.** The tilde class inherited from `Users` admits digits, and the judges measured
   it: 32 offences across 29 tracked lines (`~5.9.2`, `~400`, `~1m42s`). The cure is the rule the row called hard,
   answered in one sentence — a name after `~` starts with a letter — and measured again: 83 hits, 0 offences over
-  386 text files, of which 79 `Users`, 4 `/home` and **0 tilde**. The same round found the tree count itself was an
+  386 text files — 79 `Users`, 4 `/home` and **0 tilde** at the code commit, 78 and 5 once this entry is in the
+  tree, because the entry names the shapes it is about. The same round found the tree count itself was an
   artifact: `git grep -e '/home/'` on Git Bash answers 0 over a tree of ten, because MSYS rewrites an argument
   shaped like a POSIX path. Every tree claim in this batch is now a pattern run over `git ls-files`, or a `git grep`
   with `MSYS_NO_PATHCONV=1` and a control that proves the instrument sees.
@@ -717,7 +718,8 @@ contract gains a clause.
   **Six mutations, each with its blast radius, and one prediction corrected by measurement**: dropping the `/home`
   boundary does not redden the redirect case (removing a boundary can only add matches); removing `>` from the
   boundary class is what reddens it. Dropping the `~` boundary reddens 14 tracked lines in 8 files, and widening the
-  tilde class reddens 34 in 16 — which is why the mutation record carries the blast radius and not only the case.
+  tilde class reddens 34 in 16 (16 and 45 once this entry is in the tree, which carries `~5.9.2` and `~400` as its
+  own examples) — which is why the mutation record carries the blast radius and not only the case.
   Two shapes stay declared gaps: a `file:///home/...` URL and a path that stops at the separator.
   **Two defects of this batch are recorded rather than excused.** The worker wrote the module before the cases, so
   the red was observed against the previous module in a temp copy — a real failure, attributed, but not test-first;
