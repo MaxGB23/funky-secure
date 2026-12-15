@@ -418,19 +418,19 @@ test('a git that cannot answer exits 2 and says the commit is stopped', () => {
   assert.match(err.text, /stops the commit/, 'the sentence does not say the commit is stopped');
 });
 
-/// The parser's declared limitation, asserted directly: `git grep -n` answers `file:line:text` and a POSIX path may
-/// contain a colon, so a record is split at its first two colons whatever the path means. It fails closed — the
-/// finding is still reported, at no line number and under a truncated name — which is why this is a limitation and
-/// not a silent pass.
+/// The separator `-z` prints, asserted directly: `git grep -z -n` answers `path`, NUL, `line`, NUL, `content`,
+/// newline, so a POSIX path may contain a colon without the parser taking it for a boundary. The path is printed
+/// verbatim, so the finding is reported at its real path and its real line.
 
-test('a record whose path carries a colon is reported under a truncated name at no line number', () => {
+test('a record whose path carries a colon is reported at its real path and its real line', () => {
   const path = ['notes', 'colon.md'].join(':');
-  const { records: [record] } = parseGrep(`${path}:12:Pasted: ${HOME_PATH}`);
+  const { records: [record], unparsed } = parseGrep(`${path}\0${12}\0Pasted: ${HOME_PATH}\n`);
 
+  assert.equal(unparsed, 0, 'a record in the `-z` shape was not read as a record at all');
   assert.deepEqual(
     record,
-    { file: 'notes', line: 0, text: `12:Pasted: ${HOME_PATH}` },
-    'the record is split somewhere other than the first two colons, so the declared limitation is not the one documented',
+    { file: path, line: 12, text: `Pasted: ${HOME_PATH}` },
+    'the record is not the path, the line and the text the `-z` shape carries',
   );
 
   const { ok, problems, hits } = checkStaged([record]);
@@ -439,7 +439,7 @@ test('a record whose path carries a colon is reported under a truncated name at 
   assert.equal(hits, 1, 'the hit the record carries is not counted');
   assert.match(
     problems[0],
-    /^notes:0:15: a home directory that is not a placeholder — 1 hit on this line/,
+    /^notes:colon\.md:12:12: a home directory that is not a placeholder — 1 hit on this line/,
     `the finding is not reported as file:line:column in the words S5 pins: ${problems[0]}`,
   );
 });
@@ -453,9 +453,9 @@ test('a record whose path carries a colon is reported under a truncated name at 
 
 test('one trailing carriage return is stripped, so a placeholder that ends the line still offends', () => {
   const line = `Pasted: ${PLACEHOLDER_TAIL}`;
-  const { records, unparsed } = parseGrep(`${['notes.md', '3', line].join(':')}\r\n`);
+  const { records, unparsed } = parseGrep(`${['notes.md', '3', line].join('\0')}\r\n`);
 
-  assert.equal(unparsed, 0, 'the line was not read as a `file:line:text` record at all');
+  assert.equal(unparsed, 0, 'the line was not read as a NUL-delimited record at all');
   assert.equal(records.length, 1, `${records.length} record(s) came back from one line, and the parser answers one`);
   assert.equal(
     records[0].text,
@@ -480,7 +480,7 @@ test('one trailing carriage return is stripped, so a placeholder that ends the l
 
 test('a carriage return inside the text is content, and stripping it is the rule this one is not', () => {
   const line = `Past\rPasted: ${PLACEHOLDER_TAIL}`;
-  const { records } = parseGrep(`${['notes.md', '3', line].join(':')}\n`);
+  const { records } = parseGrep(`${['notes.md', '3', line].join('\0')}\n`);
 
   assert.equal(records.length, 1, `${records.length} record(s) came back from one line, and the parser answers one`);
   assert.equal(
@@ -631,4 +631,51 @@ test('a grep answer in a shape the parser does not read refuses the commit inste
   assert.equal(heading.ok, false, 'a heading-shaped answer was read as if it held no path');
   assert.match(heading.problem, /does not read/, 'the sentence does not say the answer could not be trusted');
   assert.ok(!heading.problem.includes(SEGMENT), 'the message prints the captured segment');
+});
+
+/// git 2.56 prints `path`, NUL, `line`, NUL, `content`; the documented `-z` terminates only the pathname and
+/// leaves `line:content`. The reader takes both, each delimiter bounded by the record's own newline, so a malformed
+/// record is counted unparsed instead of reaching into its neighbour.
+
+test('a record with an empty path is unparsed, not skipped in silence', () => {
+  const answer = ['', '3', 'text'].join('\0') + '\n';
+  const { records, unparsed } = parseGrep(answer);
+
+  assert.equal(unparsed, 1, 'an empty-path record was skipped instead of counted');
+  assert.deepEqual(records, [], 'an empty-path record produced a record');
+});
+
+test('the documented -z record is read: the path NUL-terminated, then the line number and a colon', () => {
+  const relative = ['Users', SEGMENT, 'AppData'].join('\\');
+  const colonShape = `notes.md\0${['3', relative].join(':')}\n`;
+  const { records, unparsed } = parseGrep(colonShape);
+
+  assert.equal(unparsed, 0, 'the documented -z record was counted as unparsed');
+  assert.equal(records.length, 1, 'the documented -z record was not read');
+  assert.equal(records[0].file, 'notes.md', 'the path is not the record path');
+  assert.equal(records[0].line, 3, 'the line number is not the one the record carries');
+  assert.equal(records[0].text, relative, 'the text is not the content the record carries');
+});
+
+test('a record that never closes its line field is unparsed and cannot swallow the record after it', () => {
+  const next = `b.md\0${'3'}\0Pasted: ${HOME_PATH}\n`;
+  const broken = `a.md\0no delimiter here\n${next}`;
+  const { records, unparsed } = parseGrep(broken);
+
+  assert.equal(unparsed, 1, 'a record with no line-field delimiter was not counted as unparsed');
+  assert.deepEqual(records, [], 'a malformed record merged with the record after it');
+});
+
+/// The path is printed verbatim, so a newline inside it belongs to the path: reading records by splitting on the
+/// newline first would cut one path into two and report neither at its real name.
+
+test('a path carrying a newline is held verbatim, so the record names its real path and line', () => {
+  const path = ['we', 'ird.md'].join('\n');
+  const { records, unparsed } = parseGrep(`${path}\0${7}\0Pasted: ${HOME_PATH}\n`);
+
+  assert.equal(unparsed, 0, 'a path carrying a newline was not read as a record');
+  assert.equal(records.length, 1, `${records.length} record(s) came back from one path carrying a newline`);
+  assert.equal(records[0].file, path, 'the newline inside the path was taken for a record boundary');
+  assert.equal(records[0].line, 7, 'the line number is not the one the record carries');
+  assert.equal(records[0].text, `Pasted: ${HOME_PATH}`, 'the text is not the content the record carries');
 });
