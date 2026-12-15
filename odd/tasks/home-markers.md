@@ -7,26 +7,32 @@ Branch `fix/home-markers`. The row is `B34` of `odd/tasks/open-backlog.md`.
 - S1 — the tilde after a separator and in a URL is **refused, with the reason written down and cases**: `path/~<name>/x`
   and `https://host/~<name>/repo` stay offences and enter `OFFENDING_FAMILIES`, because a `~<name>` segment is a web
   home spelling and cannot be told apart from an account name in a path; the shared boundary keeps `/` on purpose.
-- S2 — a capitalised `Home` component is **accepted, with fixtures**: the `i` flag goes, so each marker states its own
-  case — `Users` keeps every casing by its own classes (a Windows path is case-insensitive), `/home` is lowercase
-  because a POSIX path is case-sensitive, and the tilde takes its name in either case by its class. `/Home/<name>/x`,
-  `/HOME/<name>/x` and `C:/Home/<name>/file.js` answer zero and enter `ACCEPTED_FAMILIES`.
+- S2 — a capitalised `Home` component is **accepted, with fixtures**: the `i` flag goes from the gate `HOME` — and
+  never from `HOME_SHAPED`, the rendering shape, which `docs/spec/report.md:267` requires to stay case-insensitive —
+  so each marker states its own case: `Users` keeps every casing by its own classes (a Windows path is
+  case-insensitive), `/home` is lowercase because a POSIX path is case-sensitive, and the tilde takes its name in
+  either case by its class. `/Home/<name>/x`, `/HOME/<name>/x` and `C:/Home/<name>/file.js` answer zero and enter
+  `ACCEPTED_FAMILIES`.
 - S3 — the boundary lookbehind has one spelling for both alternatives: the shared class is written once in front of a
   group holding the `/home` and `~` markers, and the `Users` marker stays without a boundary.
 - S4 — the case matrix carries the colon boundary (`PATH:/home/<name>/bin`, refused), the backslash marker
   (`C:\home\<name>`, accepted) and a tilde after a redirect (`echo >>~<name>/x`, refused).
-- S5 — the comment names which guard excludes which fixture: the letter rule excludes `~5.9.2` and `~400`, the boundary
-  excludes `RUNNER~1`, `1.0.0~rc1` and `~~struck~~`. `docs/validation.md` states the disposition of S1 and S2,
-  `docs/testing.md` describes the boundary once for both alternatives and the case rule.
+- S5 — the comment names which guard excludes which fixture: the letter rule excludes `~5.9.2`, `~400` and
+  `~~struck~~` (the boundary opens at the line start and the letter rule rejects the second character); the boundary
+  excludes `RUNNER~1` (a digit after the tilde, so either guard would) and `1.0.0~rc1` (the boundary is the only
+  guard there); the module comment that calls `g` and `i` flags part of the rule is rewritten to state the
+  per-marker case rule; `docs/validation.md` states the disposition of S1 and S2, `docs/testing.md` describes the
+  boundary once for both alternatives and the case rule, and `docs/decisions.md` records the decision as `I-128`
+  with the new fixture counts.
 
 ## Tasks
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S2, S3 | `scripts/home-path.js`: the `i` flag goes; `Users` carries its casings in its own marker; the boundary is one lookbehind before a group of the two markers | inline | — |
-| T2 | S4 | `tests/docs-contract.test.js`: `ACCEPTED_FAMILIES` gains `/Home/<name>/x`, `/HOME/<name>/x`, `C:/Home/<name>/file.js` and `C:\home\<name>`; `OFFENDING_FAMILIES` gains `PATH:/home/<name>/bin`, `path/~<name>/x`, `https://host/~<name>/repo` and `echo >>~<name>/x` | inline | — |
-| T3 | S5 | `scripts/home-path.js` comments: which guard excludes which fixture, the boundary once, the tilde decision | inline | — |
-| T4 | S5 | `docs/validation.md` and `docs/testing.md`: the disposition and one boundary description | inline | — |
+| T1 | S2, S3 | `scripts/home-path.js`: the `i` flag goes from `HOME` only, never from `HOME_SHAPED`; `Users` carries its casings in its own marker; the boundary is one lookbehind before a group of the two markers | inline | — |
+| T2 | S4 | `tests/docs-contract.test.js`: `ACCEPTED_FAMILIES` gains `/Home/<name>/x`, `/HOME/<name>/x`, `C:/Home/<name>/file.js` and `C:\home\<name>`; `OFFENDING_FAMILIES` gains `PATH:/home/<name>/bin`, `path/~<name>/x`, `https://host/~<name>/repo` and `echo >>~<name>/x`; every fixture is assembled with `join()` inside the capture, the rule at `:702-705`; the count claims at `:707`, `:782` and `:801` move from six and eleven to ten and fifteen | inline | — |
+| T3 | S5 | `scripts/home-path.js` comments: which guard excludes which fixture, the boundary once, the tilde decision, and the `g`/`i` sentence rewritten to the per-marker case rule | inline | — |
+| T4 | S5 | `docs/validation.md` and `docs/testing.md`: the disposition and one boundary description; `docs/decisions.md`: `I-128` records the decision with the new counts | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
 
