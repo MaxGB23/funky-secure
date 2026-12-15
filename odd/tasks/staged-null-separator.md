@@ -65,3 +65,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   targeted validator approved and the receipt burned. Its two advisories were fixed before the merge in `de17b3e`
   (`I-129` names the final 24-case surface; one assertion message no longer describes the colon shape). Measured:
   `tests/githooks.test.js` 24/24; suite 1164 tests, 1163 pass, 0 fail, 1 skip.
+- L6 — T3 lands here: the `B32` row and section left `odd/tasks/open-backlog.md`, `L42` records the batch, and the
+  merge is `#706` into `378bdf0`. The J3 round on this closeout is recorded in the backlog Log entry.
