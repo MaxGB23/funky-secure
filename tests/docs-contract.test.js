@@ -704,7 +704,7 @@ test('exactly one terminator is removed, so a line ending in two carriage return
 /// this file is one of the files it reads. Each label names the shape and never the capture — a red test is not the
 /// capture this rule exists to keep out of the tree, and neither is a failure message.
 
-/** The six shapes that carry a name: the column each marker opens at, and whether it stops at the line's end. */
+/** The ten shapes that carry a name: the column each marker opens at, and whether it stops at the line's end. */
 const OFFENDING_FAMILIES = [
   {
     label: 'the `/home` family opening the line, a segment and then a tail',
@@ -739,6 +739,30 @@ const OFFENDING_FAMILIES = [
   {
     label: 'the `/home` family behind a `file://` URL, where the marker follows a separator',
     fixture: ['file:///home/', 'acct', '/x'].join(''),
+    column: 8,
+    atEnd: false,
+  },
+  {
+    label: 'the `/home` family after the colon of a `PATH` entry',
+    fixture: ['PATH:/home/', 'acct', '/bin'].join(''),
+    column: 6,
+    atEnd: false,
+  },
+  {
+    label: 'the tilde family after a separator, the web home spelling the boundary refuses on purpose',
+    fixture: ['path/~', 'acct', '/x'].join(''),
+    column: 6,
+    atEnd: false,
+  },
+  {
+    label: 'the tilde family inside a URL, where the marker follows a separator',
+    fixture: ['https://host/~', 'acct', '/repo'].join(''),
+    column: 14,
+    atEnd: false,
+  },
+  {
+    label: 'the tilde family after a shell redirect written with two `>`',
+    fixture: ['echo >>~', 'acct', '/x'].join(''),
     column: 8,
     atEnd: false,
   },
@@ -779,7 +803,7 @@ test('each family that spells a name is one offence, at its marker, with where i
   assert.deepEqual(problems, [], problems.join('\n'));
 });
 
-/** The eleven shapes that carry no name, each with the number of hits it must earn: zero, or one accepted hit. */
+/** The fifteen shapes that carry no name, each with the number of hits it must earn: zero, or one accepted hit. */
 const ACCEPTED_FAMILIES = [
   { label: 'a directory that is named `home` but is relative', fixture: ['src/home/', 'acct'].join(''), hits: 0 },
   { label: 'the bare tilde of a shell and a tail', fixture: ['~', '/x'].join(''), hits: 0 },
@@ -796,9 +820,13 @@ const ACCEPTED_FAMILIES = [
     fixture: `Pasted: ${['/home/', '<user>', '/x'].join('')} and the line goes on`,
     hits: 1,
   },
+  { label: 'a capitalised `Home` component after the line-open separator', fixture: ['/Home/', 'acct', '/x'].join(''), hits: 0 },
+  { label: 'an upper-cased `HOME` component after the line-open separator', fixture: ['/HOME/', 'acct', '/x'].join(''), hits: 0 },
+  { label: 'a capitalised `Home` component in a drive path', fixture: ['C:/Home/', 'acct', '/file.js'].join(''), hits: 0 },
+  { label: 'a backslash `home` marker in a drive path, where the rule looks for a forward slash', fixture: ['C:\\home\\', 'acct'].join(''), hits: 0 },
 ];
 
-test('the eleven shapes that carry no name are accepted, which is the half a wider pattern breaks first', () => {
+test('the fifteen shapes that carry no name are accepted, which is the half a wider pattern breaks first', () => {
   const problems = [];
 
   for (const { label, fixture, hits } of ACCEPTED_FAMILIES) {

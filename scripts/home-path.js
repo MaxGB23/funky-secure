@@ -26,26 +26,35 @@
  * The rule `S3` pins, with its alternatives named rather than left to one character class: one alternative per
  * family a person writes a home directory in, so the pattern and its cases can be read side by side.
  *
- * The `g` and `i` flags are part of it: a capture is matched wherever it appears on a line, and the spelling of
- * a home directory is not what makes it one.
+ * The `g` flag matches every occurrence on a line. Case is stated per marker rather than by an `i` flag on the
+ * rule: `Users` keeps every casing through its own classes, because a Windows path is case-insensitive; `/home`
+ * is lowercase only, because a POSIX path is case-sensitive; and the tilde takes its name in either case through
+ * its own `[A-Za-z]` class. `HOME_SHAPED` keeps its `gi` flags untouched — `docs/spec/report.md:267` requires the
+ * rendering shape to stay case-insensitive — so a capitalised `Home` renders while `/Home/<name>/x`,
+ * `/HOME/<name>/x` and `C:/Home/<name>/file.js` are accepted by the rule.
  *
- * `Users` needs no boundary because it is not a word a path can contain by accident; the other two do. `/home`
- * and `~` open only where one of `^`, whitespace, `"`, `'`, `` ` ``, `=`, `:`, `(`, `,`, `;`, `[`, `{`, `>` or `/`
- * sits in front of them, so a relative directory that happens to be called `home` is the directory it looks like.
- * The `>` is a shell redirect: appending to a log under a home path is a capture position, and a class without it
- * leaves `echo done >>` and the path that follows it invisible; the `/` is what makes a `file:///` URL and a doubled
- * separator positions. The set carries `/` and not `\`, so `C:/home/<name>` is read while `C:\home\<name>` is not —
- * and a backslash in the set would not close that hole, because the marker is a forward-slash `/home`: a Windows
- * path reaches this rule through `Users`, which needs no boundary, never through a `home` component. A component
- * before the marker keeps it out too, so `/var/home/<name>` — a home under a parent directory — reads green, the
- * same way `src/home/<name>` reads green because it is not one.
+ * `Users` needs no boundary because it is not a word a path can contain by accident; the other two share one
+ * boundary lookbehind, written once in front of a group holding both markers, and they open only where one of
+ * `^`, whitespace, `"`, `'`, `` ` ``, `=`, `:`, `(`, `,`, `;`, `[`, `{`, `>` or `/` sits in front of them, so a
+ * relative directory that happens to be called `home` is the directory it looks like. The `>` is a shell
+ * redirect: appending to a log under a home path is a capture position, and a class without it leaves
+ * `echo done >>` and the path that follows it invisible; the `/` is what makes a `file:///` URL and a doubled
+ * separator positions, and it stays in the class on purpose, so `path/~<name>/x`, `https://host/~<name>/repo`
+ * and `echo >>~<name>/x` are refused: a `~<name>` segment after a separator is a web home spelling and cannot
+ * be told apart from an account name in a path. The set carries `/` and not `\`, so `C:/home/<name>` is read
+ * while `C:\home\<name>` is not — and a backslash in the set would not close that hole, because the marker is a
+ * forward-slash `/home`: a Windows path reaches this rule through `Users`, which needs no boundary, never
+ * through a `home` component. A component before the marker keeps it out too, so `/var/home/<name>` — a home
+ * under a parent directory — reads green, the same way `src/home/<name>` reads green because it is not one.
  *
- * The tilde's name starts with a letter, which is what keeps `~5.9.2`, `~400`, `~~`, `RUNNER~1` and `1.0.0~rc1`
- * outside the rule: a range, an approximation, markdown strike-through, a short name and a pre-release are not
+ * The tilde's name starts with a letter. The letter rule excludes `~5.9.2`, `~400` and `~~struck~~`: the boundary
+ * opens at the line start and the letter rule rejects the second character, so a range, an approximation and
+ * markdown strike-through are not accounts. The boundary excludes `RUNNER~1` (a digit follows the tilde, so
+ * either guard would) and `1.0.0~rc1` (the boundary is the only guard): a short name and a pre-release are not
  * accounts. `~<user>` is therefore not matched at all — a placeholder carries no name, and it is not captured to
  * be accepted.
  */
-export const HOME = /Users[\\/]+(?<users><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])\/home[\\/]+(?<home><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])~(?<tilde>[A-Za-z][A-Za-z0-9_.-]*)/gi;
+export const HOME = /[Uu][Ss][Ee][Rr][Ss][\\/]+(?<users><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|(?<=^|[\s"'`=:(,;,[{>/])(?:\/home[\\/]+(?<home><[A-Za-z0-9_-]+>|[A-Za-z0-9_….-]+)|~(?<tilde>[A-Za-z][A-Za-z0-9_.-]*))/g;
 
 /**
  * The shape the renderer reads, and explicitly **not** the gate's rule.
