@@ -55,3 +55,6 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   the two markers and `HOME_SHAPED` untouched; four accepted and four refused fixtures entered (ten and fifteen, the
   counts named); the comments, `docs/validation.md`, `docs/testing.md` and `I-128` carry the decision. Measured:
   `docs-contract` RED 21 pass / 1 fail then GREEN 22/22; suite 1160 tests, 1159 pass, 0 fail, 1 skip; self-scan green.
+- L4 — the closeout: the `B34` row and section left `odd/tasks/open-backlog.md`, `L40` records the batch, and the
+  merge is `#700` into `daed006`. J2 returned zero rows; the native review `review-646e27e804082388` was approved and
+  burned after an escalation on rubric item 2, because the change alters what the guard refuses.

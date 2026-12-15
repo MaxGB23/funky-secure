@@ -53,7 +53,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
-| `B34` | The tilde and `home` markers share a boundary class that reads a segment after any separator, `i` makes `/Home/` a marker, the lookbehind is written twice, and the case matrix proves neither the colon boundary, the backslash marker nor a tilde after a redirect | — | the next change to the boundary class or its cases | guards |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -509,38 +508,6 @@ described there.
   pre-change outputs nobody re-ran, and facade metadata the tree cannot hold. They will never become checkable, and
   that is recorded rather than pending.
 
-## B34 — The markers read a segment where the shape is not a home
-
-**Problem.** Two refusals this batch introduced are wider than they read, both measured at `07b6917` with the
-gate's own `scanLine`. First, the tilde alternative shares the boundary class of the `home` marker and that class
-carries `/`, so any segment after a separator is a capture position: `path/~<name>/x` and
-`https://host/~<name>/repo` answer one offence each, and the baseline — which had no tilde branch at all — refused
-nothing of the kind. Second, the `i` flag the pattern has always carried now applies to `/home` as well, so
-`/Home/<name>/x`, `/HOME/<name>/x` and `C:/Home/<name>/file.js` are refused as accounts. Neither shape is in the
-accepted-family matrix, so nothing pins the current answer either way.
-
-**Justification.** The advisory came from the batch's own native review (`review-783e30d6e979ea8e`, families
-`R2-001` and `R3-001`), and it is a rule decision rather than a correction: `https://host/~<name>/` is a real home
-spelling on the web, so "narrow the class until the fixture passes" would trade a documented false positive for an
-undocumented false negative. The same review found the comment explaining this, which attributes to the letter rule
-what the boundary already excludes (`RUNNER~1`, `1.0.0~rc1` and `~~struck~~` answer zero hits because the boundary
-never opens), and a page that documents the boundary for the `home` marker only although the tilde alternative
-uses the same class.
-
-**Success criterion.** Each of the three shapes carries a decision and a case: a segment after a separator, a URL's
-`~<user>`, and a capitalised `Home` component are either refused with the reason written down or accepted with a
-fixture, `docs/validation.md` states the disposition, the comment names which guard excludes which fixture, and
-the lookbehind has one spelling for both alternatives, the matrix carries the colon, the backslash marker
-and a tilde after a redirect, and `docs/testing.md` describes the boundary once for both alternatives. `B34` closes on the batch that decides it,
-not on a wording edit.
-
-**Two more advisories share the row, and they are why it is one row.** The *first* review's `R2-003` finds the
-boundary lookbehind written twice, once per alternative, so an edit to one silently makes `/home` and `~` two rules
-— the same class of defect this batch repaired between the gate and its readers. Its `R3-002` finds the matrix
-proving neither the colon the module calls a capture position, nor the backslash marker the module calls none, nor a
-tilde after a shell redirect, so a regression in the tilde alternative's own copy of the lookbehind would stay green.
-Both are the rule's shape and the cases that pin it, which is what this row is about.
-
 ## Log
 
 - L1 — the owner's request, verbatim:
@@ -843,3 +810,15 @@ Both are the rule's shape and the cases that pin it, which is what this row is a
   commit, the cure measured on `49275654342` attempt 2; a second cancellation is a human decision); `I-99` stays.
   J1 two rounds (11 + 6 rows confirmed, cap spent), J2 two rounds (1 + 1 rows confirmed, cap spent), native review
   `review-efb5b500499bfbb0` approved and burned; its two advisories are `B38`.
+
+- L40 — `B34` closed in `#700` (merge `daed006`), the batch in `odd/tasks/home-markers.md`: the tilde after a
+  separator and in a URL refused on purpose with fixtures (`path/~<name>/x`, `https://host/~<name>/repo`); a
+  capitalised `Home` accepted with fixtures (`/Home/<name>/x`, `/HOME/<name>/x`, `C:/Home/<name>/file.js`) because the
+  `i` flag left the gate `HOME` — `HOME_SHAPED` keeps `gi` by `docs/spec/report.md:267` — so each marker states its
+  own case; one boundary lookbehind before the group of `/home` and `~` with `Users` boundary-free and group 1; the
+  matrix carries the colon boundary, the backslash marker and the tilde after a redirect, six → ten refused and
+  eleven → fifteen accepted; comments, `docs/validation.md`, `docs/testing.md` and `I-128` carry the decision.
+  Measured: `docs-contract` RED 21 pass / 1 fail then GREEN 22/22; suite 1160 tests, 1159 passing, 0 failing, 1
+  skipped; self-scan green. J1 two rounds (10 rows confirmed, r2 zero, cap spent), J2 one round zero rows, native
+  review `review-646e27e804082388` approved and burned (escalated on rubric item 2 — the change alters what a guard
+  refuses).
