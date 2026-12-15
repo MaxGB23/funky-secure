@@ -41,8 +41,8 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
 | `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
-| `B36` | The `test-macos` leg is cancelled by its own `timeout-minutes: 15` whenever no `macos-26` runner picks it up, and the record has no disposition for a leg that never ran | — | the next macOS cancellation, or the next edit to `.github/workflows/ci.yml` | tooling |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
+| `B38` | The two advisories of the macOS leg review: the timeout comment counts the attempt-1 cancellation as part of the sample, and the record cites the pin at `:428` after the edit moved it to `:432` | — | the next change to `.github/workflows/ci.yml` or `odd/tasks/macos-leg-timeout.md` | tooling |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
@@ -108,23 +108,20 @@ row is not ready to execute until it carries them, and the owner has already cal
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
 
-## B36 — The macOS leg is cancelled by its own timeout
+## B38 — The two advisories the macOS leg review left
 
-**Problem.** On `#688` the `test-macos` job `151605014066` started at `11:27:32Z` and completed at `11:42:34Z` —
-`15m02s`, exactly the job's own `timeout-minutes: 15` (`.github/workflows/ci.yml:63`) — with **zero steps executed**.
-The `macos-26` arm64 runner never picked it up. The gate then reads `CANCELLED`, which is outside
-`SUCCESS`/`SKIPPED`/`NEUTRAL`, so the pull request sits at `mergeStateStatus: UNSTABLE` over a leg that tested nothing;
-a re-run cleared it on the same commit, which says the cancellation is capacity or queueing and not the code.
+**Problem.** Two non-blocking findings of `review-efb5b500499bfbb0`. `R2-1`: the new `test-macos` timeout comment in
+`.github/workflows/ci.yml` attributes both 902 s cancellations to the sampled 40 `ci` runs, while the second one —
+job `151605014066`, attempt 1 of run `49275654342` — is outside that listing because the run's latest attempt is 2;
+the comment should separate the sampled queue measurements from the additional cancellation. `R2-2`: the record
+cites the test pin at `tests/ci-coverage.test.js:428`, but after the edit line 428 is the comment and the assertion
+starts at 432.
 
-**Justification.** `I-99` makes this leg blocking on purpose, and `B33` fixed what `wait-for-ci` reads; neither says what
-a human should do when the runner never arrives. The record measured one occurrence and has no second data point yet,
-so the disposition cannot be decided from a single sample.
+**Justification.** Neither reopens the approved candidate, and the record behind the bound is the thing a maintainer
+will read next time a leg cancels.
 
-**Success criterion.** Decide and record, before the next cancellation forces it: whether `timeout-minutes: 15` is the
-right bound for a job that also waits in the `macos-26` queue, whether the wait belongs in a step or in a runner-wait
-budget, and what the documented disposition is for a leg that concludes `cancelled` without executing a step — wait,
-re-run with a stated cap, or an owner decision recorded in `docs/decisions.md`. The row closes on a measurement of the
-queue time and a sentence a maintainer can act on.
+**Success criterion.** Either the comment separates the sample from the extra cancellation and the record carries the
+line the pin actually occupies, or both are written down as refused with the reason.
 
 ## B35 — The harness reads what a stranger wrote
 
@@ -836,3 +833,13 @@ Both are the rule's shape and the cases that pin it, which is what this row is a
   cases moved 4→5 and 6→7. Measured: 1158 → 1160 tests, 1159 passing, 0 failing, 1 skipped, 37 cases in
   `tests/wait-for-ci.test.js`. J1 two rounds (nine rows confirmed, r2 zero), J2 two rounds (two rows confirmed, r2
   zero), native review `review-3b05f1083ecd8085` approved and burned.
+
+- L39 — `B36` closed in `#697` (merge `798c8e9`), the batch in `odd/tasks/macos-leg-timeout.md`: measured over the 40
+  `test-macos` jobs of the 2026-12-15T00:55Z listing (38 ran, queue ≤5 s for 33, five at 304/304/305/306/606 s,
+  median 3.5 s, duration 24–52 s, median 36.5 s; two cancellations 902 s with zero steps — jobs `151644059689` and
+  `151605014066`); `test-macos` now takes `timeout-minutes: 30` and the pin at `tests/ci-coverage.test.js` moved 15 → 30
+  with a failing case before the workflow edit; `I-127` records the bound, the refusal that no step can hold the
+  runner wait, and the disposition (gate blocking, `wait-for-ci` answers 2; one full re-run `gh run rerun <id>` per
+  commit, the cure measured on `49275654342` attempt 2; a second cancellation is a human decision); `I-99` stays.
+  J1 two rounds (11 + 6 rows confirmed, cap spent), J2 two rounds (1 + 1 rows confirmed, cap spent), native review
+  `review-efb5b500499bfbb0` approved and burned; its two advisories are `B38`.
