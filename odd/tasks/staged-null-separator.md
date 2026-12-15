@@ -55,3 +55,13 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   fixed in `d469062`: the empty-path record counts `unparsed` with a case of its own, the one-NUL fixture carries two
   colons; `tests/githooks.test.js` 23/23, suite 1163 tests, 1162 pass, 0 fail, 1 skip. r2 runs on the corrected body
   (the cap spent).
+- L5 — native review `review-b2a2ba9a376b404c` (high tier) required a bounded correction for two findings: `R3-001`,
+  the search for the line field's NUL crossed newline record boundaries and could merge a malformed record with the
+  next; `R4-001`, the documented `-z` terminates only the pathname and leaves `line:content`, while git 2.56.1
+  prints `path`, NUL, `line`, NUL, `content` (measured, and `node scripts/check-staged.js` over the real index reads
+  78460 staged lines and exits 0). The correction, 79 diff lines of a budget of 92, is `6b7d2e2`: a record ends at
+  its newline, a delimiter outside it is none, and the line field is read either NUL-terminated or colon-separated
+  after the path NUL; a record with neither inside its newline is unparsed and cannot swallow the neighbour. The
+  targeted validator approved and the receipt burned. Its two advisories were fixed before the merge in `de17b3e`
+  (`I-129` names the final 24-case surface; one assertion message no longer describes the colon shape). Measured:
+  `tests/githooks.test.js` 24/24; suite 1164 tests, 1163 pass, 0 fail, 1 skip.
