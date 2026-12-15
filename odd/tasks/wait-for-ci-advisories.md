@@ -15,18 +15,22 @@ approved review `review-fdeb8281791b59b7` of `#691`.
   by a later entry — `L37` already says 1158 — and the closeout names that correction.
 - S5 — `R3-002`: the second list read that settles the set happens before the per-run views, so a run created
   during those views is not seen. The view loop rechecks the set before a passing answer, or states why the
-  window is acceptable.
+  window is acceptable; the recheck is the one before `passed`, never beside a failure, so a `growing` flag can
+  never mask a confirmed FAIL, and a run created after that last read is the residual window every single read
+  has — the page states it rather than pretending otherwise.
 
 ## Tasks
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S1 | `CONTRIBUTING.md`: the at-once sentence states the set-level condition, and the page says what a passing answer confirms | inline | — |
+| T1 | S1 | `CONTRIBUTING.md`: the at-once sentence states the set-level condition; "the list is read twice per poll" becomes twice per poll and once more before a passing answer, with the residual window named | inline | — |
 | T2 | S2, S3 | `scripts/wait-for-ci.js`: the local is renamed `selected`; the two sets are named for both levels with the shared table stated | inline | — |
-| T3 | S5 | `scripts/wait-for-ci.js`: `query` re-reads the list before it answers `passed`, and a case that fails before the fix pins it | inline | — |
-| T4 | S4 | closeout: the `B37` row and section leave the table, `L38` names the correction `L37` carries | inline | — |
+| T3 | S5 | `scripts/wait-for-ci.js`: `query` re-reads the list before `passed` and returns untouched when the viewed answers already fail; the two call-count cases at `tests/wait-for-ci.test.js:279` and `:298` move with it (4→5, 6→7), and one new case fails before the fix | inline | — |
+| T4 | S4 | closeout: the `B37` row and section leave the table; `L38` names the correction `L37` carries and writes down, for S1, S2, S3 and S4, why no failing case is admissible (`docs/testing.md`) — the refusal arm of `B37`'s criterion | inline | — |
 | J1 | plan | `PAIR`, two blind judges, `jd-judge-a` and `jd-judge-b`, frozen at this file's commit | inline | — |
 | J2 | PR body | `SINGLE`, `jd-judge-a`, before the pull request opens | inline | — |
+
+The `Commit` cells are a snapshot: each fills with the commit that lands its task as the branch moves.
 
 ## Log
 
