@@ -11,7 +11,7 @@ Branch `fix/macos-leg-timeout`. The row is `B36` of `odd/tasks/open-backlog.md`.
   `151644059689` in run `49286958754`: created 12:32:18Z, completed 12:47:20Z, 902 s, `started_at` equal to
   `created_at`. The queued job is `152163885342` in run `49433364340`. Over the 38 that ran: queue (`started_at` −
   `created_at`) 5 s or less for 33, and 304, 304, 305, 306 and 606 s for the other five; median 3.5 s. Duration
-  (`completed_at` − `started_at`): 24 s to 52 s, median 37 s. A second cancellation lies in the same window and is not
+  (`completed_at` − `started_at`): 24 s to 52 s, median 36.5 s. A second cancellation lies in the same window and is not
   in the listing because its run's latest attempt is 2: attempt 1 of run `49275654342`, job `151605014066` — the
   row's opening datum, created 11:27:32Z, completed 11:42:34Z, 902 s, zero steps.
 - S2 — `timeout-minutes: 15` does not carry the queue. Both cancellations ended 902 s after creation without
@@ -67,3 +67,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   workflow edit: 25 tests, 24 pass, 1 fail; GREEN after: 25/25); `I-127` records S1..S4; `AGENTS.md`'s merge-gate
   bullet states the disposition. The parent tightened the `AGENTS.md` punctuation after review. Suite unchanged in
   size: 1160 tests, 1159 pass, 0 fail, 1 skip; docs-contract 22/22; self-scan green.
+- L4 — the duration median is 36.5 s (19th 36 s, 20th 37 s) and not the 37 s the r2 row took: J2 r1 recomputed it, and S1
+  and `I-127` were corrected in the same branch before the pull request opened.
