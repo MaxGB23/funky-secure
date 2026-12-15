@@ -86,3 +86,6 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   0 fail, 1 skip; home-path scan of `docs/field-loop.md` 0 offences.
 - L5 — J2 on the pull-request body (`sha256:325765a5…`, commit: none) answered Q1–Q7 with zero rows; the adjudication
   sits in the body and the body opens the pull request.
+- L6 — T3 lands here: the `B35` and `B5` rows and sections left `odd/tasks/open-backlog.md`, `L44` records the batch,
+  `B4a`'s blocked-by cell no longer names the closed ids and its Docs line carries the harness-header obligation, and
+  the merge is `#709` into `d7d5de7`. The J3 round on this closeout is recorded in the backlog Log entry.
