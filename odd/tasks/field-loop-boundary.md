@@ -84,3 +84,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   and the sandbox boundary no longer claims a credential-less container cannot fetch (`onFail: download` fetches a
   public version without credentials). Measured: `tests/docs-contract.test.js` 22/22; suite 1164 tests, 1163 pass,
   0 fail, 1 skip; home-path scan of `docs/field-loop.md` 0 offences.
+- L5 — J2 on the pull-request body (`sha256:325765a5…`, commit: none) answered Q1–Q7 with zero rows; the adjudication
+  sits in the body and the body opens the pull request.
