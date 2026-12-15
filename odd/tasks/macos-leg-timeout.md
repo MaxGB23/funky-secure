@@ -69,3 +69,7 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   size: 1160 tests, 1159 pass, 0 fail, 1 skip; docs-contract 22/22; self-scan green.
 - L4 — the duration median is 36.5 s (19th 36 s, 20th 37 s) and not the 37 s the r2 row took: J2 r1 recomputed it, and S1
   and `I-127` were corrected in the same branch before the pull request opened.
+- L5 — J2 on the pull-request body, two rounds (the cap): r1 found the duration median at 37 s where the 38 jobs give
+  36.5 s (corrected in the body, S1 and `I-127`); r2 found the body summing 38 ran plus two cancelled over the 40
+  jobs of the listing while the record has 38 ran, one cancelled and one queued with the second cancellation outside
+  the listing. Both corrected; the cap is spent and this last correction is unjudged.
