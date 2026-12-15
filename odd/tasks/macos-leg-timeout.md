@@ -75,3 +75,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   the listing. Both corrected; the cap is spent and this last correction is unjudged.
 - L6 — T5 lands here: the `B36` row and section left `odd/tasks/open-backlog.md`, `L39` records the batch, and the
   two advisories of `review-efb5b500499bfbb0` are `B38`. The merge is `#697` into `798c8e9`.
+- L7 — the pin this record cites at `tests/ci-coverage.test.js:428` (S5, T2, L3: the line before the edit) sits at
+  `:432` after it, where the assertion starts; line 428 is now the comment. Appended, the entries above stand (`B38`).
