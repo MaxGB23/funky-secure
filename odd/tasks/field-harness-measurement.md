@@ -10,11 +10,11 @@ Branch `docs/field-harness-measurement`. The row is `B4a` of `odd/tasks/open-bac
   run expensive." The three numbers land in `B4a`'s "Measured before it is written" paragraph, with the date, the
   measured set, the funky-secure commit the binary was run from and the condition that makes the numbers stale —
   `odd/tasks/open-backlog.md:27-29` requires the commit, the date and the staleness condition for any row that
-  generates a measurement; the stale condition is `B4b`'s (`:117-118`): stale after the first rule change since that
+  generates a measurement; the stale condition is `B4b`'s (`:119-120`): stale after the first rule change since that
   commit.
 - S2 — the set is what the record can still name and clone, stated as it is: the ten of `docs/validation.md:28-34`
-  cannot be restored. The record names five slugs among the ten (`yarnpkg/berry` `:29`, `t3-oss/create-t3-app` `:29`,
-  `vercel/nextjs-subscription-payments` `:30`, `primefaces/primevue` `:30`, `shadcn-ui/ui` `:30-31`), one clone label
+  cannot be restored. The record names five slugs among the ten (`yarnpkg/berry` `:29`, `t3-oss/create-t3-app` `:30`,
+  `vercel/nextjs-subscription-payments` `:30`, `primefaces/primevue` `:30`, `shadcn-ui/ui` `:31`), one clone label
   with no upstream slug (`repro-steps-indent`, `:94`), and two further slugs only in the rules table
   (`ts-safeql/safeql` `:60`, `cloud-bulldozer/benchmark-operator` `:61`) whose membership in the ten is not recorded.
   The four `workflow-run-artifact` slugs (`pnpm/pnpm`, `nodejs/node`, `vercel/next.js`, `vitejs/vite`; `:129`) are a
@@ -23,7 +23,8 @@ Branch `docs/field-harness-measurement`. The row is `B4a` of `odd/tasks/open-bac
   called the ten; the unrecovered members of the ten are stated as unknown, not counted.
 - S3 — the pins and the fetch: each repository is pinned to the sha `git ls-remote https://github.com/<slug>.git HEAD`
   answers at measurement time, recorded beside the repository; the two recorded pins (`yarnpkg/berry` at `8f638c0`,
-  `shadcn-ui/ui` at `96da9cc`; `docs/validation.md:59`, `:209-211`) differ from today's heads and are stated, not used.
+  `shadcn-ui/ui` at `96da9cc`; `docs/validation.md:59`, `:209-211`) are old snapshots: the measurement records each
+  beside the fresh pin it uses.
   The clone is a fresh `git init` with **no remote retained**: `git -c core.hooksPath=<empty dir> fetch --depth 1
   https://github.com/<slug>.git <sha>`, then `checkout FETCH_HEAD`; T1 records `git rev-parse HEAD` equal to the pin
   and `git rev-list --count HEAD` equal to 1 (depth 1 proved). If the server refuses an unadvertised sha, that is said
@@ -32,17 +33,20 @@ Branch `docs/field-harness-measurement`. The row is `B4a` of `odd/tasks/open-bac
   `core.hooksPath` on an empty directory; no remote left configured, so nothing pushable exists in the clone; nothing
   from a clone executed, sourced or imported; one scratch directory outside the tree, deleted after. This run is the
   cost measurement, not the harness, and it runs on the owner's host, which has no container engine (`docker` and
-  `podman` absent): it holds every part of the boundary the host allows and records the one it cannot — the host's
-  credentials are reachable from the scan process. Before `scan` runs in a clone, T2 reads the clone's `package.json`
-  and `pnpm-workspace.yaml` as data for `devEngines.packageManager` and `onFail`: a clone declaring `onFail: download`
-  is named and not scanned on the host; the scanned clones inherit only the product's own probe
-  `pnpm config list --json` and its measured boundary.
+  `podman` absent): the host's credentials are reachable from the scan process, which is the part of the boundary the
+  host cannot hold and is recorded as such. The path the page names by which a clone can make `scan`'s own
+  `pnpm config list --json` fetch and switch a pnpm version is guarded in data before the scan: T2 reads
+  `package.json` for `packageManager` and `devEngines.packageManager` — omitting `onFail` leaves pnpm on its documented
+  default `pmOnFail: download` (`rfcs/0030-the-guard-both-managers-read/evidence/onfail-and-autoswitch.md:22-24`) — and
+  `pnpm-workspace.yaml` for `pmOnFail`; any clone carrying a pnpm declaration (`packageManager: pnpm@…`,
+  `devEngines.packageManager`, or `pmOnFail`) is named and not scanned on the host.
 - S5 — the measured command is the product's own binary from this repository by absolute path with the clone as cwd —
   `bin/funky-secure.js` is this repository's file, `scan` takes no positional path and audits its `cwd`
   (`src/cli.js:242-245`, `src/commands/scan.js:12-30`), and `docs/field-loop.md:60` requires the absolute path:
   `node <absolute path to this repository>/bin/funky-secure.js scan --scope repo --format json`, its exit code and
   `summary` read. Wall clock: T1 measures each clone's duration, T2 each scan's duration, and the full-run total is
-  the sum of the seven clones and the seven scans, in seconds. Disk is `du -sm` of the clones in MiB (not decimal MB).
+  the sum of the seven clones and the scans that ran, in seconds. Disk is `du -sm` of the clones in MiB (not decimal
+  MB).
 - S6 — nothing is released and nothing in the product moves: the version, the tag, `src/`, `tests/`, `scripts/` and
   `docs/spec/` stay; no harness is written (`B4a` stays open); the batch lands the row's numbers, a Log entry and
   this document.
@@ -52,8 +56,8 @@ Branch `docs/field-harness-measurement`. The row is `B4a` of `odd/tasks/open-bac
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
 | T1 | S2, S3, S4 | Resolve the seven pins (`git ls-remote https://github.com/<slug>.git HEAD`), clone each depth 1 at its pin with hooks disabled and no remote retained into one scratch directory outside the tree, timing each clone; record each pin, the cloned `git rev-parse HEAD`, `git rev-list --count HEAD` = 1 and the clone's file count (`git ls-files | wc -l`) | inline | — |
-| T2 | S4, S5 | Read each clone's `package.json` and `pnpm-workspace.yaml` for `devEngines.packageManager`/`onFail` (a clone declaring `onFail: download` is named and not scanned); run `node <absolute path>/bin/funky-secure.js scan --scope repo --format json` with the clone as cwd, reading exit code and `summary` and timing each scan; measure the clones' disk with `du -sm` (MiB) | inline | — |
-| T3 | S1, S2, S3, S4, S5, S6 | Write the numbers into `B4a`'s "Measured before it is written" paragraph in `odd/tasks/open-backlog.md` — N (seven named slugs, composition stated), wall clock (clones plus scans), disk (MiB), the date, the funky-secure commit, the staleness condition, the seven pins, the unrecovered three, the boundary limit — and an entry in that page's Log; delete the scratch directory | inline | — |
+| T2 | S4, S5 | Read each clone's `package.json` for `packageManager` and `devEngines.packageManager` and its `pnpm-workspace.yaml` for `pmOnFail`; a clone carrying a pnpm declaration is named and not scanned on the host; run `node <absolute path>/bin/funky-secure.js scan --scope repo --format json` with each scanned clone as cwd, reading exit code and `summary` and timing each scan; measure the clones' disk with `du -sm` (MiB) | inline | — |
+| T3 | S1, S2, S3, S4, S5, S6 | Write the numbers into `B4a`'s "Measured before it is written" paragraph in `odd/tasks/open-backlog.md` — N (seven named slugs, composition stated), wall clock (clones plus the scans that ran), disk (MiB), the date, the funky-secure commit, the staleness condition, the seven pins, the members of the ten it cannot name stated as unknown and not counted, the boundary limit and any clone skipped — and an entry in that page's Log; delete the scratch directory | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
 | J3 | closeout | `SINGLE`, `jd-judge-a`, on the final record when T1–T3 are done | inline | — |
@@ -75,3 +79,11 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   JD-B-001 (the record also names the four `workflow-run-artifact` slugs, a separate panel explicitly not among the
   ten); JD-B-004 (the pin is fetched by sha into a `git init`, `FETCH_HEAD` checked and `rev-list --count HEAD` = 1).
   Corrected here: S1–S5, T1–T3.
+- L3 — J1 r2 on the corrected plan (blob `1c36e79e…`, frozen at `e577fe4`; one judge relaunched with the freeze named at
+  `c376059` after a HEAD move made the first dispatch stop — a faulted attempt under rule 11, spending no round)
+  returned eight rows, all confirmed: JD-A-001 and JD-B-002 (`B4b`'s staleness clause is at `:119-120`); JD-A-002 and
+  JD-B-001 (`t3-oss/create-t3-app` is at `docs/validation.md:30`); JD-B-003 (the plan asserted today's heads differ from
+  the recorded pins before resolving them); JD-A-003 (T3 said "the unrecovered three", the same invented count);
+  JD-A-004 (an omitted `onFail` leaves pnpm on the default `pmOnFail: download`, so the screen had to name any pnpm
+  declaration); JD-A-005 (the workspace key is `pmOnFail`, not `onFail`). Corrected here, unjudged (the cap of two
+  rounds is spent).
