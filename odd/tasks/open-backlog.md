@@ -42,7 +42,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
 | `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
-| `B38` | The two advisories of the macOS leg review: the timeout comment counts the attempt-1 cancellation as part of the sample, and the record cites the pin at `:428` after the edit moved it to `:432` | — | the next change to `.github/workflows/ci.yml` or `odd/tasks/macos-leg-timeout.md` | tooling |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
 | `B16` | Rename `docs/concept.md` to a name that carries its own meaning | `B1` | after the tag | docs |
@@ -106,21 +105,6 @@ row is not ready to execute until it carries them, and the owner has already cal
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
-
-## B38 — The two advisories the macOS leg review left
-
-**Problem.** Two non-blocking findings of `review-efb5b500499bfbb0`. `R2-1`: the new `test-macos` timeout comment in
-`.github/workflows/ci.yml` attributes both 902 s cancellations to the sampled 40 `ci` runs, while the second one —
-job `151605014066`, attempt 1 of run `49275654342` — is outside that listing because the run's latest attempt is 2;
-the comment should separate the sampled queue measurements from the additional cancellation. `R2-2`: the record
-cites the test pin at `tests/ci-coverage.test.js:428`, but after the edit line 428 is the comment and the assertion
-starts at 432.
-
-**Justification.** Neither reopens the approved candidate, and the record behind the bound is the thing a maintainer
-will read next time a leg cancels.
-
-**Success criterion.** Either the comment separates the sample from the extra cancellation and the record carries the
-line the pin actually occupies, or both are written down as refused with the reason.
 
 ## B35 — The harness reads what a stranger wrote
 
@@ -822,3 +806,10 @@ described there.
   skipped; self-scan green. J1 two rounds (10 rows confirmed, r2 zero, cap spent), J2 one round zero rows, native
   review `review-646e27e804082388` approved and burned (escalated on rubric item 2 — the change alters what a guard
   refuses).
+
+- L41 — `B38` closed in `#703` (merge `fae04e5`): the `test-macos` timeout comment in `.github/workflows/ci.yml` now
+  separates the sampled 40 runs (queue 606 s, longest run 52 s, 658 s of 900 s, one job cancelled 902 s with zero
+  steps) from the extra cancellation (attempt 1 of run `49275654342`, re-run since), and `L7` of
+  `odd/tasks/macos-leg-timeout.md` appends the pin's post-edit line 432 with 428 the comment; no existing entry
+  rewritten. J1 two rounds (2 + 1 rows confirmed, cap spent), J2 two rounds (1 row confirmed, r2 zero), native review
+  `review-0663892a7368cf7d` approved and burned.

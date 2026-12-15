@@ -46,3 +46,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
 - L4 — J2 on the pull-request body, two rounds (the cap): r1 found the body attributing the job ids to the `ci.yml`
   comment, which names only the run and attempt (corrected: the ids are cited from S1 of this record); r2 returned zero
   rows.
+- L5 — T3 lands here: the `B38` row and section left `odd/tasks/open-backlog.md`, `L41` records the batch, and the
+  merge is `#703` into `fae04e5`. The native review `review-0663892a7368cf7d` approved (lens readability) and burned.
