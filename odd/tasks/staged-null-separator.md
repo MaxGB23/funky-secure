@@ -49,3 +49,9 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   path gained named cases; `I-129` records the switch and names `I-122`'s command superseded. Measured:
   `tests/githooks.test.js` RED 18 pass / 4 fail then GREEN 22/22; suite 1160 → 1162 tests, 1161 pass, 0 fail, 1 skip;
   self-scan green.
+- L4 — J2 on the pull-request body: r1 answered Q1..Q6 with no row and raised two extras, both confirmed —
+  `J2-E1`, an empty-path record was `continue`d in silence instead of counted `unparsed`; `J2-E2`, the one-NUL
+  fixture carried one colon, so the old colon split would have refused it too and the pin proved nothing. Both are
+  fixed in `d469062`: the empty-path record counts `unparsed` with a case of its own, the one-NUL fixture carries two
+  colons; `tests/githooks.test.js` 23/23, suite 1163 tests, 1162 pass, 0 fail, 1 skip. r2 runs on the corrected body
+  (the cap spent).
