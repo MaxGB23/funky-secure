@@ -455,7 +455,7 @@ test('one trailing carriage return is stripped, so a placeholder that ends the l
   const line = `Pasted: ${PLACEHOLDER_TAIL}`;
   const { records, unparsed } = parseGrep(`${['notes.md', '3', line].join('\0')}\r\n`);
 
-  assert.equal(unparsed, 0, 'the line was not read as a `file:line:text` record at all');
+  assert.equal(unparsed, 0, 'the line was not read as a NUL-delimited record at all');
   assert.equal(records.length, 1, `${records.length} record(s) came back from one line, and the parser answers one`);
   assert.equal(
     records[0].text,
