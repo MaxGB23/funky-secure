@@ -98,8 +98,18 @@ them, plus a **trigger map** — a table from a touched rule or command to the c
 partial mode (`field-round --only <id>`) so a batch runs the slice its diff owes and never the whole set. The map is
 the deliverable the owner's "only when required" needs; prose is not a map.
 
-**Measured before it is written.** `N`, the wall clock of one full run and the disk it needs are unknown today. This
-row is not ready to execute until it carries them, and the owner has already called the full run expensive.
+**Measured before it is written.** Taken at `126938a` on 2026-12-15 (the branch tip whose `bin/funky-secure.js` ran;
+`src/` is `main`'s at `d455ecd`), stale after the first rule change since that commit: **N = 7** repositories cloned
+depth 1 at their pins — the five `docs/validation.md` names among the ten plus `ts-safeql/safeql` and
+`cloud-bulldozer/benchmark-operator`; the ten cannot be restored (`repro-steps-indent` has no slug, the rest are
+unnamed) — **39.4 s** of cloning and **494 MiB** of disk (`du -sm`, MiB), plus the scans that ran under
+`docs/field-loop.md`'s boundary: this host has no container engine, so the host's credentials were reachable and that
+limit is recorded; 4 of the 7 carry a pnpm declaration (`t3` pnpm@10.8.0, `primevue` pnpm@9.6.0, `shadcn-ui/ui`
+pnpm@10.33.4, `safeql` pnpm@11.4.0) and were named, not scanned, and the other 3 (`yarnpkg/berry`,
+`vercel/nextjs-subscription-payments`, `cloud-bulldozer/benchmark-operator`) were scanned in **1.8 s** total (670,
+604 and 546 ms, exit 1 each). One full run: **about 41.2 s wall clock and 494 MiB**, pins `berry` `86656ff3…`, `t3`
+`4709861f…`, `vercel` `bdd08132…`, `primevue` `9e17144e…`, `shadcn` `e6e247e8…`, `safeql` `d8749d96…`,
+`benchmark-operator` `ff7d7afb…` (the older recorded pins were `berry` `8f638c0` and `shadcn` `96da9cc`).
 
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
@@ -832,3 +842,6 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
 - L48 — the single round on `B39` returned one suggestion, confirmed: the row turned the owner's «sin depender al 100
   de funky secure» into absolute independence. The index row, the Problem, the Success criterion and `L46` now say
   "not depending entirely on funky-secure".
+- L49 — the `B4a` cost measurement landed: `126938a`, 2026-12-15, 7 repositories cloned depth 1 at their pins at
+  N = 7 (39.4 s, 494 MiB), 3 scanned (1.8 s) and 4 pnpm-declaring clones named and skipped on this host (the
+  boundary limit: no container engine); the batch is `odd/tasks/field-harness-measurement.md`.

@@ -87,3 +87,9 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   JD-A-004 (an omitted `onFail` leaves pnpm on the default `pmOnFail: download`, so the screen had to name any pnpm
   declaration); JD-A-005 (the workspace key is `pmOnFail`, not `onFail`). Corrected here, unjudged (the cap of two
   rounds is spent).
+- L4 — T1, T2 and T3 landed here: 7 clones depth 1 at their pins (`git rev-parse HEAD` = pin, `rev-list --count HEAD`
+  = 1, no remote): berry 3668 files 14239 ms 348 MiB; t3 544 files 2333 ms 6 MiB; vercel 90 files 1633 ms 2 MiB;
+  primevue 4824 files 7198 ms 45 MiB; shadcn 6580 files 9019 ms 83 MiB; safeql 456 files 2700 ms 7 MiB;
+  benchmark-operator 521 files 2262 ms 3 MiB — 39.4 s and 494 MiB. Screen: t3 (pnpm@10.8.0), primevue (pnpm@9.6.0),
+  shadcn (pnpm@10.33.4) and safeql (pnpm@11.4.0) declare a pnpm version and were not scanned; berry, vercel and
+  benchmark-operator scanned exit 1 in 670, 604 and 546 ms (1.8 s). The scratch directory was deleted after.
