@@ -200,8 +200,8 @@ criterion names and lands the row.
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S7, S9 | Resolve the eleven pins (`git ls-remote https://github.com/<slug>.git HEAD`, Log the seven prefixes beside them), write `scripts/field-round-map.json` — the eleven clones, the twenty triggers with the S7 label map, derived rows and derived clones — and the map tests of S9 in `tests/field-round.test.js`, RED first | gentle-ai-worker | — |
-| T2 | S3–S6, S8, S9 | Write `scripts/field-round.js` (surface, clone recipe, screen, scan call, JSON, exit codes, exported git-argv builder and scan classifier, header repeating the rule of `docs/field-loop.md`) and the remaining tests of S9 in `tests/field-round.test.js`, RED first; run the focused test, `node --test`, the home-path gate | gentle-ai-worker | — |
+| T1 | S7, S9 | Resolve the eleven pins (`git ls-remote https://github.com/<slug>.git HEAD`, Log the seven prefixes beside them), write `scripts/field-round-map.json` — the eleven clones, the twenty triggers with the S7 label map, derived rows and derived clones — and the map tests of S9 in `tests/field-round.test.js`, RED first | gentle-ai-worker | 541cf90 |
+| T2 | S3–S6, S8, S9 | Write `scripts/field-round.js` (surface, clone recipe, screen, scan call, JSON, exit codes, exported git-argv builder and scan classifier, header repeating the rule of `docs/field-loop.md`) and the remaining tests of S9 in `tests/field-round.test.js`, RED first; run the focused test, `node --test`, the home-path gate | gentle-ai-worker | 541cf90 |
 | T3 | S1, S2 | Open the pull request for the batch (issue link, policy, checks green, merge; no release) | inline | — |
 | T4 | S10 | After the merge, on the closeout branch: remove `B4a` from `odd/tasks/open-backlog.md`, rewrite every live cell and sentence naming it, append the Log entries (open-backlog and any closed record whose citation moved), relocate cited lines, run the suite and the home-path gate, open and merge the closeout pull request | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
@@ -237,3 +237,17 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   S3, S5–S7, S9, S10, T1, T2 — S7 now takes pins from `git ls-remote` with the prefix check logged, defines the table
   parse (rows with or without a leading `|`, trimmed cells with backticks kept), derives anchors and clones from the
   page and has the test assert both. The cap of two rounds is spent; these corrections are unjudged.
+- L4 — T1 and T2 landed in `541cf90`: `scripts/field-round-map.json` (11 clones — the 7 measured and the 4
+  `workflow-run-artifact` — with their pins from `git ls-remote`, 20 triggers with the derived rows and clones),
+  `scripts/field-round.js` (the harness; exported `gitArgs`, `classifyScan`, `main`; header repeating the rule of
+  `docs/field-loop.md`) and `tests/field-round.test.js` (45 tests, RED first). The seven measured pins resolved by
+  `git ls-remote https://github.com/<slug>.git HEAD` all begin with the prefixes `B4a`'s paragraph prints: berry
+  `86656ff3f69e57563886b0236b97d5ac4289a936` (86656ff3 ✓), t3 `4709861f7e67a15564c0460c13e7b4b6cfcae40d` (4709861f ✓),
+  vercel `bdd0813206e47e6b218d42f15a7976c8a0d3c3eb` (bdd08132 ✓), primevue `9e17144e9e37bcdb8343f4b25d6a2bb521e64165`
+  (9e17144e ✓), shadcn `e6e247e855b0a72d056db5645541a39399ddf6da` (e6e247e8 ✓), safeql
+  `d8749d96af55c9305c876d61084e86fc52efff38` (d8749d96 ✓), benchmark-operator
+  `ff7d7afb8d90773d8e690dc3c2beefb69f22a57e` (ff7d7afb ✓); the four `workflow-run-artifact` pins: pnpm/pnpm
+  `9076832654677e5d3a439804ce0b6a9649240f9e`, nodejs/node `634383ca49ad10e0afea026914e00a6ba8da44db`, vercel/next.js
+  `469d2672ea46e864d12aa3ab4206c69144df41dd`, vitejs/vite `c88b7c42d606c79af71a43bb9275f72fdd1145ab`. Checks:
+  `node --test tests/field-round.test.js` 45/45; `node --test` 1208 pass, 1 skipped, 0 fail; home-path 0 offences on
+  the three new files.
