@@ -50,6 +50,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 | `B39` | The owner's machine: prompt injection through web search, independent of funky-secure | — | the next web search the owner runs | owner's |
+| `B40` | `test-macos` cancelled in the queue against `timeout-minutes: 30` | — | the next `test-macos` cancellation with `steps=0` | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -418,6 +419,29 @@ reader can verify the setting exists or the check is written.
 **Trigger.** The next web search the owner runs, or the next change to the owner's agent configuration.
 
 **Docs.** Outside this repository — the owner's machine and agent configuration; this list only carries the row.
+
+## B40 — The macOS leg is cancelled in the queue against a thirty-minute ceiling
+
+**Problem.** Run `49652715497` (`d455ecd`, push to `main`, 2026-12-15T21:33Z) failed only on `test-macos (macos-26 arm64,
+node 24)`: conclusion `cancelled`, created 21:33:01Z and completed 21:48:03Z (15m02s = 902 s), `steps=0`, `runner=none` —
+the job never got a runner, against `timeout-minutes: 30` (`ci.yml:68`). It is the only non-success among the last 40
+`ci` runs, and the owner reports the failure recurring: «el ci de macos sigue fallando por timeout, eso hay que
+resolverlo cuando toque, para no distraernos, ultimamente sucede esto».
+
+**Justification.** `B36` sized the 30-minute ceiling on a measured 606 s queue plus 52 s run (`I-127`), and `AGENTS.md`
+carries the disposition: a `cancelled`-with-no-step leg is not green, `wait-for-ci` answers `2`, one full re-run per
+commit, a second cancellation is a human decision. A cancellation at 902 s with the runner still absent is the same
+shape the two `B36` cancellations measured (902 s against `timeout-minutes: 15`), so the ceiling was not the cause; the
+cause of a queued macOS job being cancelled at about 15 minutes is unmeasured.
+
+**Success criterion.** A named run id and job id, the queue span and the runner field of at least two occurrences, and a
+measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.md`, `CONTRIBUTING.md`, the successor to
+`I-127`) or the decision recorded that the current disposition holds with the cause named.
+
+**Trigger.** The next `test-macos` cancellation with `steps=0`.
+
+**Docs.** `AGENTS.md` (the cancelled-no-step paragraph), `docs/decisions.md` (the successor to `I-127` or an errata),
+`CONTRIBUTING.md`, and `ci.yml`'s comment if the cause is a setting.
 
 ## Waiting on the owner
 
@@ -802,3 +826,6 @@ reader can verify the setting exists or the check is written.
   removed the section instead of the closeout commit `d6dfd4a`. The closeout pull request merges this entry.
 - L46 — `B39` entered on the owner's word: the protection against prompt injection through web search belongs to his
   machine in general and must not depend on funky-secure. It is an `owner's` row that ships outside this repository.
+- L47 — `B40` entered on the owner's word: the macOS leg keeps failing (recorded: run `49652715497`, `d455ecd`, 2026-12-15,
+  `test-macos` `cancelled` in 15m02s with `steps=0` and `runner=none` against `timeout-minutes: 30`), to be resolved
+  when its trigger fires rather than in this batch.
