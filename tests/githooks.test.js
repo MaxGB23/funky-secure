@@ -633,9 +633,9 @@ test('a grep answer in a shape the parser does not read refuses the commit inste
   assert.ok(!heading.problem.includes(SEGMENT), 'the message prints the captured segment');
 });
 
-/// The shape `-z` prints has two NULs before the content, and a record carrying only the first is not a record at
-/// all: the old colon split would have read `line:content` out of what follows the single NUL, which is exactly the
-/// truncated reading this separator removes.
+/// git 2.56 prints `path`, NUL, `line`, NUL, `content`; the documented `-z` terminates only the pathname and
+/// leaves `line:content`. The reader takes both, each delimiter bounded by the record's own newline, so a malformed
+/// record is counted unparsed instead of reaching into its neighbour.
 
 test('a record with an empty path is unparsed, not skipped in silence', () => {
   const answer = ['', '3', 'text'].join('\0') + '\n';
@@ -645,17 +645,25 @@ test('a record with an empty path is unparsed, not skipped in silence', () => {
   assert.deepEqual(records, [], 'an empty-path record produced a record');
 });
 
-test('a record with one NUL only is unparsed, and never read through the old colon split', () => {
+test('the documented -z record is read: the path NUL-terminated, then the line number and a colon', () => {
   const relative = ['Users', SEGMENT, 'AppData'].join('\\');
-  const oneNul = `notes.md\0${['3', relative, 'tail'].join(':')}\n`;
-  const { records, unparsed } = parseGrep(oneNul);
+  const colonShape = `notes.md\0${['3', relative].join(':')}\n`;
+  const { records, unparsed } = parseGrep(colonShape);
 
-  assert.equal(unparsed, 1, 'a record missing its second NUL was not counted as unparsed');
-  assert.deepEqual(records, [], 'a record missing its second NUL produced records through the old colon split');
+  assert.equal(unparsed, 0, 'the documented -z record was counted as unparsed');
+  assert.equal(records.length, 1, 'the documented -z record was not read');
+  assert.equal(records[0].file, 'notes.md', 'the path is not the record path');
+  assert.equal(records[0].line, 3, 'the line number is not the one the record carries');
+  assert.equal(records[0].text, relative, 'the text is not the content the record carries');
+});
 
-  const refused = readStaged({ spawn: () => ({ status: 0, stdout: oneNul, stderr: '' }) });
-  assert.equal(refused.ok, false, 'a one-NUL answer was read as a clean index');
-  assert.match(refused.problem, /does not read/, 'the sentence does not say the answer could not be trusted');
+test('a record that never closes its line field is unparsed and cannot swallow the record after it', () => {
+  const next = `b.md\0${'3'}\0Pasted: ${HOME_PATH}\n`;
+  const broken = `a.md\0no delimiter here\n${next}`;
+  const { records, unparsed } = parseGrep(broken);
+
+  assert.equal(unparsed, 1, 'a record with no line-field delimiter was not counted as unparsed');
+  assert.deepEqual(records, [], 'a malformed record merged with the record after it');
 });
 
 /// The path is printed verbatim, so a newline inside it belongs to the path: reading records by splitting on the

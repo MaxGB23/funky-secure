@@ -41,15 +41,15 @@ const GIT_TIMEOUT_MS = 60_000;
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
 /**
- * `git grep -z -n` output as records, in the order the command prints them: the path runs to the first NUL, the
- * line number to the next NUL, and the content to the following newline or the end of the text. The path is printed
- * verbatim, so a newline inside it belongs to the path and a newline-first split is wrong; a colon inside it is an
- * ordinary character, so a path carrying a colon is reported at its real name and its real line.
- *
- * A record missing either NUL is not a `git grep -z -n` record: a heading, a format a configuration rewrote, or a
- * line git printed for another reason — and the one-NUL shape is never read through the old colon split. Dropping
- * it silently is how a green hook hides a leak, so it is counted and the reader refuses. The shape is pinned on the
- * command line too, and this is what happens if a future git disagrees with the pin.
+ * `git grep -z -n` output as records, in the order the command prints them. The path runs to the first NUL and is
+ * printed verbatim, so a newline inside it belongs to the path and a colon inside it is an ordinary character. After
+ * the path the record ends at its own newline, and inside that record the line number is either NUL-terminated —
+ * git 2.56 prints `path`, NUL, `line`, NUL, `content` — or separated by a colon, the documented `-z` that
+ * terminates only the pathname and leaves `line:content`; the content runs to the record's newline or the end of
+ * the text. A record with neither delimiter inside its own newline is not a record: dropping it silently is how a
+ * green hook hides a leak, so it is counted and the reader refuses. The delimiter search never leaves the record,
+ * so a malformed record cannot be merged with the one after it. The shape is pinned on the command line too, and
+ * this is what happens if a future git disagrees with the pin.
  * @param {string} text
  * @returns {{ records: { file: string, line: number, text: string }[], unparsed: number }}
  */
@@ -61,17 +61,34 @@ export function parseGrep(text) {
   let cursor = 0;
   while (cursor < source.length) {
     const pathEnd = source.indexOf('\0', cursor);
-    const lineEnd = pathEnd === -1 ? -1 : source.indexOf('\0', pathEnd + 1);
-    if (pathEnd === -1 || lineEnd === -1) {
+    if (pathEnd === -1) {
       unparsed += 1;
       break;
     }
+    const newline = source.indexOf('\n', pathEnd + 1);
+    const end = newline === -1 ? source.length : newline;
     const file = source.slice(cursor, pathEnd);
-    const number = source.slice(pathEnd + 1, lineEnd);
-    const contentEnd = source.indexOf('\n', lineEnd + 1);
-    const end = contentEnd === -1 ? source.length : contentEnd;
-    const content = source.slice(lineEnd + 1, end);
-    cursor = contentEnd === -1 ? source.length : contentEnd + 1;
+    // The record ends at its newline, so a delimiter is only a delimiter inside this record: the search for the
+    // line field cannot cross into the record after it. git prints the line number terminated by a NUL beside the
+    // path; the documented `-z` terminates only the pathname and leaves `line:content`.
+    const nul = source.indexOf('\0', pathEnd + 1);
+    let statusEnd;
+    let textStart;
+    if (nul !== -1 && nul < end) {
+      statusEnd = nul;
+      textStart = nul + 1;
+    } else {
+      const colon = source.indexOf(':', pathEnd + 1);
+      if (colon === -1 || colon >= end) {
+        unparsed += 1;
+        break;
+      }
+      statusEnd = colon;
+      textStart = colon + 1;
+    }
+    const number = source.slice(pathEnd + 1, statusEnd);
+    const content = source.slice(textStart, end);
+    cursor = newline === -1 ? source.length : newline + 1;
     // A record whose path is empty is a record the parser cannot trust: counting it keeps the reader from
     // answering clean over a shape it did not read, which is the rule this whole parser stands on.
     if (file === '') {
