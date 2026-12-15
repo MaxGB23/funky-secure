@@ -49,6 +49,8 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
+| `B39` | The owner's machine: prompt injection through web search, not depending entirely on funky-secure | — | the next web search the owner runs | owner's |
+| `B40` | `test-macos` cancelled in the queue against `timeout-minutes: 30` | — | the next `test-macos` cancellation with `steps=0` | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -96,8 +98,18 @@ them, plus a **trigger map** — a table from a touched rule or command to the c
 partial mode (`field-round --only <id>`) so a batch runs the slice its diff owes and never the whole set. The map is
 the deliverable the owner's "only when required" needs; prose is not a map.
 
-**Measured before it is written.** `N`, the wall clock of one full run and the disk it needs are unknown today. This
-row is not ready to execute until it carries them, and the owner has already called the full run expensive.
+**Measured before it is written.** Taken at `126938a` on 2026-12-15 (the branch tip whose `bin/funky-secure.js` ran;
+`src/` is `main`'s at `d455ecd`), stale after the first rule change since that commit: **N = 7** repositories cloned
+depth 1 at their pins — the five `docs/validation.md` names among the ten plus `ts-safeql/safeql` and
+`cloud-bulldozer/benchmark-operator`; the ten cannot be restored (`repro-steps-indent` has no slug, the rest are
+unnamed) — **39.4 s** of cloning and **494 MiB** of disk (`du -sm`, MiB), plus the scans that ran under
+`docs/field-loop.md`'s boundary: this host has no container engine, so the host's credentials were reachable and that
+limit is recorded; 4 of the 7 carry a pnpm declaration (`t3` pnpm@10.8.0, `primevue` pnpm@9.6.0, `shadcn-ui/ui`
+pnpm@10.33.4, `safeql` pnpm@11.4.0) and were named, not scanned, and the other 3 (`yarnpkg/berry`,
+`vercel/nextjs-subscription-payments`, `cloud-bulldozer/benchmark-operator`) were scanned in **1.8 s** total (670,
+604 and 546 ms, exit 1 each). One full run: **about 41.2 s wall clock and 494 MiB**, pins `berry` `86656ff3…`, `t3`
+`4709861f…`, `vercel` `bdd08132…`, `primevue` `9e17144e…`, `shadcn` `e6e247e8…`, `safeql` `d8749d96…`,
+`benchmark-operator` `ff7d7afb…` (the older recorded pins were `berry` `8f638c0` and `shadcn` `96da9cc`).
 
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
@@ -397,6 +409,49 @@ a bot comment, which is a different product decision.
 **Trigger.** The next edit to the issue templates, or the next issue that pastes a real path.
 
 **Docs.** Modifies `.github/ISSUE_TEMPLATE/bug_report.yml` and `CONTRIBUTING.md`.
+
+## B39 — The owner's machine against prompt injection through web search
+
+**Problem.** The owner uses a web search tool to stay current, and every page it returns was written by someone
+else: content that can carry instructions addressed at the agent reading it. `B35` closed that boundary for the
+funky-secure field loop only; the searches happen in the owner's general work, so the protection must not depend
+entirely on funky-secure.
+
+**Justification.** The owner's words: "cómo me protejo de posibles prompt injections al usar la tool de busqueda
+web, eso dejalo anotado en backlog, es en general para mi maquina sin depender al 100 de funky secure". The rule
+`B35` wrote is the field loop's, not the host's.
+
+**Success criterion.** A practice the owner can check on his own machine, not depending entirely on funky-secure: where fetched
+content is treated as data and never as an instruction, what the search tool may influence, and what the owner
+checks when a result steers a command — naming the mechanism (the harness or client setting that enforces it) so a
+reader can verify the setting exists or the check is written.
+
+**Trigger.** The next web search the owner runs, or the next change to the owner's agent configuration.
+
+**Docs.** Outside this repository — the owner's machine and agent configuration; this list only carries the row.
+
+## B40 — The macOS leg is cancelled in the queue against a thirty-minute ceiling
+
+**Problem.** Run `49652715497` (`d455ecd`, push to `main`, 2026-12-15T21:33Z) failed only on `test-macos (macos-26 arm64,
+node 24)`: conclusion `cancelled`, created 21:33:01Z and completed 21:48:03Z (15m02s = 902 s), `steps=0`, `runner=none` —
+the job never got a runner, against `timeout-minutes: 30` (`ci.yml:68`). It is the only non-success among the last 40
+`ci` runs, and the owner reports the failure recurring: «el ci de macos sigue fallando por timeout, eso hay que
+resolverlo cuando toque, para no distraernos, ultimamente sucede esto».
+
+**Justification.** `B36` sized the 30-minute ceiling on a measured 606 s queue plus 52 s run (`I-127`), and `AGENTS.md`
+carries the disposition: a `cancelled`-with-no-step leg is not green, `wait-for-ci` answers `2`, one full re-run per
+commit, a second cancellation is a human decision. A cancellation at 902 s with the runner still absent is the same
+shape the two `B36` cancellations measured (902 s against `timeout-minutes: 15`), so the ceiling was not the cause; the
+cause of a queued macOS job being cancelled at about 15 minutes is unmeasured.
+
+**Success criterion.** A named run id and job id, the queue span and the runner field of at least two occurrences, and a
+measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.md`, `CONTRIBUTING.md`, the successor to
+`I-127`) or the decision recorded that the current disposition holds with the cause named.
+
+**Trigger.** The next `test-macos` cancellation with `steps=0`.
+
+**Docs.** `AGENTS.md` (the cancelled-no-step paragraph), `docs/decisions.md` (the successor to `I-127` or an errata),
+`CONTRIBUTING.md`, and `ci.yml`'s comment if the cause is a setting.
 
 ## Waiting on the owner
 
@@ -779,3 +834,14 @@ a bot comment, which is a different product decision.
   attributes the Unit 42 report inline, and the plan's moved citations were recorded in `L7`); r2 returned two
   more, both confirmed and recorded in `L8` unjudged (cap spent): `L7` omitted the moved `:106`, and said `L44`
   removed the section instead of the closeout commit `d6dfd4a`. The closeout pull request merges this entry.
+- L46 — `B39` entered on the owner's word: the protection against prompt injection through web search belongs to his
+  machine in general and must not depend entirely on funky-secure. It is an `owner's` row that ships outside this repository.
+- L47 — `B40` entered on the owner's word: the macOS leg keeps failing (recorded: run `49652715497`, `d455ecd`, 2026-12-15,
+  `test-macos` `cancelled` in 15m02s with `steps=0` and `runner=none` against `timeout-minutes: 30`), to be resolved
+  when its trigger fires rather than in this batch.
+- L48 — the single round on `B39` returned one suggestion, confirmed: the row turned the owner's «sin depender al 100
+  de funky secure» into absolute independence. The index row, the Problem, the Success criterion and `L46` now say
+  "not depending entirely on funky-secure".
+- L49 — the `B4a` cost measurement landed: `126938a`, 2026-12-15, 7 repositories cloned depth 1 at their pins at
+  N = 7 (39.4 s, 494 MiB), 3 scanned (1.8 s) and 4 pnpm-declaring clones named and skipped on this host (the
+  boundary limit: no container engine); the batch is `odd/tasks/field-harness-measurement.md`.
