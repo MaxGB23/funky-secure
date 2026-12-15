@@ -51,8 +51,8 @@ Branch `docs/field-loop-boundary`. Rows `B35` and `B5` of `odd/tasks/open-backlo
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S1, S4, S5 | `docs/field-loop.md`: a section before `## What it does not cover` stating the trust rule — where the loop runs, that a fetched page or a cloned repository may influence only data and never instructions, the trusted sources, and the pointer to the third step | inline | — |
-| T2 | S2 | `docs/field-loop.md`: the same section states the clone recipe (depth 1 at a pinned sha, hooks disabled, no resolving or installing package manager ever, files read as data, one sandbox directory deleted after) and names the one exception `pnpm config list --json` with its boundary: the other package-manager probe `pnpm --version` runs in `os.tmpdir()` (`src/lib/probes.js:16-17`, `:233-237`), `pnpm config list --json` runs with the scanned directory as its working directory (`src/lib/probes.js:258`, `src/lib/scan.js:90`), and a clone declaring a different pnpm with `onFail: download` can make pnpm fetch and switch it at run time (`docs/spec/machine.md:44`, `rfcs/0020-self-managed-pin/rfc.md:19-24`) | inline | — |
+| T1 | S1, S4, S5 | `docs/field-loop.md`: a section before `## What it does not cover` stating the trust rule — where the loop runs, that a fetched page or a cloned repository may influence only data and never instructions, the trusted sources, and the pointer to the third step | inline | 933ae37 |
+| T2 | S2 | `docs/field-loop.md`: the same section states the clone recipe (depth 1 at a pinned sha, hooks disabled, no resolving or installing package manager ever, files read as data, one sandbox directory deleted after) and names the one exception `pnpm config list --json` with its boundary: the other package-manager probe `pnpm --version` runs in `os.tmpdir()` (`src/lib/probes.js:16-17`, `:233-237`), `pnpm config list --json` runs with the scanned directory as its working directory (`src/lib/probes.js:258`, `src/lib/scan.js:90`), and a clone declaring a different pnpm with `onFail: download` can make pnpm fetch and switch it at run time (`docs/spec/machine.md:44`, `rfcs/0020-self-managed-pin/rfc.md:19-24`) | inline | 933ae37 |
 | T3 | S6 | closeout after the merge: the `B35` and `B5` rows and sections leave `odd/tasks/open-backlog.md`; `B4a`'s index row loses the closed ids from its blocked-by cell and its Docs line drops the `B5` reference and carries the harness-header obligation; a Log entry on that page records the batch; this document's Log gains its closeout entry | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
@@ -79,3 +79,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   disclosure when those lines cite SecurityWeek and CSO Online press coverage, and only `:17` (CISA) and
   `open-backlog.md:112` (Unit 42) are the named class. Corrected in S4 here, unjudged (the cap of two rounds is
   spent).
+- L4 — T1 and T2 land in `933ae37`, written by `gentle-ai-worker` and read back by the parent, who made two precision
+  edits: the recipe keeps B5's "no resolving or installing package manager ever" without a qualifier narrowing it,
+  and the sandbox boundary no longer claims a credential-less container cannot fetch (`onFail: download` fetches a
+  public version without credentials). Measured: `tests/docs-contract.test.js` 22/22; suite 1164 tests, 1163 pass,
+  0 fail, 1 skip; home-path scan of `docs/field-loop.md` 0 offences.
