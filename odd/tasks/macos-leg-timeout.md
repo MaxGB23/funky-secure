@@ -39,10 +39,10 @@ Branch `fix/macos-leg-timeout`. The row is `B36` of `odd/tasks/open-backlog.md`.
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S5 | `.github/workflows/ci.yml`: the `test-macos` job takes `timeout-minutes: 30`, and its comment names the queue measurement and `I-127` | inline | — |
-| T2 | S5 | `tests/ci-coverage.test.js:428`: the pin moves from 15 to 30 with the reason | inline | — |
-| T3 | S2, S3, S4 | `docs/decisions.md`: `I-127` records the measurement, the bound and the disposition | inline | — |
-| T4 | S4 | `AGENTS.md`: the merge-gate paragraph names the disposition for a `cancelled` leg that executed no step | inline | — |
+| T1 | S5 | `.github/workflows/ci.yml`: the `test-macos` job takes `timeout-minutes: 30`, and its comment names the queue measurement and `I-127` | inline | 4ff991e |
+| T2 | S5 | `tests/ci-coverage.test.js:428`: the pin moves from 15 to 30 with the reason | inline | 4ff991e |
+| T3 | S2, S3, S4 | `docs/decisions.md`: `I-127` records the measurement, the bound and the disposition | inline | 4ff991e |
+| T4 | S4 | `AGENTS.md`: the merge-gate paragraph names the disposition for a `cancelled` leg that executed no step | inline | 4ff991e |
 | T5 | S5 | closeout after the merge: the `B36` row and section leave `odd/tasks/open-backlog.md`, the Log entry records the batch (number taken at landing), and this document's Log gains its closeout entry | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
@@ -62,3 +62,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   rows, all confirmed: the listing time and two runs outside it, the second cancellation (job `151605014066`), the
   duration median 37 s, 658 s as the sum of two different jobs, and the L39/L5 numbering promises. Both corrections are
   applied here; the cap is spent, so the final text is unjudged and says so.
+- L3 — T1..T4 land in `4ff991e`, implemented by `gentle-ai-worker` (the parent's context backstop): the `test-macos` ceiling
+  moves 15 → 30 with the queue comment; the pin at `tests/ci-coverage.test.js:428` moved to 30 (RED before the
+  workflow edit: 25 tests, 24 pass, 1 fail; GREEN after: 25/25); `I-127` records S1..S4; `AGENTS.md`'s merge-gate
+  bullet states the disposition. The parent tightened the `AGENTS.md` punctuation after review. Suite unchanged in
+  size: 1160 tests, 1159 pass, 0 fail, 1 skip; docs-contract 22/22; self-scan green.
