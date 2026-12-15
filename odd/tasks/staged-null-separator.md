@@ -67,3 +67,4 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `tests/githooks.test.js` 24/24; suite 1164 tests, 1163 pass, 0 fail, 1 skip.
 - L6 — T3 lands here: the `B32` row and section left `odd/tasks/open-backlog.md`, `L42` records the batch, and the
   merge is `#706` into `378bdf0`. The J3 round on this closeout is recorded in the backlog Log entry.
+- L7 — J2 r2 on the corrected body returned zero rows (the cap spent; J3 appended this so the count L42 states rests on the Log).
