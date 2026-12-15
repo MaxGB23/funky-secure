@@ -10,7 +10,7 @@ Branch `docs/field-harness-measurement`. The row is `B4a` of `odd/tasks/open-bac
   run expensive." The three numbers land in `B4a`'s "Measured before it is written" paragraph, with the date, the
   measured set, the funky-secure commit the binary was run from and the condition that makes the numbers stale —
   `odd/tasks/open-backlog.md:27-29` requires the commit, the date and the staleness condition for any row that
-  generates a measurement; the stale condition is `B4b`'s (`:119-120`): stale after the first rule change since that
+  generates a measurement; the stale condition is `B4b`'s (`:129-130`): stale after the first rule change since that
   commit.
 - S2 — the set is what the record can still name and clone, stated as it is: the ten of `docs/validation.md:28-34`
   cannot be restored. The record names five slugs among the ten (`yarnpkg/berry` `:29`, `t3-oss/create-t3-app` `:30`,
@@ -93,3 +93,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   benchmark-operator 521 files 2262 ms 3 MiB — 39.4 s and 494 MiB. Screen: t3 (pnpm@10.8.0), primevue (pnpm@9.6.0),
   shadcn (pnpm@10.33.4) and safeql (pnpm@11.4.0) declare a pnpm version and were not scanned; berry, vercel and
   benchmark-operator scanned exit 1 in 670, 604 and 546 ms (1.8 s). The scratch directory was deleted after.
+- L5 — J3 r1 on the final record returned one row, confirmed: `5e00373` expanded `B4a`'s paragraph by ten lines, so
+  `B4b`'s staleness clause moved to `:129-130` and S1's `:119-120` (true at `1c36e79e`, recorded in `L3`) pointed at
+  `**Problem.**`; S1 now cites `:129-130`. On the PR body, J2 r1 returned one row (the summary said all seven were
+  scanned; corrected) and J2 r2 one row (the skip was attributed to the host boundary instead of the pnpm
+  declaration; corrected in the body, unjudged — the cap of two rounds is spent).
