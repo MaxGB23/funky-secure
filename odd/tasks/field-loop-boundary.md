@@ -89,3 +89,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
 - L6 — T3 lands here: the `B35` and `B5` rows and sections left `odd/tasks/open-backlog.md`, `L44` records the batch,
   `B4a`'s blocked-by cell no longer names the closed ids and its Docs line carries the harness-header obligation, and
   the merge is `#709` into `d7d5de7`. The J3 round on this closeout is recorded in the backlog Log entry.
+- L7 — J3 on the closeout returned two rows, both confirmed: JD-A-001 — the two citations to
+  `odd/tasks/open-backlog.md:112` in `docs/field-loop.md` stopped resolving when `L44` removed the `B35` section,
+  so the page now attributes the report inline (Unit 42, 2026-12-05, 531 sites serving `/index.md`, a remote at
+  `gitcopies.com`); JD-A-002 — the plan's own citations `:112` (S4, L3) and `:163-164` (S6) named lines this
+  closeout moved, recorded here.
