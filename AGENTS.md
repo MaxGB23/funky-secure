@@ -45,7 +45,10 @@ settled; the present is edited freely, in its own pull request.
   [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - **A pull request merges only on `gh pr checks <n> --json state`, with no state outside `SUCCESS`,
   `SKIPPED` and `NEUTRAL`.** `gh pr checks --watch` is not that gate. When the state says `IN_PROGRESS`
-  and `gh run view <run> --json jobs` says `success`, the conclusion is the authority.
+  and `gh run view <run> --json jobs` says `success`, the conclusion is the authority. A leg that
+  concludes `cancelled` after executing no step is not a pass — `wait-for-ci` answers `2`; the
+  maintainer re-runs the run once (`gh run rerun <id>`), and a second cancellation is a human decision
+  recorded in the pull request (`I-127`).
 - **Waiting for CI is `node scripts/wait-for-ci.js <commit>`.** Exit `0` passed, `1` failed, and **`2`
   never means failure** — no run yet, still running, the timeout ran out, or a job that never answered
   (`cancelled`, `action_required`, `stale`, a missing conclusion). It reads every run of the commit and
