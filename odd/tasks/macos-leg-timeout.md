@@ -73,3 +73,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   36.5 s (corrected in the body, S1 and `I-127`); r2 found the body summing 38 ran plus two cancelled over the 40
   jobs of the listing while the record has 38 ran, one cancelled and one queued with the second cancellation outside
   the listing. Both corrected; the cap is spent and this last correction is unjudged.
+- L6 — T5 lands here: the `B36` row and section left `odd/tasks/open-backlog.md`, `L39` records the batch, and the
+  two advisories of `review-efb5b500499bfbb0` are `B38`. The merge is `#697` into `798c8e9`.
