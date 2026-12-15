@@ -1,0 +1,34 @@
+# B38 — The two advisories the macOS leg review left
+
+Branch `fix/macos-advisories`. The row is `B38` of `odd/tasks/open-backlog.md`; the findings are `R2-1` and `R2-2`
+of `review-efb5b500499bfbb0`.
+
+## Specs
+
+- S1 — `R2-1`: the `test-macos` timeout comment in `.github/workflows/ci.yml` attributes both 902 s cancellations to
+  the sampled 40 `ci` runs. The comment separates the sample from the extra cancellation: the sampled 40 runs give
+  the queue (up to 606 s), the longest run (52 s), the 606 + 52 = 658 s of the old 900 s, and the one sampled job
+  that concluded `cancelled` with zero steps (`151644059689`, run `49286958754`); the second cancellation (`151605014066`,
+  attempt 1 of run `49275654342`) ended the same way at 902 s and is outside the listing because the run's latest
+  attempt is 2.
+- S2 — `R2-2`: `odd/tasks/macos-leg-timeout.md` cites the pin at `tests/ci-coverage.test.js:428`, but after the edit
+  line 428 is the comment and the assertion starts at line 432. The record carries the line the pin actually occupies
+  (432, with 428 named as the line before the edit) in S5, T2 and L3.
+
+## Tasks
+
+| ID | Spec | What | Route | Commit |
+|---|---|---|---|---|
+| T1 | S1 | `.github/workflows/ci.yml`: the `test-macos` comment separates the sampled 40 runs from the extra cancellation | inline | — |
+| T2 | S2 | `odd/tasks/macos-leg-timeout.md`: S5, T2 and L3 carry the line the pin occupies after the edit | inline | — |
+| J1 | plan | `PAIR`, two blind judges | inline | — |
+| J2 | PR body | `SINGLE` | inline | — |
+
+The `Commit` cells are a snapshot: each fills with the commit that lands its task as the branch moves.
+
+## Log
+
+- L1 — «esto me dijiste anteriormente, continuemos, siempre jueces y rdd: " Backlog en 23 filas. Pendientes
+  recomendados en orden: B37, B36, B34 (la regla de los marcadores), y B35 junto a B5 → B4a → B4b; B32 sigue
+  esperando. La release sigue siendo tu palabra: nada de lo que cambió está dentro de files (la compuerta y el script
+  no se empaquetan)."»
