@@ -1,0 +1,40 @@
+# B34 — the markers read a segment where the shape is not a home
+
+Branch `fix/home-markers`. The row is `B34` of `odd/tasks/open-backlog.md`.
+
+## Specs
+
+- S1 — the tilde after a separator and in a URL is **refused, with the reason written down and cases**: `path/~<name>/x`
+  and `https://host/~<name>/repo` stay offences and enter `OFFENDING_FAMILIES`, because a `~<name>` segment is a web
+  home spelling and cannot be told apart from an account name in a path; the shared boundary keeps `/` on purpose.
+- S2 — a capitalised `Home` component is **accepted, with fixtures**: the `i` flag goes, so each marker states its own
+  case — `Users` keeps every casing by its own classes (a Windows path is case-insensitive), `/home` is lowercase
+  because a POSIX path is case-sensitive, and the tilde takes its name in either case by its class. `/Home/<name>/x`,
+  `/HOME/<name>/x` and `C:/Home/<name>/file.js` answer zero and enter `ACCEPTED_FAMILIES`.
+- S3 — the boundary lookbehind has one spelling for both alternatives: the shared class is written once in front of a
+  group holding the `/home` and `~` markers, and the `Users` marker stays without a boundary.
+- S4 — the case matrix carries the colon boundary (`PATH:/home/<name>/bin`, refused), the backslash marker
+  (`C:\home\<name>`, accepted) and a tilde after a redirect (`echo >>~<name>/x`, refused).
+- S5 — the comment names which guard excludes which fixture: the letter rule excludes `~5.9.2` and `~400`, the boundary
+  excludes `RUNNER~1`, `1.0.0~rc1` and `~~struck~~`. `docs/validation.md` states the disposition of S1 and S2,
+  `docs/testing.md` describes the boundary once for both alternatives and the case rule.
+
+## Tasks
+
+| ID | Spec | What | Route | Commit |
+|---|---|---|---|---|
+| T1 | S2, S3 | `scripts/home-path.js`: the `i` flag goes; `Users` carries its casings in its own marker; the boundary is one lookbehind before a group of the two markers | inline | — |
+| T2 | S4 | `tests/docs-contract.test.js`: `ACCEPTED_FAMILIES` gains `/Home/<name>/x`, `/HOME/<name>/x`, `C:/Home/<name>/file.js` and `C:\home\<name>`; `OFFENDING_FAMILIES` gains `PATH:/home/<name>/bin`, `path/~<name>/x`, `https://host/~<name>/repo` and `echo >>~<name>/x` | inline | — |
+| T3 | S5 | `scripts/home-path.js` comments: which guard excludes which fixture, the boundary once, the tilde decision | inline | — |
+| T4 | S5 | `docs/validation.md` and `docs/testing.md`: the disposition and one boundary description | inline | — |
+| J1 | plan | `PAIR`, two blind judges | inline | — |
+| J2 | PR body | `SINGLE` | inline | — |
+
+The `Commit` cells are a snapshot: each fills with the commit that lands its task as the branch moves.
+
+## Log
+
+- L1 — «esto me dijiste anteriormente, continuemos, siempre jueces y rdd: " Backlog en 23 filas. Pendientes
+  recomendados en orden: B37, B36, B34 (la regla de los marcadores), y B35 junto a B5 → B4a → B4b; B32 sigue
+  esperando. La release sigue siendo tu palabra: nada de lo que cambió está dentro de files (la compuerta y el script
+  no se empaquetan)."»
