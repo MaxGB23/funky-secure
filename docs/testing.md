@@ -102,11 +102,13 @@ because it belongs to a person, not to the gate, and a test asserts that this ta
 the page is the authority and the module follows it.
 
 The tree gate reads every tracked file that is not binary, one line at a time, and matches one of three leading
-forms and then the segment it captures: `Users`, one or more separators and a segment; `/home`, one or more
-separators and a segment, where the marker opens the path — the start of the line, or after whitespace, a quote or
-the punctuation a shell puts before a path, or a separator, which is where a `file:///` URL and a
-doubled separator put it; and `~`, a name that starts with a letter. The captured segment must
-equal one of eight entries, and a ninth is admitted here first.
+forms and then the segment it captures. `Users` keeps every casing through its own classes — a Windows path is
+case-insensitive — and needs no boundary. The other two share one boundary lookbehind, written once in front of a
+group holding both markers, and open only at the start of the line, or after whitespace, a quote or the punctuation
+a shell puts before a path, or a separator, which is where a `file:///` URL and a doubled separator put it: `/home`,
+lowercase only because a POSIX path is case-sensitive, then one or more separators and a segment; and `~`, a name
+that starts with a letter, whose class admits either case. The captured segment must equal one of eight entries,
+and a ninth is admitted here first.
 
 | Entry | Why it is not an account |
 |---|---|

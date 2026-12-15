@@ -312,7 +312,18 @@ nobody ordered.
 `tests/docs-contract.test.js` compares every tracked file that is not binary against one pattern with three leading
 forms — `Users`; `/home`, where it opens the path; and `~`, before a name that starts with a letter — and the segment
 it captures must equal one of eight placeholders, which are listed with their criterion in
-[`docs/testing.md`](testing.md). Eight mutations ran in a scratch clone of this repository — ten rows, because two of
+[`docs/testing.md`](testing.md).
+
+**The two dispositions `B34` settles** (`I-128`). A tilde after a separator stays refused, on purpose: `path/~<name>/x`,
+`https://host/~<name>/repo` and `echo >>~<name>/x` are offences because a `~<name>` segment after a separator is a web
+home spelling and cannot be told apart from an account name in a path, and the shared boundary keeps `/` for that
+reason. A capitalised `Home` component is accepted: the `i` flag left the gate `HOME` and never `HOME_SHAPED`, the
+rendering shape, which `docs/spec/report.md:267` requires to stay case-insensitive; `Users` keeps every casing through
+its own classes because a Windows path is case-insensitive, `/home` is lowercase only because a POSIX path is
+case-sensitive, and the tilde takes its name in either case. So `/Home/<name>/x`, `/HOME/<name>/x` and
+`C:/Home/<name>/file.js` answer zero, and `C:\home\<name>` answers zero because the marker is a forward-slash `/home`.
+
+Eight mutations ran in a scratch clone of this repository — ten rows, because two of
 them had two shapes and the launch from `src/` was run twice — each through the real suite, and the record carries the
 message and never the account, because the gate's own message never prints it:
 
