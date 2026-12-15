@@ -637,9 +637,17 @@ test('a grep answer in a shape the parser does not read refuses the commit inste
 /// all: the old colon split would have read `line:content` out of what follows the single NUL, which is exactly the
 /// truncated reading this separator removes.
 
+test('a record with an empty path is unparsed, not skipped in silence', () => {
+  const answer = ['', '3', 'text'].join('\0') + '\n';
+  const { records, unparsed } = parseGrep(answer);
+
+  assert.equal(unparsed, 1, 'an empty-path record was skipped instead of counted');
+  assert.deepEqual(records, [], 'an empty-path record produced a record');
+});
+
 test('a record with one NUL only is unparsed, and never read through the old colon split', () => {
   const relative = ['Users', SEGMENT, 'AppData'].join('\\');
-  const oneNul = `notes.md\0${['3', relative].join(':')}\n`;
+  const oneNul = `notes.md\0${['3', relative, 'tail'].join(':')}\n`;
   const { records, unparsed } = parseGrep(oneNul);
 
   assert.equal(unparsed, 1, 'a record missing its second NUL was not counted as unparsed');

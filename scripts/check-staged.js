@@ -72,7 +72,12 @@ export function parseGrep(text) {
     const end = contentEnd === -1 ? source.length : contentEnd;
     const content = source.slice(lineEnd + 1, end);
     cursor = contentEnd === -1 ? source.length : contentEnd + 1;
-    if (file === '') continue;
+    // A record whose path is empty is a record the parser cannot trust: counting it keeps the reader from
+    // answering clean over a shape it did not read, which is the rule this whole parser stands on.
+    if (file === '') {
+      unparsed += 1;
+      continue;
+    }
     // A record whose line field is not a number is not a `git grep -z -n` record: reading it as text at no line
     // number keeps the finding, because `0` is visibly not a location.
     records.push({
