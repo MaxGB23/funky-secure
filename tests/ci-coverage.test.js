@@ -425,7 +425,15 @@ test('the macOS leg is the shape the record claims: arm64, blocking, and three g
   const job = jobBlock('test-macos');
 
   assert.match(job, /^ {4}runs-on: macos-26$/m, 'the leg does not run on the arm64 image the record names');
-  assert.match(job, /^ {4}timeout-minutes: 15$/m, 'the job has no ceiling, so a hung suite holds it open');
+  // The ceiling is 30 minutes, not 15: both cancellations of this leg ended 902 s after creation with
+  // zero steps executed against the 900 s of 15 minutes, because a queued job on `macos-26` waits for a
+  // runner before any step starts (`I-127`). The worst queue measured over 40 runs was 606 s and the
+  // longest run 52 s, so 900 s did not carry the queue and 1800 s covers their 658 s sum.
+  assert.match(
+    job,
+    /^ {4}timeout-minutes: 30$/m,
+    'the ceiling must carry the measured queue (606 s + 52 s = 658 s) and not cancel a queued leg at 900 s (I-127)',
+  );
   assert.match(job, /^ {10}node-version: 24$/m, 'the leg does not run the Active LTS');
 
   assert.match(
