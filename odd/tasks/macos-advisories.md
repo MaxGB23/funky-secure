@@ -13,14 +13,16 @@ of `review-efb5b500499bfbb0`.
   attempt is 2.
 - S2 — `R2-2`: `odd/tasks/macos-leg-timeout.md` cites the pin at `tests/ci-coverage.test.js:428`, but after the edit
   line 428 is the comment and the assertion starts at line 432. The record carries the line the pin actually occupies
-  (432, with 428 named as the line before the edit) in S5, T2 and L3.
+  after the edit (432) by an appended Log entry, never by rewriting an existing entry — the Log of an `odd/tasks/`
+  document is append-only (`AGENTS.md`).
 
 ## Tasks
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
 | T1 | S1 | `.github/workflows/ci.yml`: the `test-macos` comment separates the sampled 40 runs from the extra cancellation | inline | — |
-| T2 | S2 | `odd/tasks/macos-leg-timeout.md`: S5, T2 and L3 carry the line the pin occupies after the edit | inline | — |
+| T2 | S2 | `odd/tasks/macos-leg-timeout.md`: an appended Log entry names the pin's line after the edit (432, with 428 the comment now there); no existing entry is rewritten | inline | — |
+| T3 | S2 | closeout after the merge: the `B38` row and section leave `odd/tasks/open-backlog.md` and a Log entry of that page records the batch | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
 
