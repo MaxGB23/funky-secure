@@ -803,3 +803,6 @@ a bot comment, which is a different product decision.
   approved by the targeted validator and burned — and its two advisories were fixed in `de17b3e`. J1 two rounds (10
   + 0 rows), J2 two rounds (2 extras + 0), J3 on the closeout. Measured: `tests/githooks.test.js` 24/24; suite 1164
   tests, 1163 pass, 0 fail, 1 skip; self-scan green.
+- L43 — J3 on the `B32` closeout returned two rows, both confirmed: `I-129` (merged in `#706`) still stated three
+  sentences of the pre-correction reader, and `L42` counted a `J2` r2 zero the Log never recorded. `0a264d8`: `I-130`
+  supersedes those sentences by number, `L7` records the `J2` r2 zero. J3 r2 returned zero rows.
