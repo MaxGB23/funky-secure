@@ -50,7 +50,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B28` | A remediation command keeps the absolute root, so a capture taken from below it still carries the account | — | the next edit to the command spelling | delivery |
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
-| `B32` | Switch the staged reader to `git grep -z`, so a POSIX path carrying a colon stops being split | — | the next change to `parseGrep`'s record shape | docs |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
@@ -441,27 +440,6 @@ a bot comment, which is a different product decision.
 
 **Docs.** Modifies `.github/ISSUE_TEMPLATE/bug_report.yml` and `CONTRIBUTING.md`.
 
-## B32 — The separator git already prints
-
-**Problem.** `scripts/check-staged.js` splits a `git grep` record at its first two colons, so a POSIX path that
-carries a colon is reported under a truncated name at line `0`. The comment now says what the command could have
-been told instead: `-z` / `--null` ends the path with a NUL, which is exactly the boundary this reader needs.
-
-**Justification.** The limitation is declared and fails closed — the line is still scanned and still reported, and
-only its location is wrong — so it hides no leak. It is a row rather than a note because the fix is one flag and the
-shape it moves is the parser: `-z` changes `parseGrep`, its `unparsed` counting and the case in
-`tests/githooks.test.js` that pins the truncated name today.
-
-**Success criterion.** With `-z`, a staged path carrying a colon is reported at its real path and its real line; the
-declared limitation is deleted from the module and from the case that pins it; no other record shape changes.
-
-**Cost.** One flag on `GREP_ARGS`, a parser that reads a NUL as the field boundary, and the case that stops pinning
-the limitation.
-
-**Trigger.** The next change to `parseGrep`'s record shape.
-
-**Docs.** Modifies `scripts/check-staged.js` and `tests/githooks.test.js`; `docs/testing.md` if the limitation is
-described there.
 ## Waiting on the owner
 
 - `B1` — the release, and only he can start it. On 2026-12-11 he chose **not yet**: the batch that would have
@@ -813,3 +791,18 @@ described there.
   `odd/tasks/macos-leg-timeout.md` appends the pin's post-edit line 432 with 428 the comment; no existing entry
   rewritten. J1 two rounds (2 + 1 rows confirmed, cap spent), J2 two rounds (1 row confirmed, r2 zero), native review
   `review-0663892a7368cf7d` approved and burned.
+
+- L42 — `B32` closed in `#706` (merge `378bdf0`), the batch in `odd/tasks/staged-null-separator.md`: the staged reader's
+  `GREP_ARGS` carries `-z` and `parseGrep` reads the record in order — the path to the first NUL (verbatim, a newline
+  inside it belongs to the path), the line field inside the record's own newline (NUL-terminated as git 2.56.1 prints,
+  or colon-separated after the path NUL as the documented `-z` leaves it), the content to the newline; a record with
+  neither delimiter inside its newline is `unparsed` and cannot swallow the neighbour; an empty path counts
+  `unparsed`; the colon-path and CRLF cases moved to the `-z` shape and a one-NUL record, a newline path and an
+  empty-path record gained named cases; `I-129` records the switch and names `I-122`'s command superseded. The native
+  review `review-b2a2ba9a376b404c` (high) required one bounded correction — `6b7d2e2`, 79 diff lines of a budget of 92,
+  approved by the targeted validator and burned — and its two advisories were fixed in `de17b3e`. J1 two rounds (10
+  + 0 rows), J2 two rounds (2 extras + 0), J3 on the closeout. Measured: `tests/githooks.test.js` 24/24; suite 1164
+  tests, 1163 pass, 0 fail, 1 skip; self-scan green.
+- L43 — J3 on the `B32` closeout returned two rows, both confirmed: `I-129` (merged in `#706`) still stated three
+  sentences of the pre-correction reader, and `L42` counted a `J2` r2 zero the Log never recorded. `0a264d8`: `I-130`
+  supersedes those sentences by number, `L7` records the `J2` r2 zero. J3 r2 returned zero rows.
