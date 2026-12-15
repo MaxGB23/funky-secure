@@ -32,8 +32,9 @@ Branch `docs/field-loop-boundary`. Rows `B35` and `B5` of `odd/tasks/open-backlo
   `B5`.
 - S4 — the sources the rule calls trusted are named and belong to the axis they claim: the tools' own release
   notes, changelogs and documentation (pnpm, npm, git, GitHub Actions); the GitHub Advisory Database and the
-  GitHub changelog; security-vendor and government campaign disclosures and advisories, cited as the discloser's
-  report with its date and attribution (`odd/tasks/open-backlog.md:112`, `docs/concept.md:17,22-24`), never
+  GitHub changelog; security-vendor and government campaign disclosures and advisories (`odd/tasks/open-backlog.md:112`
+  — Unit 42; `docs/concept.md:17` — CISA), and the press coverage of a campaign (`docs/concept.md:22-25` —
+  SecurityWeek, CSO Online), each cited as its publisher's report with its date and attribution and never
   restated as a measurement of this repository; and this repository's own two axes (`AGENTS.md:3-4`,
   `docs/decisions.md:67`): the record (`rfcs/`, `odd/tasks/`) and the present contract (`docs/spec/`,
   `docs/decisions.md`). A search result or a third-party page is a lead, not a source: a claim enters the record
@@ -73,3 +74,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   belongs in the trusted sources); JD-B-002 (security-vendor and government disclosures, the class the row's Problem
   and `docs/concept.md` rest on, had no path); JD-B-003 (`B4a`'s blocked-by cell and Docs sentence would keep
   naming closed ids). Corrected here: S2, S4, S6, T2, T3.
+- L3 — J1 r2 on the corrected plan (`a5de652`, blob `38fcb7b6…`, 75 lines) returned one row from `jd-judge-b` and
+  zero from `jd-judge-a`: JD-B-001, confirmed — S4 labelled `docs/concept.md:22-24` as a vendor or government
+  disclosure when those lines cite SecurityWeek and CSO Online press coverage, and only `:17` (CISA) and
+  `open-backlog.md:112` (Unit 42) are the named class. Corrected in S4 here, unjudged (the cap of two rounds is
+  spent).
