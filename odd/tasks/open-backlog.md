@@ -49,6 +49,7 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B29` | The command block contradicts the page's own doctrine: the line a reader copies first is the only one without a version | — | the next `README.md` edit | docs |
 | `B30` | An issue body is where a user pastes their first real terminal, and no gate reads it | — | the next issue-template edit | delivery |
 | `B27` | The redirect that isolates the machine configuration is never asserted, so its regression is invisible | — | the next pnpm major bump, or the next quarantine test edit | delivery |
+| `B39` | The owner's machine: prompt injection through web search, independent of funky-secure | — | the next web search the owner runs | owner's |
 
 **Nothing that writes a packed path lands between the owner's release word and the tag.** `B7` and `B10` still
 touch packed files (`README.md`, `docs/guide.md`), so a release either waits for them or enumerates every packed file
@@ -397,6 +398,26 @@ a bot comment, which is a different product decision.
 **Trigger.** The next edit to the issue templates, or the next issue that pastes a real path.
 
 **Docs.** Modifies `.github/ISSUE_TEMPLATE/bug_report.yml` and `CONTRIBUTING.md`.
+
+## B39 — The owner's machine against prompt injection through web search
+
+**Problem.** The owner uses a web search tool to stay current, and every page it returns was written by someone
+else: content that can carry instructions addressed at the agent reading it. `B35` closed that boundary for the
+funky-secure field loop only; the searches happen in the owner's general work, so the protection cannot depend on
+funky-secure.
+
+**Justification.** The owner's words: "cómo me protejo de posibles prompt injections al usar la tool de busqueda
+web, eso dejalo anotado en backlog, es en general para mi maquina sin depender al 100 de funky secure". The rule
+`B35` wrote is the field loop's, not the host's.
+
+**Success criterion.** A practice the owner can check on his own machine, independent of funky-secure: where fetched
+content is treated as data and never as an instruction, what the search tool may influence, and what the owner
+checks when a result steers a command — naming the mechanism (the harness or client setting that enforces it) so a
+reader can verify the setting exists or the check is written.
+
+**Trigger.** The next web search the owner runs, or the next change to the owner's agent configuration.
+
+**Docs.** Outside this repository — the owner's machine and agent configuration; this list only carries the row.
 
 ## Waiting on the owner
 
@@ -779,3 +800,5 @@ a bot comment, which is a different product decision.
   attributes the Unit 42 report inline, and the plan's moved citations were recorded in `L7`); r2 returned two
   more, both confirmed and recorded in `L8` unjudged (cap spent): `L7` omitted the moved `:106`, and said `L44`
   removed the section instead of the closeout commit `d6dfd4a`. The closeout pull request merges this entry.
+- L46 — `B39` entered on the owner's word: the protection against prompt injection through web search belongs to his
+  machine in general and must not depend on funky-secure. It is an `owner's` row that ships outside this repository.
