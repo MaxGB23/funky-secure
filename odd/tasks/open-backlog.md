@@ -42,7 +42,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
 | `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
 | `B36` | The `test-macos` leg is cancelled by its own `timeout-minutes: 15` whenever no `macos-26` runner picks it up, and the record has no disposition for a leg that never ran | — | the next macOS cancellation, or the next edit to `.github/workflows/ci.yml` | tooling |
-| `B37` | `wait-for-ci`'s five advisories: the at-once sentence lacks its set-level condition, a local shadows `named()`, the job sets also classify run conclusions, an intermediate count sits in `L36`, and a run created during the views is not seen | — | the next change to `scripts/wait-for-ci.js` or its pages | tooling |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -108,23 +107,6 @@ row is not ready to execute until it carries them, and the owner has already cal
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
 **Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
-
-## B37 — The advisories the first `wait-for-ci` review left
-
-**Problem.** Five non-blocking findings of `review-fdeb8281791b59b7` stay open. `R2-001`: `CONTRIBUTING.md:142` says
-`action_required` and `stale` answer `2` at once without the set-level condition — the command returns at once only
-when every undecided run is terminal. `R2-002`: a local `const named` shadows the module helper `named()`.
-`R2-003`: `FAILED_JOB` and `TERMINAL_JOB` are named and documented as job-level sets while they also classify run
-conclusions. `R2-004`: `L36` records the batch at 1144 to 1152 tests while the landing is 1158. `R3-002`: the second
-list read that settles the set happens before the per-run views, so a run created during those views is not seen.
-
-**Justification.** None of them reopens the approved candidate, and each is one sentence or one name away from being
-right; leaving them unnamed is what turns a small list into a rediscovery.
-
-**Success criterion.** Each of the five is either fixed with a case that would fail before it or written down as a
-refusal: the page states the set-level condition, the local has a name of its own, the two sets are named for both
-levels or split, `L36`'s count is corrected by a later entry, and the view loop either rechecks the set or states why
-the window is acceptable.
 
 ## B36 — The macOS leg is cancelled by its own timeout
 
@@ -843,3 +825,14 @@ Both are the rule's shape and the cases that pin it, which is what this row is a
   causality) and was left as diagnostic, and `review-fdeb8281791b59b7` required one bounded correction — `d5d1719`,
   an unreadable `gh run view` answering nothing rather than a synthetic empty job list — approved by the targeted
   validator and burned. Its five non-blocking findings are `B37`.
+
+- L38 — `B37` closed in `#694` (merge `8a9ecb0`), the five advisories of `review-fdeb8281791b59b7` with the batch in
+  `odd/tasks/wait-for-ci-advisories.md`: `R2-001` the page states the set-level condition for the at-once return and
+  the extra read before `passed` with its residual window; `R2-002` the local is `selected`; `R2-003` the sets are
+  `FAILED_STATE` and `TERMINAL_STATE`, one table for jobs and runs; `R2-004` `L36`'s 1152 is corrected by `L37`'s
+  1158 and named here — no failing case is admissible for a page sentence, a rename or a record edit
+  (`docs/testing.md`), and that is the refusal arm for S1, S2, S3 and S4; `R3-002` `query` reads the list once more
+  before a passing answer and never beside a failure, with a case that failed before the fix and the two call-count
+  cases moved 4→5 and 6→7. Measured: 1158 → 1160 tests, 1159 passing, 0 failing, 1 skipped, 37 cases in
+  `tests/wait-for-ci.test.js`. J1 two rounds (nine rows confirmed, r2 zero), J2 two rounds (two rows confirmed, r2
+  zero), native review `review-3b05f1083ecd8085` approved and burned.
