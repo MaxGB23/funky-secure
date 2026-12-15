@@ -43,3 +43,6 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   one job cancelled 902 s with zero steps) from the extra cancellation (attempt 1 of run `49275654342`, re-run since);
   the pin's post-edit line 432 is appended as `L7` of `odd/tasks/macos-leg-timeout.md`, no entry rewritten. Measured:
   `tests/ci-coverage.test.js` and `tests/docs-contract.test.js` 47/47.
+- L4 — J2 on the pull-request body, two rounds (the cap): r1 found the body attributing the job ids to the `ci.yml`
+  comment, which names only the run and attempt (corrected: the ids are cited from S1 of this record); r2 returned zero
+  rows.
