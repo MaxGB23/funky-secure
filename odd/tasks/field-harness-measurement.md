@@ -98,3 +98,4 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `**Problem.**`; S1 now cites `:129-130`. On the PR body, J2 r1 returned one row (the summary said all seven were
   scanned; corrected) and J2 r2 one row (the skip was attributed to the host boundary instead of the pnpm
   declaration; corrected in the body, unjudged — the cap of two rounds is spent).
+- L6 — J3 r2 on the corrected record (`ddcae35`, blobs `51d75d0b…` / `3d64e48e…`) returned zero rows.
