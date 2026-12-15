@@ -25,10 +25,13 @@ export const FAIL = 1;
 export const UNKNOWN = 2;
 
 const ACCEPTED = new Set(['success', 'skipped', 'neutral']);
-/** A job that answered a failure. Everything else outside `ACCEPTED` never answered. */
-const FAILED_JOB = new Set(['failure', 'timed_out', 'startup_failure']);
-/** States a human has to clear: waiting will not change them, so the wait returns at once. */
-const TERMINAL_JOB = new Set(['action_required', 'stale']);
+/**
+ * A failure, at either level: a job or a run concluded one. Everything else outside `ACCEPTED` never
+ * answered. `startup_failure` is the run-level value; the other two occur at both levels.
+ */
+const FAILED_STATE = new Set(['failure', 'timed_out', 'startup_failure']);
+/** States a human has to clear, at either level: waiting will not change them, so the wait returns at once. */
+const TERMINAL_STATE = new Set(['action_required', 'stale']);
 /** `gh run list` answers 20 by default; one commit of two workflows and two events stays far below. */
 const RUN_LIMIT = 30;
 const DEFAULT_TIMEOUT_SECONDS = 900;
@@ -89,7 +92,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
   if (list.length === 0) {
     // A run that reports no job and concluded a failure never started: `startup_failure` is a
     // run-level value, the one place this branch can see it.
-    if (FAILED_JOB.has(run.conclusion)) {
+    if (FAILED_STATE.has(run.conclusion)) {
       return {
         code: FAIL,
         state: 'failed',
@@ -97,7 +100,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
         lines,
       };
     }
-    if (TERMINAL_JOB.has(run.conclusion)) {
+    if (TERMINAL_STATE.has(run.conclusion)) {
       return {
         code: UNKNOWN,
         state: 'unknown',
@@ -109,7 +112,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
     return { code: UNKNOWN, state: 'unknown', reason: 'the run reports no job', lines };
   }
 
-  const failed = list.filter((job) => FAILED_JOB.has(job.conclusion));
+  const failed = list.filter((job) => FAILED_STATE.has(job.conclusion));
   if (failed.length > 0) {
     return {
       code: FAIL,
@@ -124,7 +127,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
     return {
       code: UNKNOWN,
       state: 'unknown',
-      stuck: unanswered.every((job) => TERMINAL_JOB.has(job.conclusion)),
+      stuck: unanswered.every((job) => TERMINAL_STATE.has(job.conclusion)),
       reason: `${unanswered.length} job(s) never answered: ${named(unanswered)}`,
       lines,
     };
@@ -137,7 +140,7 @@ export function decideGate({ run = null, jobs = [] } = {}) {
     return {
       code: UNKNOWN,
       state: 'unknown',
-      stuck: TERMINAL_JOB.has(run.conclusion),
+      stuck: TERMINAL_STATE.has(run.conclusion),
       reason: `the run concluded ${run.conclusion ?? 'in an unreadable state'} while every job is accepted`,
       lines,
     };
@@ -181,12 +184,12 @@ export function decideRuns(answers = []) {
     // can resolve — an in-progress sibling can still go red — the wait keeps waiting.
     const undecidedAll = judged.filter(({ verdict }) => verdict.code === UNKNOWN);
     const stuck = undecidedAll.every(({ verdict }) => verdict.stuck === true);
-    const named = stuck ? undecided : (undecidedAll.find(({ verdict }) => verdict.stuck !== true) ?? undecided);
+    const selected = stuck ? undecided : (undecidedAll.find(({ verdict }) => verdict.stuck !== true) ?? undecided);
     return {
       code: UNKNOWN,
       state: 'unknown',
       stuck,
-      reason: `${label(named.run)}: ${named.verdict.reason}`,
+      reason: `${label(selected.run)}: ${selected.verdict.reason}`,
       lines,
     };
   }
@@ -289,6 +292,18 @@ export function query(exec, sha) {
     // A confirmed failure decides the set: nothing a later view says can turn it green, so the wait
     // stops paying for views it cannot use.
     if (decideGate({ run, jobs }).code === FAIL) break;
+  }
+  // A passing answer is the only one a new run can falsify: an unknown answer polls again and a failure
+  // is not undone by another run. Only before `passed` is the list read once more, and never beside a
+  // failure, so a `growing` flag cannot mask one. A run created after this last read is the residual
+  // window every single read has.
+  if (decideRuns(answers).code === PASS) {
+    const third = listRuns(exec, sha);
+    if (third.problem !== null) return { answers: [], problem: third.problem, growing: false };
+    const thirdIds = third.runs.map((run) => String(run?.databaseId));
+    if (thirdIds.length !== firstIds.length || thirdIds.some((id, index) => id !== firstIds[index])) {
+      return { answers: [], problem: null, growing: true };
+    }
   }
   return { answers, problem: null, growing: false };
 }
