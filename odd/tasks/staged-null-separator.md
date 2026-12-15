@@ -22,10 +22,10 @@ Branch `fix/staged-null-separator`. The row is `B32` of `odd/tasks/open-backlog.
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S1, S2 | `scripts/check-staged.js`: `-z` in `GREP_ARGS`; `parseGrep` reads records at NUL (path, line, content trimmed of one line terminator); the limitation comment becomes the shape the reader reads | inline | — |
-| T2 | S2, S3 | `tests/githooks.test.js`: the colon-path case expects the real path and line in the `-z` shape; the CRLF cases `:454-479` and `:481-491` reshape their inputs to the `-z` shape keeping their assertions; the `:626-634` unparsed case keeps refusing; a named case pins a one-NUL record as unparsed; a case pins a path carrying a newline | inline | — |
+| T1 | S1, S2 | `scripts/check-staged.js`: `-z` in `GREP_ARGS`; `parseGrep` reads records at NUL (path, line, content trimmed of one line terminator); the limitation comment becomes the shape the reader reads | inline | 2817609 |
+| T2 | S2, S3 | `tests/githooks.test.js`: the colon-path case expects the real path and line in the `-z` shape; the CRLF cases `:454-479` and `:481-491` reshape their inputs to the `-z` shape keeping their assertions; the `:626-634` unparsed case keeps refusing; a named case pins a one-NUL record as unparsed; a case pins a path carrying a newline | inline | 2817609 |
 | T3 |  | closeout after the merge: the `B32` row and section leave `odd/tasks/open-backlog.md` with a Log entry of that page recording the batch, and this document's Log gains its closeout entry | inline | — |
-| T4 | S1 | `docs/decisions.md`: `I-129` (next after `I-128`) records the switch and the reader's command with `-z`, naming `I-122`'s present-tense command as superseded by number | inline | — |
+| T4 | S1 | `docs/decisions.md`: `I-129` (next after `I-128`) records the switch and the reader's command with `-z`, naming `I-122`'s present-tense command as superseded by number | inline | 2817609 |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
 | J3 | closeout | `SINGLE`, `jd-judge-a`, when the task rows are done | inline | — |
@@ -38,3 +38,14 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   recomendados en orden: B37, B36, B34 (la regla de los marcadores), y B35 junto a B5 → B4a → B4b; B32 sigue
   esperando. La release sigue siendo tu palabra: nada de lo que cambió está dentro de files (la compuerta y el script
   no se empaquetan)."»
+- L2 — J1 on the plan, two rounds (the cap): r1 (`65b1453`, blob `a8db563d…`) returned ten rows, all confirmed — the
+  CRLF cases call `parseGrep` with colon-shaped fixtures the `-z` parser would reject, the parse order had to be
+  stated (path to the first NUL before any newline), `I-129` had to record the command, a one-NUL record needed a
+  named case, the cited ranges were one line long, and the closeout needed its `J3` row. r2 (`c025bf1`, blob
+  `436a3a5a…`) returned zero rows. Corrections applied before the first source write.
+- L3 — T1, T2 and T4 land in `2817609`, implemented by `gentle-ai-worker`: `GREP_ARGS` carries `-z` and `parseGrep` reads
+  the path, the line and the content in order, with a record missing either NUL counted `unparsed` and never read
+  through the colon split; the colon-path and CRLF cases moved to the `-z` shape and a one-NUL record and a newline
+  path gained named cases; `I-129` records the switch and names `I-122`'s command superseded. Measured:
+  `tests/githooks.test.js` RED 18 pass / 4 fail then GREEN 22/22; suite 1160 → 1162 tests, 1161 pass, 0 fail, 1 skip;
+  self-scan green.
