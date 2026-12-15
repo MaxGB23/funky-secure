@@ -20,8 +20,8 @@ of `review-efb5b500499bfbb0`.
 
 | ID | Spec | What | Route | Commit |
 |---|---|---|---|---|
-| T1 | S1 | `.github/workflows/ci.yml`: the `test-macos` comment separates the sampled 40 runs from the extra cancellation | inline | — |
-| T2 | S2 | `odd/tasks/macos-leg-timeout.md`: an appended Log entry names the pin's line after the edit (432, with 428 the comment now there); no existing entry is rewritten | inline | — |
+| T1 | S1 | `.github/workflows/ci.yml`: the `test-macos` comment separates the sampled 40 runs from the extra cancellation | inline | d3cfe69 |
+| T2 | S2 | `odd/tasks/macos-leg-timeout.md`: an appended Log entry names the pin's line after the edit (432, with 428 the comment now there); no existing entry is rewritten | inline | d3cfe69 |
 | T3 | S2 | closeout after the merge: the `B38` row and section leave `odd/tasks/open-backlog.md` with a Log entry of that page recording the batch, and this document's Log gains its closeout entry | inline | — |
 | J1 | plan | `PAIR`, two blind judges | inline | — |
 | J2 | PR body | `SINGLE` | inline | — |
@@ -39,3 +39,7 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   and the missing closeout task. r2 (\`e49f73a\`, blob \`e17120a6…\`) — judge A zero rows; judge B one row: T3 named one
   Log entry and not this document's closeout entry. That last correction is applied here and, the cap being spent, is
   unjudged.
+- L3 — T1 and T2 land in `d3cfe69`: the `test-macos` comment separates the 40 sampled runs (queue 606 s, longest run 52 s,
+  one job cancelled 902 s with zero steps) from the extra cancellation (attempt 1 of run `49275654342`, re-run since);
+  the pin's post-edit line 432 is appended as `L7` of `odd/tasks/macos-leg-timeout.md`, no entry rewritten. Measured:
+  `tests/ci-coverage.test.js` and `tests/docs-contract.test.js` 47/47.
