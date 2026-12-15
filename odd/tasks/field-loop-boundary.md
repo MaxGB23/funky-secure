@@ -94,3 +94,7 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   so the page now attributes the report inline (Unit 42, 2026-12-05, 531 sites serving `/index.md`, a remote at
   `gitcopies.com`); JD-A-002 — the plan's own citations `:112` (S4, L3) and `:163-164` (S6) named lines this
   closeout moved, recorded here.
+- L8 — J3 r2 (cap spent; the correction below is unjudged) returned two rows, both confirmed: JD-A-001 — S6's
+  `:106` citation also pointed at a moved line (at `f39a6e8` it is the `## B4b` heading; `B4a`'s Docs line is
+  `:104`), which `L7` had not listed; JD-A-002 — `L7` said `L44` removed the `B35` section, while `L44` is the
+  Log bullet recording the batch and the removal is the closeout commit `d6dfd4a`.

@@ -774,3 +774,8 @@ a bot comment, which is a different product decision.
   two rows and sections leave the table; `B4a`'s blocked-by cell is `—` and its Docs line carries the harness-header
   obligation. J1 two rounds (r1 7 rows, r2 1 row; cap spent, r2's correction unjudged), J2 zero rows, J3 on the closeout.
   Measured: `tests/docs-contract.test.js` 22/22; suite 1164 tests, 1163 pass, 0 fail, 1 skip.
+- L45 — J3 on the `B35`/`B5` closeout: r1 returned two rows (both fixed in `f39a6e8`: the two `docs/field-loop.md`
+  citations to `open-backlog.md:112` stopped resolving once `L44` removed the `B35` section, so the page now
+  attributes the Unit 42 report inline, and the plan's moved citations were recorded in `L7`); r2 returned two
+  more, both confirmed and recorded in `L8` unjudged (cap spent): `L7` omitted the moved `:106`, and said `L44`
+  removed the section instead of the closeout commit `d6dfd4a`. The closeout pull request merges this entry.
