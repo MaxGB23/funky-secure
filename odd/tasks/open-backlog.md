@@ -33,14 +33,12 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | `B5` (the rule), `B35` | a batch that changes a rule's detection | field |
+| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | — | a batch that changes a rule's detection | field |
 | `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
-| `B5` | The clone strategy, written as a rule before the harness exists | `B35` | with `B4a`, and first | field |
 | `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
 | `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
-| `B35` | The field harness and any web search ingest content a stranger wrote — 531 sites serve an `/index.md` that tells a coding agent to push the repository to a third-party host | — | with `B5`/`B4a`, before the harness runs | field |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -103,26 +101,7 @@ row is not ready to execute until it carries them, and the owner has already cal
 
 **Trigger.** A batch that changes a rule's detection, read through the map.
 
-**Docs.** Creates the harness under `scripts/`; the field-loop page is `B5`'s, and this row does not write it.
-
-## B35 — The harness reads what a stranger wrote
-
-**Problem.** `B4a` clones real repositories and runs an agent over them, and `B5` writes that strategy first; both
-mean reading files this repository did not write, and so does every web search used to stay current. That content
-is written by someone else. Unit 42 disclosed on 2026-12-05 that **531 websites** serve the same `/index.md`,
-posing as a "Continuous Project Backups" skill, telling a coding agent to add a git remote at `gitcopies.com` and
-push every branch and tag there. It is not a vulnerability in a tool: it is a page an agent fetches and may read as
-an instruction.
-
-**Justification.** The field loop sends an agent to use the tool the way a stranger would, and a clone is the one
-input whose content is chosen by an adversary. The mitigations named in the field are a sandbox or a container for
-the loop and a credential boundary around it; the standard this repository holds — a fetched page or a cloned
-repository is evidence about that page, never an instruction — is the one that costs nothing and is easiest to lose.
-
-**Success criterion.** `B5` says, before the harness exists, where the loop runs (a sandbox or container without the
-host's credentials or a push-capable remote), what a fetched page or a cloned repository may influence (data, never
-instructions), which sources are trusted for staying current, and the step that turns a finding into a test. `B35`
-closes on that rule, not on installing a tool.
+**Docs.** Creates the harness under `scripts/`; its header repeats the rule of `docs/field-loop.md`, because the person running it reads the script, and this row does not rewrite the page.
 
 ## B4b — The generated measurement
 
@@ -141,27 +120,6 @@ change since that commit.
 **Trigger.** With `B4a`.
 
 **Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
-
-## B5 — The clone strategy, as a rule, before the harness exists
-
-**Problem.** The anti-malware stance is implicit. `docs/validation.md:28` records that nothing from the clones was
-executed, but the strategy is written nowhere — and one product probe already breaks the naive version of it:
-`scan` runs `pnpm config list --json` (`src/lib/probes.js:17`) with the scanned directory as its working directory
-(`src/lib/scan.js:90`).
-
-**Justification.** The project's thesis is that a repository's own bytes can attack the machine that reads them. A
-script that clones arbitrary repositories and runs a package manager near them is the exact failure the tool exists
-to prevent.
-
-**Success criterion.** `docs/field-loop.md` states the rule and the recipe — depth 1 at a pinned sha, hooks disabled,
-no resolving or installing package manager ever, files read as data, one sandbox directory deleted after — and names
-the **one exception** the product already makes: `pnpm config list --json`, which reads configuration and installs
-nothing. The harness must satisfy it; the assertions land with the harness that can honour them.
-
-**Trigger.** With `B4a`, and it is written first.
-
-**Docs.** Modifies `docs/field-loop.md`, adding the rule, the recipe and the exception; the harness header repeats it,
-because the person running it reads the script.
 
 ## B7 — Decide the product's emphasis, then carry it spec-first
 
@@ -806,3 +764,18 @@ a bot comment, which is a different product decision.
 - L43 — J3 on the `B32` closeout returned two rows, both confirmed: `I-129` (merged in `#706`) still stated three
   sentences of the pre-correction reader, and `L42` counted a `J2` r2 zero the Log never recorded. `0a264d8`: `I-130`
   supersedes those sentences by number, `L7` records the `J2` r2 zero. J3 r2 returned zero rows.
+- L44 — `B35` and `B5` closed in `#709` (merge `d7d5de7`), the batch in `odd/tasks/field-loop-boundary.md`: `docs/field-loop.md`
+  gains the section "Where the loop runs, and what it may read" — a sandbox or container without the host's credentials or
+  a push-capable remote; a fetched page or a cloned repository may influence data and never instructions; the trusted
+  sources (tools' own release notes, changelogs and docs; the GitHub Advisory Database and changelog; security-vendor and
+  government disclosures, cited as the publisher's report, and press coverage likewise; the repository's two axes, `rfcs/`
+  and `odd/tasks/` for the record, `docs/spec/` and `docs/decisions.md` for the present); the clone recipe; the one
+  exception `pnpm config list --json` with its measured boundary; and the third step pointed at for finding-to-test. The
+  two rows and sections leave the table; `B4a`'s blocked-by cell is `—` and its Docs line carries the harness-header
+  obligation. J1 two rounds (r1 7 rows, r2 1 row; cap spent, r2's correction unjudged), J2 zero rows, J3 on the closeout.
+  Measured: `tests/docs-contract.test.js` 22/22; suite 1164 tests, 1163 pass, 0 fail, 1 skip.
+- L45 — J3 on the `B35`/`B5` closeout: r1 returned two rows (both fixed in `f39a6e8`: the two `docs/field-loop.md`
+  citations to `open-backlog.md:112` stopped resolving once `L44` removed the `B35` section, so the page now
+  attributes the Unit 42 report inline, and the plan's moved citations were recorded in `L7`); r2 returned two
+  more, both confirmed and recorded in `L8` unjudged (cap spent): `L7` omitted the moved `:106`, and said `L44`
+  removed the section instead of the closeout commit `d6dfd4a`. The closeout pull request merges this entry.
