@@ -52,3 +52,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `query` reads the list once more only before `passed` and not beside a failure. Measured: 1158 → 1160 tests
   (`+2`), 1159 passing, 0 failing, 1 skipped, `tests/wait-for-ci.test.js` at 37 cases; the RED case failed before
   the fix and the two call-count cases moved 4→5 and 6→7.
+- L4 — T4 lands here: the `B37` row and section left the table, `L38` of `odd/tasks/open-backlog.md` carries the
+  correction (#L37's 1158 over `L36`'s 1152) and the refusal for S1..S4 (no failing case is admissible for a page
+  sentence, a rename or a record edit, `docs/testing.md`). J2 ran two rounds on the PR body: two rows confirmed (`the
+  closeout entry writes` stated future work as done; `the new case failed` for two new cases where one fails), r2
+  zero. Native review `review-3b05f1083ecd8085` approved and burned; the merge is `#694` into `8a9ecb0`.
