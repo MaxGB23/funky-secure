@@ -276,7 +276,7 @@ test('returns as soon as the run appears, without waiting out the timeout', asyn
 
   assert.equal(code, PASS);
   assert.equal(slept, 1, 'it polls once more and then stops');
-  assert.equal(calls.length, 4, 'one empty list, then two lists that agree, then one view');
+  assert.equal(calls.length, 5, 'one empty list, then two lists that agree, one view, then the read that confirms the set');
   assert.match(out.text, /wait-for-ci: passed/);
 });
 
@@ -295,7 +295,36 @@ test('the two reads must name the same runs, because a commit runs do not appear
   assert.equal(code, PASS);
   assert.equal(slept, 1, 'the poll whose two reads disagreed slept instead of deciding');
   assert.match(out.text, /the set of runs is still growing/);
-  assert.equal(calls.length, 6, 'two reads, one more pair that agreed, and a view for each run');
+  assert.equal(calls.length, 7, 'two reads, one more pair that agreed, a view for each run, and the read that confirms the set');
+});
+
+test('a passing answer reads the list once more, so a run created during the views is not averaged away', () => {
+  // R3-002: the views are one call per run, and a run created while they run was invisible to the two
+  // reads that settled the set; this poll answered `passed` over a set that had grown.
+  const { exec, calls } = fakeGh({
+    runs: (reads) => (reads <= 2 ? [COMPLETED] : [COMPLETED, DRIFT]),
+  });
+  const answer = query(exec, '7ddd30d');
+
+  assert.equal(answer.growing, true, 'the set changed while it was being read');
+  assert.deepEqual(answer.answers, [], 'a grown set answers nothing');
+  assert.equal(
+    calls.filter((line) => line.includes('run list')).length,
+    3,
+    'two reads that agreed, then the one that found the new run',
+  );
+});
+
+test('a confirmed failure answers without the recheck, because a new run can neither undo it nor hide it', () => {
+  const { exec, calls } = fakeGh({
+    runs: (reads) => [COMPLETED, DRIFT, ...(reads <= 2 ? [] : [{ ...DRIFT, databaseId: 99 }])],
+    jobs: () => [{ name: 'test', conclusion: 'failure' }],
+  });
+  const answer = query(exec, '7ddd30d');
+
+  assert.equal(decideRuns(answer.answers).code, FAIL, 'the failure decides');
+  assert.equal(answer.growing, false, 'no growing flag beside a failure');
+  assert.equal(calls.filter((line) => line.includes('run list')).length, 2, 'the failure stopped the views and the recheck');
 });
 
 test('gives up as unknown, never as a failure, when the run never appears', async () => {
