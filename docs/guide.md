@@ -73,7 +73,7 @@ lists the passing rules by name, and stops shortening machine paths.
 | `✖` | a finding at `error` severity | fix it, or the gate fails |
 | `⚠` | a finding at `warn` severity | fix it when you can; it only fails if `--fail-on warn` |
 | `ℹ` | a finding at `info` severity | read it, it never fails a run |
-| `–` | not verified in this run | read the reason: it says why and what would verify it |
+| `–` | not verified in this run | read the reason: a block prints why and what would verify it; a collapsed line names the rules once and `--verbose` prints each reason the same way |
 | `→` | the action for the line above | copy it, or make the edit it names |
 
 **The provenance line** tells you whether the verdict describes your repository or your laptop.

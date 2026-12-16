@@ -14,8 +14,10 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
   better", the row is not ready.
 - **Each batch gets its own `odd/tasks/<feature>.md`**, with numbered specs, a task table and its own Log. This page
   names the batch and points at it; it never carries the specs of a batch in progress.
-- **A batch is judged before its first source write** (`J1`), each claim-bearing pull request before it opens
-  (`J2`), and the closeout once every task row is done (`J3`). A row leaving this list takes that machinery with it.
+- **A batch is built with strategic exploration where uncertainty remains and an independent verifier for code or
+  named high-risk work; RDD native review runs per candidate.** `J1`, `J2` and `J3` are not run by default: every
+  work-unit/PR candidate is assessed under RDD, and when native review is due it goes through the native review and
+  provider-consent path; a verifier never replaces RDD. A row leaving this list takes that machinery with it.
 - **A row is removed only by landing it or by the owner's word**, and the Log says which. A row that goes quiet is
   still a row.
 - **Every row names the pages it would modify or create**, so a batch can be sized before it starts.
@@ -27,6 +29,9 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 - **Evidence carries an age.** Any row that generates a measurement states the commit and the date it was taken and
   the condition that makes it stale, because the failure this repository has already paid for twice is a table that
   nobody can tell is out of date.
+- **This list carries maintainer chores, not product defers** — the deferred rules live at `docs/spec/rules.md:588`
+  and the un-taken `I-94` decision in `docs/decisions.md`, so a reader who does not find their item here knows where
+  to look next.
 
 ## Index
 
@@ -813,3 +818,8 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
 - L52 — J3 r1 on the B4b closeout found two closed records whose citations moved with `docs/validation.md:129`
   and lacked move entries: `odd/tasks/release-0.13.0.md` (`L11`: `:133-136` → `:132-135`) and
   `odd/tasks/field-loop-every-rule.md` (`L8`: `:167-179` → `:166-178`). Appended, never rewriting them; `L51` stands.
+- L53 — the owner adopted the delivery strategy on 2026-12-16 for `odd/tasks/backlog-delivery.md`: "El release debe
+  entregar todo. Hay que adoptar esta estrategia para avanzar rapido, rdd siempre, no olvidemos candidatos." `J1`,
+  `J2` and `J3` are no longer run by default; strategic exploration replaces routine exploration, an independent
+  verifier covers code or named high-risk work, and RDD runs on every work-unit/PR candidate with provider consent
+  never answered in prose. The release tag is last, after every deliverable row lands.

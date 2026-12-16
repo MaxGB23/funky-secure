@@ -44,7 +44,7 @@ request have different checklists because they need different evidence.
 ### Bug report checklist
 
 - [ ] One sentence naming what `funky-secure` did and what it should have done.
-- [ ] The exact command, its full output, and the exit code (`0`, `1`, `2` or `3`).
+- [ ] The exact command, its full output with every account segment written `<user>`, and the exit code (`0`, `1`, `2` or `3`).
 - [ ] The rule id (`explain --list`) and whether `--format json` shows the same verdict.
 - [ ] A minimal reproduction: the smallest repository layout that still fails, not your real project.
 - [ ] Environment: `node --version`, `pnpm --version`, operating system, and whether the repository
