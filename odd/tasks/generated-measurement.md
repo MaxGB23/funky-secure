@@ -174,7 +174,8 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   test updates | worker | `556a4a1`, `3bbddd4`, `10d038e`, `556093f`, `98e0720`
 - T2 — S6, S7, S9: markers and prose first in the working tree, live run twice and `--check` at the T1 commit, then
   map update, anchor + full suite + home-path green | inline | `88380af`
-- T3 — S10 closeout: citation sweep and Log entries, J2/J3, PR, merge, backlog row/section removal, memory | inline | —
+- T3 — S10 closeout: citation sweep and Log entries, J2/J3, PR, merge, backlog row/section removal, memory | inline |
+  `9be395a`
 
 ## Log
 
@@ -215,3 +216,10 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   1/0, vitejs/vite 0/0. `scripts/field-round-map.json` synced by the anchor derivation (`exact-versions` row order,
   totals rows for the two new measured clones, Not verified row gone, `pin` and `scan` shrunk). Suite 1230 1222/8/0;
   docs-contract 22/22; home-path 0 on `docs/validation.md`. T2 is `88380af`; assess medium, `reviewDue: false`.
+- L6 — T3 closeout edits committed in `9be395a`: the `B4b` index row and section left `odd/tasks/open-backlog.md`
+  (17 rows and 17 sections remain), the settled bullet naming the clone rows was rewritten without `B4b`, live
+  citations were refreshed (`docs/testing.md:173` → `docs/validation.md:264-273`; the `B12` citation `:237` → `:259`;
+  `:105` unchanged), `L51` was appended to the open backlog's Log, `L9` to `odd/tasks/field-harness.md` (S5's "is
+  not scanned" superseded, `core.longpaths=true`, `:129` gone with the Not verified row) and `L8` to
+  `odd/tasks/field-harness-measurement.md` (cited lines old → new, `:129` removed); docs-contract 22/22; home-path 0
+  on the four files. Next: J2 on the PR body, J3 on this record, then the PR.
