@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -9,6 +10,7 @@ import {
   readdirSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -731,6 +733,55 @@ test('a normal run writes atomically, leaves no temp file and keeps bytes outsid
     ['validation.md'],
     'no temporary file remains beside the document',
   );
+});
+
+test('a successful run preserves the target document permission bits', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('POSIX permission bits are not reported the same way on Windows');
+    return;
+  }
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  for (const mode of [0o600, 0o755]) {
+    const docContent = documentWith('old totals', 'old workflow');
+    const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+    const docPath = join(repo.repo, 'docs', 'validation.md');
+    chmodSync(docPath, mode);
+
+    const result = runGenerator(['--doc', docPath, '--harness', stub], {
+      cwd: repo.repo,
+      env: { ...repo.env, ...normalHarnessEnv(fixtures) },
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(result.stderr, '');
+    assert.equal(readFileSync(docPath, 'utf8'), expectedDocumentFor(repo));
+    assert.equal(statSync(docPath).mode & 0o7777, mode, `mode 0${mode.toString(8)} is preserved`);
+    assert.deepEqual(readdirSync(dirname(docPath)), ['validation.md']);
+  }
+});
+
+test('a read-only target document in a writable directory is refused and left untouched', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('POSIX permission bits are not reported the same way on Windows');
+    return;
+  }
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const docContent = documentWith('old totals', 'old workflow');
+  const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+  const docPath = join(repo.repo, 'docs', 'validation.md');
+  chmodSync(docPath, 0o444);
+
+  const result = runGenerator(['--doc', docPath, '--harness', stub], {
+    cwd: repo.repo,
+    env: { ...repo.env, ...normalHarnessEnv(fixtures) },
+  });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /^gen-field-measurement: /);
+  assert.match(result.stderr, /cannot write target document/i);
+  assert.equal(readFileSync(docPath, 'utf8'), docContent, 'document is byte-identical');
+  assert.equal(statSync(docPath).mode & 0o7777, 0o444, 'mode is unchanged');
+  assert.deepEqual(readdirSync(dirname(docPath)), ['validation.md'], 'no temporary file remains');
 });
 
 test('a symlink at the target document pointing outside is refused and leaves the target untouched', (t) => {

@@ -14,18 +14,23 @@
  * refuses a target document outside the root, not tracked in it, a symbolic link, or one whose real
  * path (checked with `lstatSync`/`realpathSync`) resolves outside the real repository root. It
  * rewrites only the text strictly between the two marker pairs, writes atomically through a temporary
- * file beside the document renamed over it (removing the temporary file on failure), writes nowhere
+ * file beside the document renamed over it (removing the temporary file on failure), preserving the
+ * document's permission bits and refusing a target the current process cannot write, writes nowhere
  * else, never commits and never touches the network itself.
  */
 
 import { spawnSync } from 'node:child_process';
 import {
+  accessSync,
   closeSync,
+  constants,
+  fchmodSync,
   lstatSync,
   openSync,
   readFileSync,
   realpathSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -530,8 +535,11 @@ export function main(argv, io = {}) {
     let tempFd = null;
     let tempOwned = false;
     try {
+      accessSync(docPath, constants.W_OK);
+      const mode = statSync(docPath).mode & 0o7777;
       tempFd = openSync(tempPath, 'wx');
       tempOwned = true;
+      if (process.platform !== 'win32') fchmodSync(tempFd, mode);
       writeFileSync(tempFd, updated);
       closeSync(tempFd);
       tempFd = null;
