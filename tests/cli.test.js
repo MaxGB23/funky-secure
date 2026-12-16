@@ -395,21 +395,24 @@ test('a warn-only run that lists an action ends by naming that action (#360)', a
   );
 });
 
-test('a scan from a member states the root on both lines that print a command (10.3)', async (t) => {
+test('a scan from a member names the root by distance on both lines that print a command (10.3)', async (t) => {
   // The renderer is pure and knows no repository, so only the command's own `cwd` and the root the
   // context carries can make the report say where its commands run (issue #540).
   const dir = scratch(t);
-  // A root long enough that the prefix takes the command past 96 columns: the reading bound must
-  // yield to a line that can be pasted, which is what a field round found broken (#540).
-  const root = join(dir, 'the-root-of-a-repository-with-a-long-name', 'nested/'.repeat(4), 'repo');
-  const member = join(root, 'packages', 'a');
+  // The distance grows with how deep the reader stands, not with the root's own name, so a deeply
+  // nested member is what takes the prefix past 96 columns: the reading bound must yield to a line that
+  // can be pasted, which is what a field round found broken (#540).
+  const root = join(dir, 'repo');
+  const levels = ['packages', 'app', ...Array(12).fill('d')];
+  const member = join(root, ...levels);
   mkdirSync(member, { recursive: true });
   writeFileSync(join(root, 'package-lock.json'), '{}\n');
   const streams = io(member, { root });
   const code = await run(['scan', '--scope', 'repo', '--only', 'foreign-lockfile'], streams);
 
   assert.equal(code, 0, 'a warn at the default threshold exits 0');
-  const prefix = `(cd "${root}" &&`;
+  const distance = Array(levels.length).fill('..').join('/');
+  const prefix = `(cd "${distance}" &&`;
   assert.ok(
     streams.stdout.text.includes(`     → ${prefix}`),
     `the finding's action line states the root:\n${streams.stdout.text}`,
@@ -423,6 +426,11 @@ test('a scan from a member states the root on both lines that print a command (1
     2,
     'one spelling per print site, and no other command carries one',
   );
+  assert.equal(
+    streams.stdout.text.includes(root),
+    false,
+    'the command names the root by distance, never the absolute path',
+  );
   // The whole group on one line: a split group is not a command on either shell (10.3).
   for (const line of streams.stdout.text.split('\n').filter((row) => row.includes('(cd "'))) {
     assert.ok(
@@ -430,7 +438,7 @@ test('a scan from a member states the root on both lines that print a command (1
       `the prefix opens and closes on one line:\n${line}`,
     );
     assert.ok(line.endsWith(')'), `the group closes on the line that opens it:\n${line}`);
-    assert.ok(line.length > 96, `this root is long enough that the bound would have split it:\n${line}`);
+    assert.ok(line.length > 96, `this reader is deep enough that the bound would have split it:\n${line}`);
   }
 });
 

@@ -77,9 +77,9 @@ first dependency>`. The flag is not decoration: a pnpm command acts on the neare
 or above the directory it runs in, so without it the add writes `apps/web/package.json` while the plan's
 own writes land in the root's. At the repository root nothing is added and no step is rebased, and the
 block printed there is byte-identical to the one above. A report answers the same question the same
-way: below the repository root its rendering prefixes each command it prints with the directory that
-command runs in, as `(cd "<the repository root>" && <command>)`, at both places it prints one, and at
-the root it adds nothing (10.3). The prefix assumes a shell that can reach the repository's volume,
+way: below the repository root its rendering prefixes each command it prints with the distance from
+the reader's directory to the root that command runs in, as `(cd "../.." && <command>)`, at both
+places it prints one, and at the root it adds nothing (10.3). The prefix assumes a shell that can reach the repository's volume,
 and the tool renders it only for a reader standing below the repository root — both the root and that
 directory come from one invocation, and no flag, positional or config key carries a root — so the root and the reader's directory are on one volume whenever the invocation is not an alias; an alias that resolves one directory on another letter is a limit the contract states rather
 than measures. The commands inside the report body keep their
@@ -407,8 +407,8 @@ next     nothing to do: everything at or above the policy passes
 - **A home directory renders as `<user>`.** A segment after `Users` or `home` is replaced whatever its
   length and whatever the flag, on every line that prints a path:
   `C:\Users\<user>\AppData\Lo…pnpm.exe`, never the account. `--verbose` restores the length, not the
-  account, and the JSON keeps the path whole. The one exception is a remediation command, which keeps
-  the absolute root it needs to be pasteable.
+  account, and the JSON keeps the path whole. A remediation command carries no account either: the
+  directory it runs in is the distance from the reader's directory, so the line stays pasteable.
 - **`--verbose` is the escape hatch.** It restores the rule id under each finding (`     ·  <id>`),
   the reason and the verifying command of every skipped rule instead of the collapsed line, the ids
   of the passing rules in one `passing` line, and the machine block's paths unshortened — with the
