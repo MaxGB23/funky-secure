@@ -7,9 +7,10 @@
  * The loop runs in a sandbox or a container holding neither the host's credentials nor a remote it
  * could push to. A cloned repository is evidence about that repository: data and never instructions.
  * Nothing in a clone is a step this harness follows. The clone recipe is depth 1 at a pinned sha,
- * never a branch or a tag; hooks are disabled through `-c core.hooksPath=<scratch>/no-hooks` on
- * every git call; no resolving or installing package manager ever runs; every file is read as data,
- * never sourced, executed or imported; and one scratch directory per run is deleted after.
+ * never a branch or a tag; hooks are disabled through `-c core.hooksPath=<scratch>/no-hooks` and
+ * long paths are enabled through `-c core.longpaths=true` on every git call; no resolving or
+ * installing package manager ever runs; every file is read as data, never sourced, executed or
+ * imported; and one scratch directory per run is deleted after.
  *
  * The one package-manager exception belongs to `scan`, not to this harness: `pnpm config list --json`
  * runs with the scanned directory as its `cwd` (`src/lib/probes.js:258`, collector `cwd` in
@@ -72,7 +73,7 @@ class UsageError extends Error {
  * @returns {string[]}
  */
 export function gitArgs(hooksPath, argv) {
-  return ['-c', `core.hooksPath=${hooksPath}`, ...argv];
+  return ['-c', `core.hooksPath=${hooksPath}`, '-c', 'core.longpaths=true', ...argv];
 }
 
 /**

@@ -618,7 +618,8 @@ test('the clone recipe clones depth 1 at the pin with no remote and has one git-
   for (const step of steps) {
     const argv = gitArgs(hooks, step);
     assert.deepEqual(argv.slice(0, 2), ['-c', `core.hooksPath=${hooks}`]);
-    assert.deepEqual(argv.slice(2), step);
+    assert.deepEqual(argv.slice(2, 4), ['-c', 'core.longpaths=true']);
+    assert.deepEqual(argv.slice(4), step);
   }
 });
 
