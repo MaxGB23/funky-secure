@@ -1,0 +1,169 @@
+# Generated field measurement (B4b)
+
+Turns B4b's two hand measurements in `docs/validation.md` into marked blocks generated from the field harness's
+JSON: the default measured run and the `--only workflow-run-artifact` slice, byte-identical on rerun, with a
+measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own trigger (a rule change) has not fired.
+
+## Specs
+
+- S1 — the backlog requirement, verbatim from `odd/tasks/open-backlog.md` (`## B4b — The generated measurement`):
+
+  > **Success criterion.** The measured section regenerates between markers from the harness's output, with `--only
+  > workflow-run-artifact` covering the four-repository row separately; two runs on the same state produce byte-identical
+  > output; the section states `measured at <commit> on <date>` and the staleness condition — stale after the first rule
+  > change since that commit.
+  >
+  > **Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
+
+- S2 — the generator command `scripts/gen-field-measurement.js`:
+  - usage `node scripts/gen-field-measurement.js [--check] [--doc <path>] [--harness <path>] [--help]`; defaults
+    `docs/validation.md` and `scripts/field-round.js`, both resolved from the script's own location (the repository
+    root is the parent of `scripts/`), never from the working directory; `--help` prints usage and exits 0;
+  - it runs the harness twice with `process.execPath`, from the repository root, with a bounded timeout: first
+    `<harness> --format json`, then `<harness> --only workflow-run-artifact --format json`; each must exit 0 and parse
+    as JSON, or the generator writes to stderr a message prefixed `gen-field-measurement: ` naming the failed run and
+    exits 1 with the document untouched;
+  - a parsed run is accepted only when `clones` is an array, every clone has `status:"cloned"`, neither the clone nor
+    its `scan` carries `error`, and every clone has `scan.report` with a `findings` array; otherwise it exits 1 naming
+    the slug and the error, document untouched; the default run's `slice` must be `null`, the second run's `slice`
+    must be `["workflow-run-artifact"]`;
+  - with no `--check` it rewrites only the text between the two marker pairs of S3 in the document and writes that
+    file; with `--check` it writes nothing and exits 0 when both marked regions already equal the computed blocks,
+    1 otherwise, naming the differing block on stderr; usage errors exit 2; any other error exits 1;
+  - it never writes anywhere else, never commits, never calls the network itself.
+
+- S3 — markers and rendered blocks. The document carries two marker pairs, each marker on a line of its own:
+
+  ```
+  <!-- field-measurement:totals:start -->
+  <!-- field-measurement:totals:end -->
+  <!-- field-measurement:workflow-run-artifact:start -->
+  <!-- field-measurement:workflow-run-artifact:end -->
+  ```
+
+  Each pair must occur exactly once, start before end; a missing marker or a reversed pair is an error (exit 1,
+  document untouched). The generator replaces only the text strictly between the markers (leaving the marker lines and
+  every byte outside them alone); the text it writes starts immediately after the start marker's newline and ends
+  with a newline before the end marker.
+
+  The `totals` block, from the default run, is:
+
+  ```
+  measured at `<short-sha>` on <YYYY-MM-DD>; stale after the first rule change since that commit.
+
+  | clone | pin | total findings (rows in `--format json`) | distinct rules that skipped |
+  |---|---|---|---|
+  | `<slug>` | `<pin>` | <total findings> | <distinct skipped rules> |
+  ...one row per clone, in the harness JSON's clone order...
+
+  The command behind the counted columns is `scan --scope repo --format json` in each clone; the pins are the
+  trigger map's (`scripts/field-round-map.json`).
+  ```
+
+  The `workflow-run-artifact` block, from the second run, has the same stamp line and the same four columns, one row
+  per clone in harness JSON order, and its closing line is "The command behind the counted columns is
+  `scan --scope repo --only workflow-run-artifact --format json` in each clone.".
+
+  A row's `<total findings>` is `scan.report.findings.length`; its `<distinct skipped rules>` is the count of distinct
+  `finding.rule` values among `scan.report.findings` whose `status` is `skip`. Slugs and pins are written in backticks
+  exactly as the harness JSON gives them.
+
+- S4 — the stamp and determinism:
+  - `<short-sha>` is `git rev-parse --short HEAD` and `<YYYY-MM-DD>` is `git show -s --format=%cs HEAD` (the committer
+    date), both read with git in the repository root; no wall clock, no run timestamp, no random value enters the
+    output, so the same HEAD and the same harness JSON produce byte-identical blocks on any day;
+  - before measuring, the generator refuses (exit 1, message naming each offending path, document untouched) when
+    `git status --porcelain --untracked-files=no` in the repository root reports any tracked path other than the
+    target document, so the stamped commit describes the code that produced the measurement; an untracked-only tree
+    does not block;
+  - both blocks carry the same stamp line, so each marked region states `measured at <commit> on <date>` and the
+    staleness condition.
+
+- S5 — the harness screen no longer withholds a repo-scope scan (`scripts/field-round.js`):
+  - a clone's pnpm declaration is still read as data by the five shapes of the B4a screen and still recorded in its
+    `declaration` field, and a screen read failure is still that clone's `error`; but a declaration no longer skips
+    the scan: when `scanIds.length > 0` every cloned clone is scanned, declared or not; a command-only slice
+    (`scanIds` empty) still clones and names without a scan;
+  - why: the only package-manager commands of `scan` are reached through machine facts (`src/lib/probes.js:16-17`,
+    `:237`, `:258`; `src/lib/targets.js:301-304`), and `collectScan` sets `machine = null` for `--scope repo`
+    (`src/lib/scan.js:96`), the only scope the harness invokes; at their map pins `pnpm/pnpm`, `vercel/next.js` and
+    `vitejs/vite` declare pnpm and `nodejs/node` has no root manifest, so the old rule would leave the
+    `workflow-run-artifact` slice almost entirely unscanned and could not measure the four-repository class; this
+    supersedes only the "is not scanned" outcome of the B4a screen — declaration reading, recipe, hooks, pins, JSON
+    shape and exit codes are unchanged, and the feature record `odd/tasks/field-harness.md` is appended to, never
+    rewritten (S10);
+  - the tests in `tests/field-round.test.js` that asserted a declared clone is left unscanned are updated to assert
+    it is scanned with its declaration still reported; the stub scans stay offline.
+
+- S6 — `docs/validation.md` edits:
+  - in `## Totals, and the mistake this page made once`: the first paragraph (the 89/68/206/96 story) stays verbatim;
+    the last sentence of the `Re-derived at 219608c` paragraph ("The table states today's numbers; the note above
+    keeps the old ones as the history it is.") becomes: "Those were the numbers at `219608c`; the generated block
+    below states the numbers at the map's pins, and the note above keeps the old ones as the history it is."; the
+    five-row hand table and the sentence "The command behind both columns is `scan --scope repo --format json` in
+    each clone." are replaced by the `totals` marker pair with the generated block;
+  - directly after that block, a new subheading `### The four-repository \`workflow-run-artifact\` measurement` and a
+    one-sentence paragraph "The four repositories' own workflows, measured with the harness's slice and the pinned
+    commits of the trigger map:" followed by the `workflow-run-artifact` marker pair with the generated block;
+  - in the `workflow-run-artifact` row under `## The rules, exercised against real code`: the closing sentence "The
+    four-repository field measurement this row used to report — the clone counts, the `id-token: write` threshold
+    change and the unparseable `contributor-guidance.yml` (#266) — has no clone on disk and is in *Not verified —
+    deliberately, and why* below" becomes "The four-repository field measurement this row used to report — the clone
+    counts, the `id-token: write` threshold change and the unparseable `contributor-guidance.yml` (#266) — is
+    regenerated under *Totals, and the mistake this page made once* below."; the row's first cell is unchanged;
+  - the row `| The four-repository \`workflow-run-artifact\` field measurement | … |` is removed from
+    `## Not verified — deliberately, and why`; nothing else in `docs/validation.md` changes in this feature (live
+    citations in other files that the move makes stale are repaired in T3 under the repository's citation rule);
+  - keep the existing historical prose and pins (`219608c`, `8f638c0`, `96da9cc`, `e923280`, `33c105a`) as the
+    history they are; the generated blocks carry the current pins beside the table.
+
+- S7 — the trigger map and its anchor: after S6, `scripts/field-round-map.json` is updated so
+  `tests/field-round.test.js`'s derivation test (the map equals what the S7 parse/derivation of B4a reads from
+  `docs/validation.md`) passes: the two new totals rows under `## Totals, and the mistake this page made once` join
+  the rows of every trigger whose clones include `ts-safeql/safeql` or `cloud-bulldozer/benchmark-operator`, the
+  removed Not verified row leaves `workflow-run-artifact`'s rows, and the marker comments and the new `###`
+  subheading do not change any other derivation. No other map entry changes; the test is the authority on the exact
+  resulting object.
+
+- S8 — tests (offline, no clock, no network, no new dependency):
+  - new `tests/field-measurement.test.js` covers: the rendered `totals` and `workflow-run-artifact` blocks from fixed
+    harness-shaped JSON (row order, total findings, distinct skipped rules, backticked slugs and pins, both closing
+    lines, exact stamp sentence), two renders from the same input byte-identical, marker replacement leaves every
+    byte outside the markers alone, `--check` exits 0 on equal and 1 on drift without writing, a missing or
+    duplicated marker pair fails leaving the document untouched, a non-zero/unparseable/failed-clone harness result
+    fails leaving the document untouched, a dirty tracked path other than the document is refused, and the
+    `--help`/usage exit codes; CLI cases run with `--doc` and `--harness` against a temporary git repository and a
+    stub harness script inside a temp directory;
+  - `tests/field-round.test.js` updates the screen cases for S5; the rest of the suite, `scripts/home-path.js` over
+    the touched files, and the docs-contract test stay green.
+
+- S9 — live measurement and evidence: after the T1 code commit the working tree has no tracked modification, so
+  running `node scripts/gen-field-measurement.js` fills both blocks in `docs/validation.md` at that commit's short
+  sha and committer date, with the map's current pins and the actual counts of the seven `measured` clones and the
+  four `workflow-run-artifact` clones; a second immediate run is byte-identical (same file hash) and `--check` exits
+  0; the run's wall time and any clone failure are recorded in this Log, and a failed clone or unparseable output
+  stops T2 rather than writing a partial photo. No pin is refreshed by this feature: the table carries the map's
+  pins from B4a.
+
+- S10 — boundaries and closeout: only `scripts/gen-field-measurement.js`, `scripts/field-round.js`,
+  `scripts/field-round-map.json`, `tests/field-measurement.test.js`, `tests/field-round.test.js`,
+  `docs/validation.md` and the records named here change; `src/`, `bin/`, `package.json`, `rfcs/`, `skills/` and the
+  rest of `docs/` stay untouched (except live citations under T3's sweep and `docs/testing.md` if its `:173`
+  citation moved); tests stay offline and the only network use is the owner-authorized live measurement run; no
+  release; commits are English Conventional Commits on `feat/generated-measurement`, one work unit per task; at
+  closeout the Logs of `odd/tasks/field-harness.md` (S5 superseded) and the moved-citation records are appended to,
+  never rewritten; `B4b`'s row and section leave `odd/tasks/open-backlog.md` with an `L` entry, J2 (single) judges
+  the PR body and J3 (single) the closeout, cap two rounds each, and the PR opens with `open-pr.js` and merges only
+  on all-green `gh pr checks`.
+
+## Tasks
+
+- T1 — S2–S5, S8: `scripts/gen-field-measurement.js`, S5 change in `scripts/field-round.js`, generator tests, screen
+  test updates | inline | —
+- T2 — S6, S7, S9: live run, `docs/validation.md` marked blocks and edits, map update, anchor + full suite + home-path
+  green | inline | —
+- T3 — S10 closeout: citation sweep and Log entries, J2/J3, PR, merge, backlog row/section removal, memory | inline | —
+
+## Log
+
+- L1 — the owner's request, verbatim: "continuemos con el sig, junto a jueces y rdd, misma estrategia"
