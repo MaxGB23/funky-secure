@@ -818,7 +818,8 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
   Live cells and sentences naming `B4a` were rewritten: `B4b` (`Blocked by` is `—`, its trigger is the first rule
   change that invalidates the measured section through the map, its success criterion reads the harness's output),
   `B11` (`Blocked by` is `—`, its Problem names the field harness), `B15` (its trigger no longer names `B4a`).
-  Moved citations, recorded in the closed records' Logs: `odd/tasks/field-loop-boundary.md` cited `:112` (the Unit 42
-  class, now attributed inline in `docs/field-loop.md`, "Where the loop runs, and what it may read") and `:36` (the
-  `B4a` index row, gone); `odd/tasks/field-harness-measurement.md` S1 cited `:129-130` (the staleness clause, now
-  `:97-98`). The suite is green; no release.
+  Citations recorded in the closed records' Logs: `odd/tasks/field-loop-boundary.md` S4 cites `:112` for the Unit 42
+  class, but at `8d8e6a7` that line is the `B4a` pins paragraph — the citation had drifted before this closeout (the
+  class is attributed inline in `docs/field-loop.md`, "Where the loop runs, and what it may read") — and S6 cites
+  `:36`, the `B4a` index row removed with the row; `odd/tasks/field-harness-measurement.md` S1 cited `:129-130` (the
+  staleness clause, now `:97-98`). The suite is green; no release.
