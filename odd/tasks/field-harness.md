@@ -258,3 +258,6 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   (`FIELD_ROUND_GIT_TIMEOUT_MS` and `FIELD_ROUND_SCAN_TIMEOUT_MS` test overrides; defaults 120 s and 300 s) — and the
   targeted validator approved it. Checks after the correction: `node --test tests/field-round.test.js` 47 pass, 1
   skipped (the symlink case needs a POSIX host), 0 fail; `node --test` 1210 pass, 2 skipped, 0 fail; home-path 0.
+- L6 — J2 r1 on the PR body returned one row (the closing sentence claimed a native review outcome the tree
+  cannot corroborate; removed) and J2 r2 one row (it called `2bf6053` the latest commit while `8429914` is HEAD;
+  reworded to name the commit only, unjudged — the cap of two rounds is spent).
