@@ -12,7 +12,7 @@
  * The target document is the only tracked path the generator may find modified: it refuses, before
  * measuring, when `git status --porcelain --untracked-files=no` names any other tracked path, and it
  * refuses a target document outside the root, not tracked in it, a symbolic link, or one whose real
- * path (checked with `lstatSync`/`realpathSync`) resolves outside the real repository root. It
+ * path (checked with `lstatSync`/`realpathSync.native`) resolves outside the real repository root. It
  * rewrites only the text strictly between the two marker pairs, writes atomically through a temporary
  * file beside the document renamed over it (removing the temporary file on failure), preserving the
  * document's permission bits and refusing a target the current process cannot write, writes nowhere
@@ -250,7 +250,7 @@ function repoRelativePath(root, realRoot, docPath) {
   for (const ancestor of ancestors) {
     let real;
     try {
-      real = realpathSync(ancestor);
+      real = realpathSync.native(ancestor);
     } catch {
       continue;
     }
@@ -260,7 +260,7 @@ function repoRelativePath(root, realRoot, docPath) {
 }
 
 function assertContained(root, docPath) {
-  const realRoot = realpathSync(root);
+  const realRoot = realpathSync.native(root);
   let stat;
   try {
     stat = lstatSync(docPath);
@@ -272,7 +272,7 @@ function assertContained(root, docPath) {
   }
   let realDoc;
   try {
-    realDoc = realpathSync(docPath);
+    realDoc = realpathSync.native(docPath);
   } catch (error) {
     throw new Error(`cannot inspect target document ${docPath}: ${error.message}`);
   }
@@ -632,8 +632,8 @@ export function main(argv, io = {}) {
 function isDirectExecution() {
   if (process.argv[1] === undefined) return false;
   try {
-    const entry = realpathSync(resolve(process.argv[1]));
-    const self = realpathSync(fileURLToPath(import.meta.url));
+    const entry = realpathSync.native(resolve(process.argv[1]));
+    const self = realpathSync.native(fileURLToPath(import.meta.url));
     return pathToFileURL(entry).href === pathToFileURL(self).href;
   } catch {
     return false;
