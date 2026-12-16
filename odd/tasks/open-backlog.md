@@ -810,3 +810,6 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
   live `:237` citation in the `B12` section moved to `:259` and `:105` was verified unchanged; the closed records
   `odd/tasks/field-harness.md` (`L9`) and `odd/tasks/field-harness-measurement.md` (`L8`) were appended to. The suite
   and the home-path gate are green; no release.
+- L52 — J3 r1 on the B4b closeout found two closed records whose citations moved with `docs/validation.md:129`
+  and lacked move entries: `odd/tasks/release-0.13.0.md` (`L11`: `:133-136` → `:132-135`) and
+  `odd/tasks/field-loop-every-rule.md` (`L8`: `:167-179` → `:166-178`). Appended, never rewriting them; `L51` stands.

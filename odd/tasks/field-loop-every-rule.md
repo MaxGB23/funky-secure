@@ -253,3 +253,5 @@ statement of the feature.
   agree on a `code` that the human renderer never prints; and `S4`'s remediation obligation was satisfiable
   by a remediation that destroyed something else, which two defects proved. Four claims, four corrections,
   and every correction came from a run rather than from a preference.
+
+**L8** — the B4b closeout removed `docs/validation.md:129` (the Not verified four-repository row) and shifted the lines `T15` cites at `docs/validation.md:167-179` to `:166-178`. This record is not rewritten; the citation is historical.

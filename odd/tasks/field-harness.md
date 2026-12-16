@@ -271,5 +271,6 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
 - L9 — `S5`'s "is not scanned" outcome is superseded by `B4b`: a declared clone is now scanned when scan ids exist
   (only command-only slices stay unscanned), because `--scope repo` sets `machine = null`; `gitArgs` now also passes
   `-c core.longpaths=true` so the Windows checkout of `vercel/next.js` succeeds; the `docs/validation.md:129` citation
-  is gone with the Not verified row now regenerated under Totals (`docs/validation.md:229`), while `:49-63` is
-  unchanged.
+  is gone with the Not verified row now regenerated under Totals (`docs/validation.md:229`); the rules-table range
+  `:49-63` keeps the same line numbers, with the `workflow-run-artifact` row at `:63` rewritten to point at the
+  generated Totals block.

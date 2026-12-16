@@ -201,9 +201,9 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   `escalated` (diagnostic; repair preflight read-only, no mutation). `10d038e` restored W_OK and POSIX mode
   preservation (tests 63 58/5/0, suite 1227 1221/6/0). New lineage `review-1d8b35d725d566a1` (high, four lenses, 1527
   lines): refuter required one bounded correction (R1-001 stale snapshot, R3-001 symlinked parent component, R4-001
-  direct-execution guard under symlink; `correction_lines` 170) → `556093f` (134+/8−; focused 66 59/7/0, suite 1230
-  1222/8/0); targeted validator approved; acknowledgement burned; 8 advisory findings (non-blocking, separate later
-  work). T2's first live attempt failed on the `vercel/next.js` checkout in Windows (`Filename too long`); the
+  direct-execution guard under symlink; the correction plan recorded `correction_lines` 170) → `556093f`, whose
+  numstat is 134 insertions and 8 deletions (142 diff lines), focused 66 59/7/0, suite 1230 1222/8/0; targeted
+  validator approved; acknowledgement burned; 8 advisory findings (non-blocking, separate later work). T2's first live attempt failed on the `vercel/next.js` checkout in Windows (`Filename too long`); the
   harness slice confirmed `core.longpaths=true` fixes it, so `98e0720` adds `-c core.longpaths=true` to `gitArgs` and
   its test assertion; fresh lineage `review-99e3b4e1a6d43a7a` (high, lenses risk/resilience/reliability, 1665 lines)
   was approved directly with 9 advisory findings; acknowledgement burned.
@@ -223,3 +223,10 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   not scanned" superseded, `core.longpaths=true`, `:129` gone with the Not verified row) and `L8` to
   `odd/tasks/field-harness-measurement.md` (cited lines old → new, `:129` removed); docs-contract 22/22; home-path 0
   on the four files. Next: J2 on the PR body, J3 on this record, then the PR.
+- L7 — J2 r1 and J3 r1 returned two rows each, all confirmed and corrected: J2 JD-A-001 — the PR body claimed a
+  plan approval and acknowledgement that no file in the frozen tree records, so the clause was removed; J2
+  JD-A-002 — `odd/tasks/field-harness.md` `L9` said `:49-63` was unchanged while `:63` was rewritten, corrected in
+  place before merge; J3 JD-A-001 — the citation sweep missed `odd/tasks/release-0.13.0.md:20`
+  (`docs/validation.md:133-136` → `:132-135`) and `odd/tasks/field-loop-every-rule.md:92` (`:167-179` → `:166-178`),
+  so `L11` and `L8` were appended to those closed records and `L52` to the open backlog; J3 JD-A-002 — `L4` now
+  separates the planned `correction_lines` 170 from `556093f`'s 134+/8− numstat (142 diff lines). r2 follows.
