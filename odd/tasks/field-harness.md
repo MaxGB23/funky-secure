@@ -261,3 +261,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
 - L6 — J2 r1 on the PR body returned one row (the closing sentence claimed a native review outcome the tree
   cannot corroborate; removed) and J2 r2 one row (it called `2bf6053` the latest commit while `8429914` is HEAD;
   reworded to name the commit only, unjudged — the cap of two rounds is spent).
+- L7 — T4 landed on `docs/field-harness-closeout`: the `B4a` index row and section left `odd/tasks/open-backlog.md`
+  (`L50` records the batch), the live cells and sentences naming `B4a` were rewritten (`B4b`, `B11`, `B15`),
+  `docs/decisions.md:171` still cites `L29` with no line number, and the moved-citation entries were appended to
+  `odd/tasks/field-loop-boundary.md` (`:112`, `:36`) and `odd/tasks/field-harness-measurement.md` S1 (`:129-130` →
+  `:97-98`). The suite and the home-path gate are green.

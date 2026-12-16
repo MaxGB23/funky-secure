@@ -99,3 +99,5 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   scanned; corrected) and J2 r2 one row (the skip was attributed to the host boundary instead of the pnpm
   declaration; corrected in the body, unjudged — the cap of two rounds is spent).
 - L6 — J3 r2 on the corrected record (`ddcae35`, blobs `51d75d0b…` / `3d64e48e…`) returned zero rows.
+- L7 — the closeout of `B4a` (`odd/tasks/open-backlog.md` `L50`) shifted the lines S1 cited as `:129-130` (the
+  staleness clause); they are now `:97-98`. This record is not rewritten; the citation is historical.
