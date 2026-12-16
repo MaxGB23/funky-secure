@@ -230,3 +230,10 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   (`docs/validation.md:133-136` → `:132-135`) and `odd/tasks/field-loop-every-rule.md:92` (`:167-179` → `:166-178`),
   so `L11` and `L8` were appended to those closed records and `L52` to the open backlog; J3 JD-A-002 — `L4` now
   separates the planned `correction_lines` 170 from `556093f`'s 134+/8− numstat (142 diff lines). r2 follows.
+- L8 — PR #717 opened (issue #716); checks red on Windows and macOS because the temporary fixture path reached the
+  repository through an alias above the root (`RUNNER~1` vs `runneradmin`; `/var` vs `/private/var`) and the lexical
+  containment rejected the valid document. `24d0f07` canonicalizes the root and the document for containment,
+  tolerates aliases above the repository while still refusing symlink components inside it, and adds a POSIX alias
+  regression test; suite 1231 tests (1222 pass, 9 skip, 0 fail), focused 67 tests (59 pass, 8 skip, 0 fail). J2 r2
+  returned one row (body stale: `L1`–`L6`, missing `L52`, `L11`, `L8`): body updated unjudged after the cap; J3 r2
+  returned zero rows. Pushed for re-CI.
