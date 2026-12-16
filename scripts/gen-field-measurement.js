@@ -220,6 +220,45 @@ function porcelainPath(raw) {
   return raw;
 }
 
+function relativeInside(root, target) {
+  const rel = relative(root, target);
+  if (
+    rel === '' ||
+    rel === '..' ||
+    rel.startsWith(`..${sep}`) ||
+    isAbsolute(rel)
+  ) {
+    return null;
+  }
+  return rel;
+}
+
+function repoRelativePath(root, realRoot, docPath) {
+  const direct = relativeInside(resolve(root), resolve(docPath));
+  if (direct !== null) return direct;
+
+  const resolvedDoc = resolve(docPath);
+  const ancestors = [];
+  let current = dirname(resolvedDoc);
+  for (;;) {
+    ancestors.push(current);
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  ancestors.reverse();
+  for (const ancestor of ancestors) {
+    let real;
+    try {
+      real = realpathSync(ancestor);
+    } catch {
+      continue;
+    }
+    if (real === realRoot) return relative(ancestor, resolvedDoc);
+  }
+  return null;
+}
+
 function assertContained(root, docPath) {
   const realRoot = realpathSync(root);
   let stat;
@@ -231,17 +270,20 @@ function assertContained(root, docPath) {
   if (stat.isSymbolicLink()) {
     throw new Error(`target document ${docPath} is a symbolic link; refusing to follow it`);
   }
-  const realDoc = realpathSync(docPath);
-  const realRel = relative(realRoot, realDoc);
-  if (
-    realRel === '' ||
-    realRel === '..' ||
-    realRel.startsWith(`..${sep}`) ||
-    isAbsolute(realRel)
-  ) {
+  let realDoc;
+  try {
+    realDoc = realpathSync(docPath);
+  } catch (error) {
+    throw new Error(`cannot inspect target document ${docPath}: ${error.message}`);
+  }
+  const realRel = relativeInside(realRoot, realDoc);
+  if (realRel === null) {
     throw new Error(`target document ${docPath} resolves outside the git repository root ${realRoot}`);
   }
-  const relFromRoot = relative(root, resolve(docPath));
+  const relFromRoot = repoRelativePath(root, realRoot, docPath);
+  if (relFromRoot === null) {
+    throw new Error(`target document ${docPath} resolves outside the git repository root ${realRoot}`);
+  }
   let current = realRoot;
   for (const part of relFromRoot.split(/[\\/]/)) {
     if (part === '' || part === '.') continue;
@@ -258,6 +300,7 @@ function assertContained(root, docPath) {
       );
     }
   }
+  return { realRoot, realDoc, realRel };
 }
 
 function guardTree(root, docRelPosix) {
@@ -495,39 +538,28 @@ export function main(argv, io = {}) {
       throw new Error(`target document ${docPath} is not inside a git repository: ${detail}`);
     }
     const root = resolve(rootResult.stdout.trim());
-    const docRel = relative(root, docPath);
-    const docRelPosix = docRel.split(/[\\/]/).join('/');
-    if (
-      docRel === '' ||
-      docRel === '..' ||
-      docRel.startsWith(`..${sep}`) ||
-      docRelPosix === '..' ||
-      docRelPosix.startsWith('../') ||
-      isAbsolute(docRel)
-    ) {
-      throw new Error(`target document ${docPath} is outside the git repository root ${root}`);
-    }
-    assertContained(root, docPath);
+    const { realRoot, realDoc, realRel } = assertContained(root, docPath);
+    const docRelPosix = realRel.split(/[\\/]/).join('/');
 
-    guardTree(root, docRelPosix);
+    guardTree(realRoot, docRelPosix);
 
-    const shortSha = requireGit(root, ['rev-parse', '--short', 'HEAD'], 'git rev-parse --short HEAD failed').trim();
-    const date = requireGit(root, ['show', '-s', '--format=%cs', 'HEAD'], 'git show -s --format=%cs HEAD failed').trim();
+    const shortSha = requireGit(realRoot, ['rev-parse', '--short', 'HEAD'], 'git rev-parse --short HEAD failed').trim();
+    const date = requireGit(realRoot, ['show', '-s', '--format=%cs', 'HEAD'], 'git show -s --format=%cs HEAD failed').trim();
     if (shortSha === '' || date === '') throw new Error('git returned an empty commit stamp');
 
     let document;
     try {
-      document = readFileSync(docPath, 'utf8');
+      document = readFileSync(realDoc, 'utf8');
     } catch (error) {
       throw new Error(`cannot read target document ${docPath}: ${error.message}`);
     }
     locateMarkers(document);
 
-    const totalsRun = validateRun(runHarness(harnessPath, root, 'default'), {
+    const totalsRun = validateRun(runHarness(harnessPath, realRoot, 'default'), {
       name: 'default',
       expectedSlice: null,
     });
-    const sliceRun = validateRun(runHarness(harnessPath, root, 'workflow-run-artifact'), {
+    const sliceRun = validateRun(runHarness(harnessPath, realRoot, 'workflow-run-artifact'), {
       name: 'workflow-run-artifact',
       expectedSlice: ['workflow-run-artifact'],
     });
@@ -540,7 +572,7 @@ export function main(argv, io = {}) {
 
     let freshDocument;
     try {
-      freshDocument = readFileSync(docPath, 'utf8');
+      freshDocument = readFileSync(realDoc, 'utf8');
     } catch (error) {
       throw new Error(`cannot read target document ${docPath}: ${error.message}`);
     }
@@ -556,19 +588,19 @@ export function main(argv, io = {}) {
     }
 
     const updated = applyBlocks(freshDocument, blocks);
-    const tempPath = `${docPath}.tmp-${process.pid}`;
+    const tempPath = `${realDoc}.tmp-${process.pid}`;
     let tempFd = null;
     let tempOwned = false;
     try {
-      accessSync(docPath, constants.W_OK);
-      const mode = statSync(docPath).mode & 0o7777;
+      accessSync(realDoc, constants.W_OK);
+      const mode = statSync(realDoc).mode & 0o7777;
       tempFd = openSync(tempPath, 'wx');
       tempOwned = true;
       if (process.platform !== 'win32') fchmodSync(tempFd, mode);
       writeFileSync(tempFd, updated);
       closeSync(tempFd);
       tempFd = null;
-      renameSync(tempPath, docPath);
+      renameSync(tempPath, realDoc);
     } catch (error) {
       if (tempFd !== null) {
         try {

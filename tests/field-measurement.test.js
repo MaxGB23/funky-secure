@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -358,7 +359,11 @@ test('the CLI writes both blocks, runs the harness twice from the repository roo
   assert.deepEqual(calls[0].argv, ['--format', 'json']);
   assert.deepEqual(calls[1].argv, ['--only', 'workflow-run-artifact', '--format', 'json']);
   for (const call of calls) {
-    assert.equal(resolve(call.cwd), resolve(repo.repo), 'the harness runs from the repository root');
+    assert.equal(
+      realpathSync(resolve(call.cwd)),
+      realpathSync(resolve(repo.repo)),
+      'the harness runs from the repository root',
+    );
     assert.equal(call.execPath, process.execPath);
   }
 
@@ -791,6 +796,34 @@ test('a read-only target document in a writable directory is refused and left un
   assert.equal(readFileSync(docPath, 'utf8'), docContent, 'document is byte-identical');
   assert.equal(statSync(docPath).mode & 0o7777, 0o444, 'mode is unchanged');
   assert.deepEqual(readdirSync(dirname(docPath)), ['validation.md'], 'no temporary file remains');
+});
+
+test('a symlinked alias above the repository root is tolerated and the blocks are written', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('symlinks need a privilege Windows runners lack');
+    return;
+  }
+  const docContent = documentWith('old totals', 'old workflow');
+  const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const aliasParent = scratch(t, 'funky-measurement-alias-');
+  const alias = join(aliasParent, 'repo-alias');
+  symlinkSync(realpathSync(repo.base), alias, 'dir');
+  const aliasDoc = join(alias, 'repo', 'docs', 'validation.md');
+
+  const result = runGenerator(['--doc', aliasDoc, '--harness', stub], {
+    cwd: alias,
+    env: { ...repo.env, ...normalHarnessEnv(fixtures, { names: 'alias-above' }) },
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stdout, '');
+  assert.equal(result.stderr, '');
+  assert.equal(readFileSync(aliasDoc, 'utf8'), expectedDocumentFor(repo));
+  assert.equal(
+    readFileSync(join(repo.repo, 'docs', 'validation.md'), 'utf8'),
+    expectedDocumentFor(repo),
+  );
 });
 
 test('a symlink at the target document pointing outside is refused and leaves the target untouched', (t) => {
