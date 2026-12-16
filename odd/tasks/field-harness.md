@@ -251,3 +251,10 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `469d2672ea46e864d12aa3ab4206c69144df41dd`, vitejs/vite `c88b7c42d606c79af71a43bb9275f72fdd1145ab`. Checks:
   `node --test tests/field-round.test.js` 45/45; `node --test` 1208 pass, 1 skipped, 0 fail; home-path 0 offences on
   the three new files.
+- L5 — the native review (`review-92b2f9cd6774131c`, high, four lenses) returned `correction_required` on
+  `R1-002` (checkout-controlled symlinks were followed while screening) and `R4-001` (the git and scan children ran
+  under `spawnSync` with no timeout); the bounded correction landed in `2bf6053` — the screen refuses any non-regular
+  `package.json` or `pnpm-workspace.yaml` (symlink or directory), and the git and scan children carry timeouts
+  (`FIELD_ROUND_GIT_TIMEOUT_MS` and `FIELD_ROUND_SCAN_TIMEOUT_MS` test overrides; defaults 120 s and 300 s) — and the
+  targeted validator approved it. Checks after the correction: `node --test tests/field-round.test.js` 47 pass, 1
+  skipped (the symlink case needs a POSIX host), 0 fail; `node --test` 1210 pass, 2 skipped, 0 fail; home-path 0.
