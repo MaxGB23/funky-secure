@@ -171,9 +171,9 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
 ## Tasks
 
 - T1 — S2–S5, S8: `scripts/gen-field-measurement.js`, S5 change in `scripts/field-round.js`, generator tests, screen
-  test updates | worker | —
+  test updates | worker | `556a4a1`, `3bbddd4`, `10d038e`, `556093f`, `98e0720`
 - T2 — S6, S7, S9: markers and prose first in the working tree, live run twice and `--check` at the T1 commit, then
-  map update, anchor + full suite + home-path green | inline | —
+  map update, anchor + full suite + home-path green | inline | `88380af`
 - T3 — S10 closeout: citation sweep and Log entries, J2/J3, PR, merge, backlog row/section removal, memory | inline | —
 
 ## Log
@@ -193,3 +193,25 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   only modified tracked path is the target document (the T2 path) and for a target document outside the git root or
   untracked in it; JD-A-002 — S5 now says the live run's `declaration` fields settle only which clones carry a
   declaration the screen reads, a null declaration telling nothing about manifest presence.
+- L4 — T1 implementation and its native reviews: `556a4a1` (worker; focused 58 tests 57/1, suite 1222 1220/2/0).
+  Lineage `review-e9cb2140146c7115` (high, four lenses, 1324 lines, budget 200): refuter required one bounded
+  correction (R3-001/R4-001/R4-002, symlink/realpath containment and atomic write) → `3bbddd4` (tests 61 58/3/0);
+  targeted validator rejected it (fresh temp inode lost permission bits; 0444 target replaceable) → lineage
+  `escalated` (diagnostic; repair preflight read-only, no mutation). `10d038e` restored W_OK and POSIX mode
+  preservation (tests 63 58/5/0, suite 1227 1221/6/0). New lineage `review-1d8b35d725d566a1` (high, four lenses, 1527
+  lines): refuter required one bounded correction (R1-001 stale snapshot, R3-001 symlinked parent component, R4-001
+  direct-execution guard under symlink; `correction_lines` 170) → `556093f` (134+/8−; focused 66 59/7/0, suite 1230
+  1222/8/0); targeted validator approved; acknowledgement burned; 8 advisory findings (non-blocking, separate later
+  work). T2's first live attempt failed on the `vercel/next.js` checkout in Windows (`Filename too long`); the
+  harness slice confirmed `core.longpaths=true` fixes it, so `98e0720` adds `-c core.longpaths=true` to `gitArgs` and
+  its test assertion; fresh lineage `review-99e3b4e1a6d43a7a` (high, lenses risk/resilience/reliability, 1665 lines)
+  was approved directly with 9 advisory findings; acknowledgement burned.
+- L5 — T2 live measurement from `98e0720` (the only modified tracked path was `docs/validation.md`): first run
+  1 m 39.2 s, second 1 m 37.4 s, both exit 0, `docs/validation.md` sha256
+  `8cf3bb9e1cbd563eb954c26e9d11a894c594fa48f1745668d9a4ee419e5fc324` before and after, `--check` exit 0. Stamp
+  `measured at \`98e0720\` on 2026-12-15; stale after the first rule change since that commit.`; totals (findings /
+  distinct skipped rules): berry 109/3, t3 129/2, vercel 33/6, primevue 75/5, shadcn 281/3, safeql 300/2,
+  benchmark-operator 16/3; `workflow-run-artifact` (findings/skipped): pnpm/pnpm 1/0, nodejs/node 1/0, vercel/next.js
+  1/0, vitejs/vite 0/0. `scripts/field-round-map.json` synced by the anchor derivation (`exact-versions` row order,
+  totals rows for the two new measured clones, Not verified row gone, `pin` and `scan` shrunk). Suite 1230 1222/8/0;
+  docs-contract 22/22; home-path 0 on `docs/validation.md`. T2 is `88380af`; assess medium, `reviewDue: false`.
