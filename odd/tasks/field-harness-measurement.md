@@ -101,3 +101,10 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
 - L6 — J3 r2 on the corrected record (`ddcae35`, blobs `51d75d0b…` / `3d64e48e…`) returned zero rows.
 - L7 — the closeout of `B4a` (`odd/tasks/open-backlog.md` `L50`) shifted the lines S1 cited as `:129-130` (the
   staleness clause); they are now `:97-98`. This record is not rewritten; the citation is historical.
+- L8 — the `B4b` closeout moved the lines this record cites in `docs/validation.md`: the ten-clone paragraph
+  `:28-34` is still `:28-34`, the five slugs at `:29`, `:30`, `:30`, `:30` and `:31` are still `:29`, `:30`, `:30`,
+  `:30` and `:31`; `repro-steps-indent` `:94` is still `:94`; the rule-table slugs `ts-safeql/safeql` `:60` and
+  `cloud-bulldozer/benchmark-operator` `:61` are still `:60` and `:61`; the `no-bot-auto-merge` pin `:59` is still
+  `:59`; the re-derived pins `:209-211` are now `:208-210`; and the four `workflow-run-artifact` slugs' `:129` is gone
+  with the Not verified row, now regenerated under Totals at `:229` (rows `:238-241`). The historical `:30` citation in
+  `L3` remains as written.
