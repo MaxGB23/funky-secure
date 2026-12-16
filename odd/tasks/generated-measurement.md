@@ -90,10 +90,11 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   - why: the only package-manager commands of `scan` are reached through machine facts (`src/lib/probes.js:16-17`,
     `:237`, `:258`; `src/lib/targets.js:301-304`), and `collectScan` sets `machine = null` for `--scope repo`
     (`src/lib/scan.js:96`), the only scope the harness invokes, so a repo-scope scan runs no package manager whatever
-    a clone declares; at their map pins an explorer reading raw.githubusercontent.com preliminarily reported that
-    `pnpm/pnpm`, `vercel/next.js` and `vitejs/vite` carry a pnpm declaration and `nodejs/node` no root manifest — not
-    a recorded measurement, settled by the live run's `declaration` fields — and if it holds the old rule would have
-    left the `workflow-run-artifact` slice almost entirely unscanned, unable to measure the four-repository class;
+    a clone declares; at their map pins an explorer reading raw.githubusercontent.com preliminarily reported pnpm
+    declarations on `pnpm/pnpm`, `vercel/next.js` and `vitejs/vite` — not a recorded measurement; the live run's
+    `declaration` fields settle only which clones carry a declaration the screen reads (a null declaration does not
+    tell an absent manifest from a non-declaring or unparseable one) — and if the declarations hold the old rule
+    would have left the `workflow-run-artifact` slice mostly unscanned, unable to measure the four-repository class;
     this supersedes only the "is not scanned" outcome of the B4a screen — declaration reading, recipe, hooks, pins,
     JSON shape and exit codes are unchanged, and the feature record `odd/tasks/field-harness.md` is appended to,
     never rewritten (S10);
@@ -139,9 +140,10 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
     lines, exact stamp sentence), two renders from the same input byte-identical, marker replacement leaves every
     byte outside the markers alone, `--check` exits 0 on equal and 1 on drift without writing, a missing, duplicated
     or reversed marker pair fails leaving the document untouched, a non-zero/unparseable/failed-clone harness result
-    fails leaving the document untouched, a dirty tracked path other than the document is refused, and the
-    `--help`/usage exit codes; CLI cases run with `--doc` and `--harness` against a temporary git repository and a
-    stub harness script inside a temp directory;
+    fails leaving the document untouched, a dirty tracked path other than the document is refused, a tree whose
+    only modified tracked path is the target document is accepted (the T2 path), a target document outside the git
+    root or untracked in it is refused, and the `--help`/usage exit codes; CLI cases run with `--doc` and `--harness`
+    against a temporary git repository and a stub harness script inside a temp directory;
   - `tests/field-round.test.js` updates the screen cases for S5; the rest of the suite, `scripts/home-path.js` over
     the touched files, and the docs-contract test stay green.
 
@@ -186,3 +188,8 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   the live run's `declaration` fields, not a recorded measurement; the relaxation rests on `machine = null` at repo
   scope); JD-A-004 (T2 edits the markers and prose uncommitted first, so the live run stamps the T1 code commit);
   JD-A-005 (a reversed marker pair is a named S8 test). T1 is routed to a worker under the context backstop.
+- L3 — J1 r2 (A `mxpgeyws-r-f5ms`, B `mxpgeywy-s-ptqc`): B returned zero rows; A returned two, both confirmed and
+  corrected here, unjudged because the cap of two rounds is spent: JD-A-001 — S8 now names the cases for a tree whose
+  only modified tracked path is the target document (the T2 path) and for a target document outside the git root or
+  untracked in it; JD-A-002 — S5 now says the live run's `declaration` fields settle only which clones carry a
+  declaration the screen reads, a null declaration telling nothing about manifest presence.
