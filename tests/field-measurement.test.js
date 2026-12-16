@@ -6,7 +6,10 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -703,6 +706,86 @@ test('a target document outside the git root or untracked in it is refused', (t)
     /outside|not tracked|validation\.md/i,
     'document outside the resolved git root',
   );
+});
+
+test('a normal run writes atomically, leaves no temp file and keeps bytes outside the markers', (t) => {
+  const docContent = documentWith('old totals bytes', 'old workflow bytes');
+  const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const docPath = join(repo.repo, 'docs', 'validation.md');
+
+  const result = runGenerator(['--doc', docPath, '--harness', stub], {
+    cwd: repo.repo,
+    env: { ...repo.env, ...normalHarnessEnv(fixtures) },
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stderr, '');
+  const updated = readFileSync(docPath, 'utf8');
+  assert.equal(updated, expectedDocumentFor(repo));
+  assert.equal(updated.startsWith(`${BEFORE}${TOTALS_START}\n`), true);
+  assert.equal(updated.includes(`${TOTALS_END}${BETWEEN}${WORKFLOW_START}\n`), true);
+  assert.equal(updated.endsWith(`${WORKFLOW_END}${AFTER}`), true);
+  assert.deepEqual(
+    readdirSync(dirname(docPath)),
+    ['validation.md'],
+    'no temporary file remains beside the document',
+  );
+});
+
+test('a symlink at the target document pointing outside is refused and leaves the target untouched', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('symlinks need a privilege Windows runners lack');
+    return;
+  }
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const outside = scratch(t, 'funky-measurement-outside-');
+  const outsideDoc = join(outside, 'outside.md');
+  const outsideContent = documentWith('outside totals', 'outside workflow');
+  writeFileSync(outsideDoc, outsideContent);
+
+  const repo = createRepo(t, { files: { 'README.md': 'fixture\n' } });
+  mkdirSync(join(repo.repo, 'docs'), { recursive: true });
+  const docPath = join(repo.repo, 'docs', 'validation.md');
+  symlinkSync(outsideDoc, docPath);
+  runGit(repo.repo, ['add', 'docs/validation.md'], repo.env);
+  const identity = ['-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false'];
+  runGit(repo.repo, [...identity, 'commit', '-qm', 'symlink target document'], repo.env);
+
+  const result = runGenerator(['--doc', docPath, '--harness', stub], {
+    cwd: repo.repo,
+    env: { ...repo.env, ...normalHarnessEnv(fixtures) },
+  });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /^gen-field-measurement: /);
+  assert.match(result.stderr, /symbolic link|symlink/i);
+  assert.equal(readFileSync(outsideDoc, 'utf8'), outsideContent, 'outside file is byte-identical');
+});
+
+test('a symlink directory component escaping the repository is refused and leaves the target untouched', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('symlinks need a privilege Windows runners lack');
+    return;
+  }
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const docContent = documentWith('old totals', 'old workflow');
+  const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+  const outside = scratch(t, 'funky-measurement-outside-');
+  const outsideDoc = join(outside, 'validation.md');
+  const outsideContent = documentWith('outside totals', 'outside workflow');
+  writeFileSync(outsideDoc, outsideContent);
+  renameSync(join(repo.repo, 'docs'), join(repo.repo, 'docs-original'));
+  symlinkSync(outside, join(repo.repo, 'docs'), 'dir');
+  const docPath = join(repo.repo, 'docs', 'validation.md');
+
+  const env = { ...repo.env, ...normalHarnessEnv(fixtures), GIT_DIR: join(repo.repo, '.git'), GIT_WORK_TREE: repo.repo };
+  const result = runGenerator(['--doc', docPath, '--harness', stub], { cwd: repo.repo, env });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /^gen-field-measurement: /);
+  assert.match(result.stderr, /resolves outside the git repository/i);
+  assert.equal(readFileSync(outsideDoc, 'utf8'), outsideContent, 'outside file is byte-identical');
 });
 
 test('--help exits 0 and usage errors exit 2', () => {

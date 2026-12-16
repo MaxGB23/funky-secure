@@ -11,13 +11,24 @@
  *
  * The target document is the only tracked path the generator may find modified: it refuses, before
  * measuring, when `git status --porcelain --untracked-files=no` names any other tracked path, and it
- * refuses a target document outside the root or not tracked in it. It rewrites only the text strictly
- * between the two marker pairs, writes nowhere else, never commits and never touches the network
- * itself.
+ * refuses a target document outside the root, not tracked in it, a symbolic link, or one whose real
+ * path (checked with `lstatSync`/`realpathSync`) resolves outside the real repository root. It
+ * rewrites only the text strictly between the two marker pairs, writes atomically through a temporary
+ * file beside the document renamed over it (removing the temporary file on failure), writes nowhere
+ * else, never commits and never touches the network itself.
  */
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -202,6 +213,29 @@ function porcelainPath(raw) {
     }
   }
   return raw;
+}
+
+function assertContained(root, docPath) {
+  const realRoot = realpathSync(root);
+  let stat;
+  try {
+    stat = lstatSync(docPath);
+  } catch (error) {
+    throw new Error(`cannot inspect target document ${docPath}: ${error.message}`);
+  }
+  if (stat.isSymbolicLink()) {
+    throw new Error(`target document ${docPath} is a symbolic link; refusing to follow it`);
+  }
+  const realDoc = realpathSync(docPath);
+  const realRel = relative(realRoot, realDoc);
+  if (
+    realRel === '' ||
+    realRel === '..' ||
+    realRel.startsWith(`..${sep}`) ||
+    isAbsolute(realRel)
+  ) {
+    throw new Error(`target document ${docPath} resolves outside the git repository root ${realRoot}`);
+  }
 }
 
 function guardTree(root, docRelPosix) {
@@ -451,6 +485,7 @@ export function main(argv, io = {}) {
     ) {
       throw new Error(`target document ${docPath} is outside the git repository root ${root}`);
     }
+    assertContained(root, docPath);
 
     guardTree(root, docRelPosix);
 
@@ -491,7 +526,33 @@ export function main(argv, io = {}) {
     }
 
     const updated = applyBlocks(document, blocks);
-    writeFileSync(docPath, updated);
+    const tempPath = `${docPath}.tmp-${process.pid}`;
+    let tempFd = null;
+    let tempOwned = false;
+    try {
+      tempFd = openSync(tempPath, 'wx');
+      tempOwned = true;
+      writeFileSync(tempFd, updated);
+      closeSync(tempFd);
+      tempFd = null;
+      renameSync(tempPath, docPath);
+    } catch (error) {
+      if (tempFd !== null) {
+        try {
+          closeSync(tempFd);
+        } catch {
+          // ignore a close failure while cleaning up the temporary file
+        }
+      }
+      if (tempOwned) {
+        try {
+          unlinkSync(tempPath);
+        } catch {
+          // ignore a removal failure; the original document is untouched
+        }
+      }
+      throw new Error(`cannot write target document ${docPath}: ${error.message}`);
+    }
     return 0;
   } catch (error) {
     if (error instanceof UsageError) {
