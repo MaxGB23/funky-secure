@@ -19,7 +19,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -374,26 +374,21 @@ test('no command prints an account in a path, on stdout or on stderr (T4)', asyn
   );
   writeFileSync(join(below, 'index.js'), '');
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root });
-  // Only the manifest is committed: the untracked lockfile is one of the findings whose remediation
-  // command carries the absolute root, which is the line `S8` declares out of scope below.
+  // Only the manifest is committed: the untracked lockfile is a finding whose remediation command names
+  // the root by distance, never by the absolute path below the fixture's home-shaped segment.
   execFileSync('git', ['add', 'package.json'], { cwd: root });
   execFileSync('git', [...IDENTITY, 'commit', '-qm', 'fixture'], { cwd: root });
 
   const runs = [
     { name: 'scan', cwd: root, args: ['scan', '--scope', 'repo'] },
-    // From below the root, because that is where the renderer states the directory a command runs in --
-    // the one line that keeps the absolute root, and the exclusion this test declares rather than inherits.
+    // From below the root, because that is where the renderer states the distance a command runs in.
     { name: 'scan --verbose', cwd: below, args: ['scan', '--scope', 'repo', '--verbose'] },
     { name: 'init', cwd: root, args: ['init'] },
     { name: 'pin', cwd: root, args: ['pin'] },
   ];
 
-  /** `S8` declares the remediation command out of scope, by name, until `B28` spells it relative. */
-  const REMEDIATION = /^\s+→ \(cd "/;
-
-  /** @type {Array<{ where: string, shaped: number }>} */
-  const excluded = [];
   const offences = [];
+  const remediationLines = [];
   let considered = 0;
 
   for (const run of runs) {
@@ -406,17 +401,8 @@ test('no command prints an account in a path, on stdout or on stderr (T4)', asyn
     assert.ok(result.stdout.length > 0, `${run.name} printed nothing to stdout`);
 
     for (const [index, line] of `${result.stdout}\n${result.stderr}`.split('\n').entries()) {
-      // The hits are counted before the exclusion decides anything, so a dropped line is measured: an
-      // exclusion that excused a line carrying no home-shaped segment proved nothing, and a guard that
-      // can excuse a line with nothing to excuse is the blind spot this batch exists to close.
-      const shaped = [...line.matchAll(HOME_SHAPED)];
-      // The exclusion is by name and by nothing else: a line the remediation command produced is dropped
-      // whole, so no other line is ever excused for resembling it.
-      if (REMEDIATION.test(line)) {
-        excluded.push({ where: `${run.name} line ${index + 1}`, shaped: shaped.length });
-        continue;
-      }
-      for (const match of shaped) {
+      if (/^\s+→ \(cd /.test(line)) remediationLines.push(line.trim());
+      for (const match of line.matchAll(HOME_SHAPED)) {
         considered += 1;
         // The segment is withheld from this message on purpose: a red test must not be the capture the
         // gate exists to keep out of the tree.
@@ -426,15 +412,16 @@ test('no command prints an account in a path, on stdout or on stderr (T4)', asyn
   }
 
   assert.ok(
-    excluded.length > 0,
-    'the remediation command S8 declares out of scope never appeared, so this test excused nothing and proved nothing about the exclusion',
+    remediationLines.length > 0,
+    'the remediation command below the root never appeared, so this net did not cover it',
   );
-  const unmoved = excluded.filter((entry) => entry.shaped === 0);
-  assert.deepEqual(
-    unmoved.map((entry) => entry.where),
-    [],
-    'the exclusion excused line(s) that carried no home-shaped path, so it excused something it never had to: the exclusion is the command it names, not a licence to drop a line',
-  );
+  for (const line of remediationLines) {
+    assert.ok(
+      line.startsWith('→ (cd "../.." && '),
+      `the remediation command does not name the root by its distance: ${line}`,
+    );
+    assert.equal(line.includes(root), false, `the remediation command printed the absolute root: ${line}`);
+  }
   assert.ok(
     considered > 0,
     'no line of these four commands carried a home-shaped path, so the net was green over nothing',
@@ -444,4 +431,104 @@ test('no command prints an account in a path, on stdout or on stderr (T4)', asyn
     [],
     `${offences.length} home-shaped path(s) rendered something other than <user>: ${offences.join(', ')}`,
   );
+});
+
+test('the printed remediation command runs at the root from below it on cmd and bash', (t) => {
+  const base = mkdtempSync(join(tmpdir(), 'fs-remediation-paste-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+
+  const shells = [];
+  if (process.platform === 'win32') {
+    shells.push({
+      name: 'cmd',
+      run(command, cwd) {
+        try {
+          const stdout = execSync(command, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+          return { status: 0, stdout, stderr: '' };
+        } catch (error) {
+          return {
+            status: typeof error.status === 'number' ? error.status : 1,
+            stdout: String(error.stdout ?? ''),
+            stderr: String(error.stderr ?? ''),
+          };
+        }
+      },
+    });
+  }
+  if (spawnSync('bash', ['-c', 'exit 0'], { encoding: 'utf8' }).status === 0) {
+    shells.push({
+      name: 'bash',
+      run(command, cwd) {
+        return spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' });
+      },
+    });
+  }
+  assert.ok(shells.length > 0, 'no shell is available to paste the printed command');
+
+  for (const shape of [
+    {
+      name: 'a root below a home-shaped directory',
+      root: join(base, 'home', 'you', 'repo'),
+      levels: ['packages', 'app'],
+      distance: '../..',
+    },
+    {
+      name: 'a root with a space in its name, read from deeper below',
+      root: join(base, 'repo with space', 'nested'),
+      levels: ['packages', 'app', 'src'],
+      distance: '../../..',
+    },
+  ]) {
+    const member = join(shape.root, ...shape.levels);
+    mkdirSync(member, { recursive: true });
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: shape.root });
+    const report = buildReport({
+      scope: 'repo',
+      policy,
+      catalog,
+      tool,
+      targets: [{ kind: 'repo-root', path: '.' }],
+      findings: [
+        {
+          rule: 'alpha',
+          status: 'fail',
+          severity: 'warn',
+          scope: 'repo',
+          target: 'repo-root',
+          path: 'package.json',
+          message: 'run the action at the root',
+          remediation: { kind: 'manual', command: 'git rev-parse --show-prefix' },
+          doc: 'funky-secure explain alpha',
+        },
+      ],
+    });
+    const text = renderHuman(report, { root: shape.root, cwd: member });
+    const lines = text.split('\n');
+    const spelling = `(cd "${shape.distance}" && git rev-parse --show-prefix)`;
+    assert.equal(
+      lines.find((line) => line.startsWith('     → ')),
+      `     → ${spelling}`,
+      `${shape.name}: the action line names the root by distance`,
+    );
+    assert.equal(
+      lines.find((line) => line.startsWith('next     ')),
+      `next     ${spelling}`,
+      `${shape.name}: the next block agrees`,
+    );
+    assert.equal(text.includes(shape.root), false, `${shape.name}: the absolute root is never printed`);
+
+    for (const shell of shells) {
+      const pasted = shell.run(spelling, member);
+      assert.equal(
+        pasted.status,
+        0,
+        `${shape.name} on ${shell.name}: pasting ${spelling} failed: ${pasted.stderr}`,
+      );
+      assert.equal(
+        String(pasted.stdout).trim(),
+        '',
+        `${shape.name} on ${shell.name}: ${spelling} did not run at the root: ${pasted.stdout}`,
+      );
+    }
+  }
 });

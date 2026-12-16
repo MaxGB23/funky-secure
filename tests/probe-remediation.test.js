@@ -452,11 +452,11 @@ test('a lockfile that exists and records nothing is not the effect', (t) => {
  * A command is judged by its first token, and only by it: a workflow line (`run: pnpm …`), an `uses:`
  * hint and the `add "permissions:" …` prose are text for a file, never a command printed to be pasted,
  * so they are excluded by that token rather than by a special case. The wrapper has to be looked
- * through, because `(cd "/root" && pnpm …)` starts with `(cd` and a first-token rule that did not
+ * through, because `(cd "../.." && pnpm …)` starts with `(cd` and a first-token rule that did not
  * unwrap would classify every wrapped command as prose and check nothing (0042, S5).
  */
 const SHELL_TOOLS = new Set(['pnpm', 'git', 'corepack']);
-const WRAPPED = /^\(cd "[^"]*" && (.*)\)$/s;
+const WRAPPED = /^\(cd "(?:\.\.\/)*\.\." && (.*)\)$/s;
 
 /**
  * The three grammars a printed command may interpolate, restated here rather than imported: a test that
@@ -537,8 +537,8 @@ test('every shell-tool command a golden prints is safe on both shells, and print
       const command = finding.remediation?.command;
       if (typeof command !== 'string') continue;
       // The bytes a reader sees at the root, and the same command below it: the wrapper is
-      // `src/lib/render-human.js`'s spelling, and the invariant has to hold through it.
-      for (const spelling of [command, `(cd "/repo" && ${command})`]) {
+      // `src/lib/render-human.js`'s distance spelling, and the invariant has to hold through it.
+      for (const spelling of [command, `(cd "../.." && ${command})`]) {
         if (!SHELL_TOOLS.has(firstToken(spelling))) continue;
         checked += 1;
         if (unwrapped(spelling).includes("'")) quoted.push(`${fixture.name}: ${spelling}`);
@@ -627,5 +627,6 @@ test('every shell-tool command a golden prints is safe on both shells, and print
   assert.ok(versions > 0, 'no golden pin version was read, so the fourth clause proved nothing');
   // The unwrap is what makes the wrapped spelling count at all: a first-token rule that did not look
   // through the wrapper would read `(cd` and never check the command inside it.
-  assert.equal(firstToken(`(cd "/repo" && pnpm install)`), 'pnpm', 'the wrapper is not looked through');
+  assert.equal(firstToken(`(cd "../.." && pnpm install)`), 'pnpm', 'the wrapper is not looked through');
+  assert.equal(firstToken(`(cd "../../.." && git add pnpm-lock.yaml)`), 'git', 'a deeper distance is looked through');
 });

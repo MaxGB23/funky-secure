@@ -79,9 +79,10 @@ const ROOT_TOOLS = new Set(['pnpm', 'git', 'corepack']);
  * unchanged, which fails closed — an unknown command is never worse than it was. At the root, and
  * with no root or no directory to compare, the bytes are today's.
  *
- * The directory is absolute and quoted. On `cmd` a grouped `cd` is not a subshell: the first prefixed
- * line would leave the reader at the root, and a relative spelling in the second would resolve one
- * level above it and never run. An absolute spelling is idempotent on both shells.
+ * The directory is named by the distance `pathsAtCwd` computes from the reader's directory rather than
+ * by an absolute path: a root under a home directory would otherwise carry the account into the one
+ * line whose purpose is to be pasted. The distance is quoted, and the spelling stays pasteable on
+ * `cmd` and on `bash`; at the repository root there is nothing to add.
  *
  * @param {string} command the string `remediation.command` carries
  * @param {{ root?: string, cwd?: string }} [facts] the repository root and the reader's directory
@@ -94,7 +95,7 @@ function spellAtRoot(command, { root, cwd } = {}) {
   if (distance === '.' || distance === '') return command;
   const [tool] = command.trimStart().split(/\s+/);
   if (!ROOT_TOOLS.has(tool)) return command;
-  return `(cd "${root}" && ${command})`;
+  return `(cd "${distance}" && ${command})`;
 }
 
 function paint(text, tone, color) {

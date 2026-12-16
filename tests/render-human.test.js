@@ -20,12 +20,15 @@ const policy = { preset: 'baseline', quarantineMinutes: 1440, failOn: 'error' };
 const NEXT = 'next     ';
 const ACTION = '     → ';
 /**
- * An absolute root that need never exist: the rendering is arithmetic over strings (10.3), and a short
- * spelling keeps a prefixed command on one line, which is what these tests assert.
+ * An absolute root that need never exist: the rendering is arithmetic over strings (10.3). The report
+ * names the root by the distance from the reader's directory, so the expected spelling depends on where
+ * the reader stands and never on the root's own name.
  */
 const ROOT = process.platform === 'win32' ? 'C:\\repo' : '/repo';
 const MEMBER = join(ROOT, 'packages', 'a');
+const MEMBER_DISTANCE = '../..';
 const DEEP = join(MEMBER, 'src', 'deep');
+const DEEP_DISTANCE = '../../../..';
 
 function finding(overrides = {}) {
   return {
@@ -162,7 +165,7 @@ test('a long command stays on one line, past the 96-column bound (10.3)', () => 
 
 // --- The report says where its commands run (10.3, issue #540) -------------------------------
 
-test('from a member, each tool command states the absolute root at both print sites', () => {
+test('from a member, each tool command states the relative distance at both print sites', () => {
   for (const command of [
     'pnpm install --lockfile-only',
     'git rm --cached production.env',
@@ -170,7 +173,7 @@ test('from a member, each tool command states the absolute root at both print si
   ]) {
     const report = commandReport(command);
     const text = renderHuman(report, { root: ROOT, cwd: MEMBER });
-    const spelling = `(cd "${ROOT}" && ${command})`;
+    const spelling = `(cd "${MEMBER_DISTANCE}" && ${command})`;
 
     assert.deepEqual(actionLines(text), [ACTION + spelling], `${command}: the action line states the root`);
     assert.deepEqual(nextLines(report, { root: ROOT, cwd: MEMBER }), [NEXT + spelling], `${command}: the next block agrees`);
@@ -179,18 +182,20 @@ test('from a member, each tool command states the absolute root at both print si
       2,
       `${command}: one command, one spelling, printed at both sites`,
     );
+    assert.equal(text.includes(ROOT), false, `${command}: the absolute root is never printed`);
   }
 });
 
-test('from two levels below, both print sites carry the same root spelling', () => {
+test('from deeper below, both print sites carry the same root spelling', () => {
   const command = 'pnpm install --lockfile-only';
   const report = commandReport(command);
   const text = renderHuman(report, { root: ROOT, cwd: DEEP });
-  const spelling = `(cd "${ROOT}" && ${command})`;
+  const spelling = `(cd "${DEEP_DISTANCE}" && ${command})`;
 
   assert.deepEqual(actionLines(text), [ACTION + spelling]);
   assert.deepEqual(nextLines(report, { root: ROOT, cwd: DEEP }), [NEXT + spelling]);
   assert.equal(text.split(spelling).length - 1, 2, 'one command, one spelling');
+  assert.equal(text.includes(ROOT), false, 'the absolute root is never printed');
 });
 
 test('at the root the rendered bytes are today’s, and with no directory nothing is added', () => {
@@ -221,7 +226,7 @@ test('a prefixed command that passes 96 columns is one pasteable line at both si
   const command = `git rm --cached ${'nested/'.repeat(12)}production.env`;
   const report = commandReport(command);
   const text = renderHuman(report, { root: ROOT, cwd: DEEP });
-  const spelling = `(cd "${ROOT}" && ${command})`;
+  const spelling = `(cd "${DEEP_DISTANCE}" && ${command})`;
 
   // A field round found the old answer here: `wrap` split the group after `(cd`, so the printed block
   // was a parse error on both shells — the line it cut ended with `&&` and the next began with it
