@@ -1,7 +1,7 @@
 # Command line
 
-One binary, `funky-secure`, with seven commands: `start`, `scan`, `init`, `pin`, `migrate`, `explain`
-and `skill`.
+`funky-secure` is a supply-chain auditor for Node repositories: one binary with seven commands,
+`start`, `scan`, `init`, `pin`, `migrate`, `explain` and `skill`.
 Every command is defined by the contract in [`spec/report.md`](spec/report.md) and
 [`spec/commands.md`](spec/commands.md) — the record behind them is
 `rfcs/0001-funky-secure-v1/rfc.md`, sections 10 and 11, amended by records 0002 and 0003. This page is

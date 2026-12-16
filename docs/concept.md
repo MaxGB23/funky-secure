@@ -1,6 +1,6 @@
 # Concept
 
-`funky-secure` is a supply-chain auditor and initializer for Node repositories. It answers one
+`funky-secure` is a supply-chain auditor for Node repositories. It answers one
 question: *is this repository, and the machine that builds it, configured the way we decided — and if
 not, what exactly do I run next?* We decided pnpm: a pinned manager, a committed lockfile, a
 quarantine on the age of a release. From npm the scan names the gap and `migrate` prints the five

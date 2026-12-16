@@ -5,8 +5,8 @@
 [![license](https://img.shields.io/npm/l/funky-secure?label=license&style=flat-square&labelColor=1f2937&color=3f6fd8)](LICENSE)
 [![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-8a2be2?logo=sigstore&logoColor=white&style=flat-square&labelColor=1f2937)](https://www.npmjs.com/package/funky-secure)
 
-`funky-secure` audits a Node repository and answers one question: **is this project — and the machine
-that builds it — configured the way we recommend?**
+`funky-secure` is a supply-chain auditor for Node repositories: it answers one question: **is this
+project — and the machine that builds it — configured the way we recommend?**
 
 ```sh
 npx funky-secure@0.16.0 start           # Node 22 or newer and nothing else: that is the whole install

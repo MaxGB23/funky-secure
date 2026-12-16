@@ -299,6 +299,16 @@ test('no command prints help and exits 0', async () => {
   assert.match(streams.stdout.text, /usage:/);
 });
 
+test('the help tagline states the audit and never calls the product an initializer', () => {
+  const tagline = renderHelp({ catalog: [] }).split('\n')[0];
+
+  assert.equal(
+    tagline,
+    `funky-secure ${VERSION} — supply-chain auditor for Node repositories`,
+  );
+  assert.doesNotMatch(tagline, /initiali[sz]er/i);
+});
+
 test('renderHelp names the product, every command, every flag and every catalog rule', () => {
   const help = renderHelp();
 
