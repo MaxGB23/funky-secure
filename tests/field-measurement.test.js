@@ -360,8 +360,8 @@ test('the CLI writes both blocks, runs the harness twice from the repository roo
   assert.deepEqual(calls[1].argv, ['--only', 'workflow-run-artifact', '--format', 'json']);
   for (const call of calls) {
     assert.equal(
-      realpathSync(resolve(call.cwd)),
-      realpathSync(resolve(repo.repo)),
+      realpathSync.native(resolve(call.cwd)),
+      realpathSync.native(resolve(repo.repo)),
       'the harness runs from the repository root',
     );
     assert.equal(call.execPath, process.execPath);
