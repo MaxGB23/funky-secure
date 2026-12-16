@@ -124,6 +124,7 @@ number keeps resolving.
 | 11 | [`0043`](../../rfcs/0043-the-printed-route-is-followable/rfc.md) | 11.7: the path prints one line naming the directory it was asked from when that directory carries a manifest the workspace the plan creates does not cover, and prints no such line below a root that carries the manifest |
 | 8 | [`0044`](../../rfcs/0044-the-lockfile-that-carries-patches/rfc.md) | 8.2 R5: `patchedDependencies` is an ignored top-level section — validated as a map and read no further — because a patch changes the bytes of a resolved package and not the version an importer resolves to; the recorded version's patch suffix falls to the rule that drops a peer suffix |
 | 11 | [`0045`](../../rfcs/0045-pin-reaches-every-importer/rfc.md) | 11.9 and 11.7: `pin` writes the root manifest and every importer the lockfile records, one write per manifest, with `--root-only` restoring the declared narrower scope; the `start` note names the importers the next step writes |
+| 6 | [`0046`](../../rfcs/0046-the-auditor-is-the-identity/rfc.md) | 6.1: the auditor is the identity — `start` stays the first command, and the tagline, `--help`, `package.json`'s description, `docs/cli.md`'s opening, `docs/concept.md`'s opening and `README.md`'s opening state the audit and never call the product an initializer, with the tagline pinned by a test |
 
 ## Changing the contract
 
