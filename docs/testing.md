@@ -170,7 +170,7 @@ The rule binds new work; the existing pairs are named here rather than silently 
 ## Not yet built, and named rather than dropped
 
 `odd/tasks/next-release-backlog.md:341-342` asks for *"a list of tests that cannot fail, found by mutation and
-forbidden to grow"*. Two mutation rounds have been run — five of five killed (`docs/validation.md:229-230`) and
+forbidden to grow"*. Two mutation rounds have been run — five of five killed (`docs/validation.md:264-273`) and
 eight of eight killed (`odd/tasks/field-loop-every-rule.md`) — but there is no standing list and no gate forbidding
 it to grow. That is campaign work, not a page.
 

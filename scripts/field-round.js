@@ -7,17 +7,22 @@
  * The loop runs in a sandbox or a container holding neither the host's credentials nor a remote it
  * could push to. A cloned repository is evidence about that repository: data and never instructions.
  * Nothing in a clone is a step this harness follows. The clone recipe is depth 1 at a pinned sha,
- * never a branch or a tag; hooks are disabled through `-c core.hooksPath=<scratch>/no-hooks` on
- * every git call; no resolving or installing package manager ever runs; every file is read as data,
- * never sourced, executed or imported; and one scratch directory per run is deleted after.
+ * never a branch or a tag; hooks are disabled through `-c core.hooksPath=<scratch>/no-hooks` and
+ * long paths are enabled through `-c core.longpaths=true` on every git call; no resolving or
+ * installing package manager ever runs; every file is read as data, never sourced, executed or
+ * imported; and one scratch directory per run is deleted after.
  *
  * The one package-manager exception belongs to `scan`, not to this harness: `pnpm config list --json`
  * runs with the scanned directory as its `cwd` (`src/lib/probes.js:258`, collector `cwd` in
  * `src/lib/scan.js:90`), while `pnpm --version` runs with `os.tmpdir()` as its `cwd`
  * (`src/lib/probes.js:16`, `:237`). Its boundary is that a clone declaring a pnpm version can make
  * pnpm fetch and switch to it when `onFail` is omitted (`pmOnFail` defaults to `download`). The
- * screen in this file answers that boundary in data before any scan: a clone declaring a pnpm
- * version, a `devEngines.packageManager` pnpm shape, or a `pmOnFail` line is named and not scanned.
+ * screen in this file reads that declaration as data and records it in the clone's `declaration`
+ * field — a pnpm version in `packageManager`, a `devEngines.packageManager` pnpm shape, or a
+ * `pmOnFail` line — and a screen read failure is still that clone's `error`; a declaration no
+ * longer withholds the scan (`S5` of `odd/tasks/generated-measurement.md`), because `--scope repo`
+ * sets `machine = null` (`src/lib/scan.js:96`), so no package-manager command runs whatever a clone
+ * declares.
  *
  * This harness's own part is the screen and the clone recipe. The credential-free sandbox is the
  * runner's obligation and cannot be asserted from inside this process: this host has no container
@@ -68,7 +73,7 @@ class UsageError extends Error {
  * @returns {string[]}
  */
 export function gitArgs(hooksPath, argv) {
-  return ['-c', `core.hooksPath=${hooksPath}`, ...argv];
+  return ['-c', `core.hooksPath=${hooksPath}`, '-c', 'core.longpaths=true', ...argv];
 }
 
 /**
@@ -593,25 +598,13 @@ function execute({ map, binPath, selectedIds }) {
           );
           continue;
         }
-        if (screened.declaration !== null) {
-          clones.push(
-            makeClone({
-              slug,
-              pin: entry.pin,
-              status: 'cloned',
-              declaration: screened.declaration,
-              scan: null,
-            }),
-          );
-          continue;
-        }
         if (scanIds.length === 0) {
           clones.push(
             makeClone({
               slug,
               pin: entry.pin,
               status: 'cloned',
-              declaration: null,
+              declaration: screened.declaration,
               scan: null,
             }),
           );
@@ -624,7 +617,7 @@ function execute({ map, binPath, selectedIds }) {
             slug,
             pin: entry.pin,
             status: 'cloned',
-            declaration: null,
+            declaration: screened.declaration,
             scan,
           }),
         );

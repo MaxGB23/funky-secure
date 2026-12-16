@@ -237,16 +237,16 @@
           "cell": "`exact-versions`"
         },
         {
-          "heading": "## Totals, and the mistake this page made once",
-          "cell": "`vercel/nextjs-subscription-payments`"
-        },
-        {
           "heading": "## The round at `fc77fc2`",
           "cell": "An unreadable manifest"
         },
         {
           "heading": "## Totals, and the mistake this page made once",
           "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
         },
         {
           "heading": "## Totals, and the mistake this page made once",
@@ -396,6 +396,10 @@
         {
           "heading": "## Totals, and the mistake this page made once",
           "cell": "`shadcn-ui/ui`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`ts-safeql/safeql`"
         }
       ]
     },
@@ -425,6 +429,10 @@
         {
           "heading": "## Totals, and the mistake this page made once",
           "cell": "`shadcn-ui/ui`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`cloud-bulldozer/benchmark-operator`"
         }
       ]
     },
@@ -471,10 +479,6 @@
         {
           "heading": "## The rules, exercised against real code",
           "cell": "`workflow-run-artifact`"
-        },
-        {
-          "heading": "## Not verified — deliberately, and why",
-          "cell": "The four-repository `workflow-run-artifact` field measurement"
         },
         {
           "heading": "## The rule loop, one rule at a time",
@@ -597,17 +601,12 @@
     },
     "pin": {
       "clones": [
-        "t3-oss/create-t3-app",
-        "vercel/nextjs-subscription-payments"
+        "t3-oss/create-t3-app"
       ],
       "rows": [
         {
           "heading": "## Read-only: nothing is written by a scan",
           "cell": "`init`, `pin` and `migrate` write only through `validateWriteTarget`, only to the paths their plan printed"
-        },
-        {
-          "heading": "## Totals, and the mistake this page made once",
-          "cell": "`vercel/nextjs-subscription-payments`"
         },
         {
           "heading": "## The round at `fc77fc2`",
@@ -629,11 +628,7 @@
         "t3-oss/create-t3-app",
         "vercel/nextjs-subscription-payments",
         "primefaces/primevue",
-        "shadcn-ui/ui",
-        "pnpm/pnpm",
-        "nodejs/node",
-        "vercel/next.js",
-        "vitejs/vite"
+        "shadcn-ui/ui"
       ],
       "rows": [
         {
@@ -651,10 +646,6 @@
         {
           "heading": "## Behaviour that was measured rather than assumed",
           "cell": "`actions-pinned-sha` passes on a repository whose every action is pinned to a full SHA"
-        },
-        {
-          "heading": "## Not verified — deliberately, and why",
-          "cell": "The four-repository `workflow-run-artifact` field measurement"
         },
         {
           "heading": "## The round at `fc77fc2`",

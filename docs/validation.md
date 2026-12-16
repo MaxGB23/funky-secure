@@ -60,7 +60,7 @@ Output is stable byte for byte where it matters | golden reports regenerated onl
 `ci-no-safety-overrides` | Detects `--no-frozen-lockfile` in `ts-safeql/safeql` `.github/workflows/ci.yml:49` (`ci-frozen-lockfile-disabled`, with the command in `evidence`); passes on `shadcn-ui/ui` and `t3` (`--frozen-lockfile` and nothing worse) |
 `pull-request-target` | Detects a genuine pwn request in `cloud-bulldozer/benchmark-operator` `.github/workflows/e2e.yml:33` — the step checks out `github.event.pull_request.head.sha` and later steps consume real secrets (`pull-request-target-checkout`); passes on `t3` and `shadcn-ui/ui`, whose three `pull_request_target` workflows — two in `t3`, one in `shadcn-ui/ui` — never check out the head |
 `workflow-permissions` | 32 findings in `berry` — the rule that produced no signal at all before the indentless-sequence fix — and 4 in `shadcn-ui/ui`, each naming the jobs that inherit the default |
-`workflow-run-artifact` | the rule runs against three of the repositories' own workflow bytes, vendored in `tests/fixtures/workflows/real/` (each elided producer says so at the top of its file, with its blob and the date it was read): `node --test tests/rules/workflow-run-artifact.test.js` asserts one `fail` per pair — `pnpm/pnpm`'s `pacquet-integrated-benchmark{,-comment}.yml`, `nodejs/node`'s `nix-changes{,-comment}.yml`, and `vercel/next.js`'s `upload_preview_tarballs.yml` against `build_and_deploy.yml` — at the step that downloads, with each consumer's write scopes named in the message, and a repository declaring no `workflow_run` as `pass / no-workflow-run`. Issue #153's own two files remain the fixture the rule's tests start from. The four-repository field measurement this row used to report — the clone counts, the `id-token: write` threshold change and the unparseable `contributor-guidance.yml` (#266) — has no clone on disk and is in *Not verified — deliberately, and why* below |
+`workflow-run-artifact` | the rule runs against three of the repositories' own workflow bytes, vendored in `tests/fixtures/workflows/real/` (each elided producer says so at the top of its file, with its blob and the date it was read): `node --test tests/rules/workflow-run-artifact.test.js` asserts one `fail` per pair — `pnpm/pnpm`'s `pacquet-integrated-benchmark{,-comment}.yml`, `nodejs/node`'s `nix-changes{,-comment}.yml`, and `vercel/next.js`'s `upload_preview_tarballs.yml` against `build_and_deploy.yml` — at the step that downloads, with each consumer's write scopes named in the message, and a repository declaring no `workflow_run` as `pass / no-workflow-run`. Issue #153's own two files remain the fixture the rule's tests start from. The four-repository field measurement this row used to report — the clone counts, the `id-token: write` threshold change and the unparseable `contributor-guidance.yml` (#266) — is regenerated under *Totals, and the mistake this page made once* below. |
 
 The reader learned one spelling in the batch and every count above stayed where it was: a `pull_request_target`
 workflow that names the head in the flow map `with: { ref: … }` now answers `fail pull-request-target-checkout`
@@ -126,7 +126,6 @@ Linux | the suite, the self-scan and the drift gate run on `ubuntu-24.04` in the
 macOS | **a decided non-goal, not a gap, and no longer unexecuted.** `test-macos` runs the suite on `macos-26` (arm64) at the Active LTS and gates a delivery: the code branches on `win32` against POSIX, so it runs the path Ubuntu exercises, and a red run is seen before a user reports it. Nothing here claims a darwin machine works: not verified are a user's own host, Intel, and the self-scan and `pack:check` on darwin — what would close them is a field round on a darwin machine running those two commands. A macOS user is on their own, and the README says so |
 The three changes of the paths-and-guards release, as a fresh agent meets them | **closed.** The first round (0 of 4 sessions reached the end) found the defect that blocked it (#110, `start` planned a path from a directory that was not yet a repository); after the fix, the second round reached the last step in all four scenarios with `verdict PASS` and exit 0. See *The field rounds* below; what stays unverified is the self-scan and `pack:check` on macOS, and a third-party repository's runtime. |
 A field round outside a pnpm workspace | **closed by removing the claim.** The second round's installs never escaped, because `init --apply` writes `pnpm-workspace.yaml` before any step runs pnpm — so the line `rfcs/0031` added could not fire through the canonical path (#113), and three blind sessions in round 3 watched it print and be false. The line and its probe are gone (#144); `start` no longer says anything about a workspace it is about to create. The escape itself is still real for a package of a monorepo where the tool is not the one ordering the installs, and nothing in the tool claims otherwise now |
-The four-repository `workflow-run-artifact` field measurement | `pnpm/pnpm` (34 workflow files), `nodejs/node` (45), `vercel/next.js` (29) and `vitejs/vite` (13) — 121 files — were fetched whole and every workflow read: three answered `fail`, one in each of the first three; the third is the case where the same measurement found the rule answering `pass` with a message false of the file, a consumer whose only write scope is `id-token: write`, after which the threshold is any write scope; no workflow answered `fail` without fork-derived bytes reaching a write scope, and the two mechanisms each carried a mitigation in the part that could be seen. **None of the four is on disk**: the ten clones under `M:/pruebas/real` do not include them, so no command here re-checks the counts, the mitigations or `nodejs/node`'s `skip / unparseable-workflow` on `contributor-guidance.yml` (`WELCOME_MESSAGE: >2-`, a valid indentation indicator, #266). What it would take: clone the four at the state the fixture headers record and re-run `scan --scope repo --only workflow-run-artifact` in each; the three consumer pairs and the `pass / no-workflow-run` shape stay checked meanwhile by `tests/rules/workflow-run-artifact.test.js` |
 
 ## The field rounds
 
@@ -209,17 +208,40 @@ Re-derived at `219608c` for this page, two totals moved and the rest did not: `y
 `shadcn-ui/ui` 282, both with `scan --scope repo --format json`. Upstream moved and the product did not — `berry` at
 `8f638c0` carries no bot configuration at all, so the two findings it used to emit are gone, and `shadcn-ui/ui` at
 `96da9cc` carries `.kodiak.toml` beside `.github/dependabot.yml`, whose one `bot-config-present` finding is `info`.
-The table states today's numbers; the note above keeps the old ones as the history it is.
+Those were the numbers at `219608c`; the generated block below states the numbers at the map's pins, and the note above keeps the old ones as the history it is.
 
-| clone | total findings (rows in `--format json`) | distinct rules that skipped |
-|---|---|---|
-| `yarnpkg/berry` | 119 | 3 |
-| `vercel/nextjs-subscription-payments` | 33, of which 26 are `exact-versions` — the specifiers `pin` can pin | 6 |
-| `primefaces/primevue` | 75 | 5 |
-| `shadcn-ui/ui` | 282 | 3 |
-| `t3-oss/create-t3-app` | 129 | 2 |
+<!-- field-measurement:totals:start -->
+measured at `98e0720` on 2026-12-15; stale after the first rule change since that commit.
 
-The command behind both columns is `scan --scope repo --format json` in each clone.
+| clone | pin | total findings (rows in `--format json`) | distinct rules that skipped |
+|---|---|---|---|
+| `yarnpkg/berry` | `86656ff3f69e57563886b0236b97d5ac4289a936` | 109 | 3 |
+| `t3-oss/create-t3-app` | `4709861f7e67a15564c0460c13e7b4b6cfcae40d` | 129 | 2 |
+| `vercel/nextjs-subscription-payments` | `bdd0813206e47e6b218d42f15a7976c8a0d3c3eb` | 33 | 6 |
+| `primefaces/primevue` | `9e17144e9e37bcdb8343f4b25d6a2bb521e64165` | 75 | 5 |
+| `shadcn-ui/ui` | `e6e247e855b0a72d056db5645541a39399ddf6da` | 281 | 3 |
+| `ts-safeql/safeql` | `d8749d96af55c9305c876d61084e86fc52efff38` | 300 | 2 |
+| `cloud-bulldozer/benchmark-operator` | `ff7d7afb8d90773d8e690dc3c2beefb69f22a57e` | 16 | 3 |
+
+The command behind the counted columns is `scan --scope repo --format json` in each clone; the pins are the trigger map's (`scripts/field-round-map.json`).
+<!-- field-measurement:totals:end -->
+
+### The four-repository `workflow-run-artifact` measurement
+
+The four repositories' own workflows, measured with the harness's slice and the pinned commits of the trigger map:
+
+<!-- field-measurement:workflow-run-artifact:start -->
+measured at `98e0720` on 2026-12-15; stale after the first rule change since that commit.
+
+| clone | pin | total findings (rows in `--format json`) | distinct rules that skipped |
+|---|---|---|---|
+| `pnpm/pnpm` | `9076832654677e5d3a439804ce0b6a9649240f9e` | 1 | 0 |
+| `nodejs/node` | `634383ca49ad10e0afea026914e00a6ba8da44db` | 1 | 0 |
+| `vercel/next.js` | `469d2672ea46e864d12aa3ab4206c69144df41dd` | 1 | 0 |
+| `vitejs/vite` | `c88b7c42d606c79af71a43bb9275f72fdd1145ab` | 0 | 0 |
+
+The command behind the counted columns is `scan --scope repo --only workflow-run-artifact --format json` in each clone.
+<!-- field-measurement:workflow-run-artifact:end -->
 
 ## The round at `fc77fc2`
 

@@ -33,7 +33,6 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | — | the first rule change that invalidates the measured section through the map | field |
 | `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
@@ -82,24 +81,6 @@ by the registry's own lock, which is what `B3` exists for.
 Release for `v0.16.1`, whose notes come from the transient `RELEASE_NOTES.md` the release skill defines — the page is
 not a path in this tree, so this row names the skill rather than inventing a file. `CHANGELOG.md` does not exist and
 this row does not create one.
-
-## B4b — The generated measurement
-
-**Problem.** `docs/validation.md` holds two different photos and they age differently: the ten-clone totals table
-(`:28`, `:34`, `:69`) and the four-repository `workflow-run-artifact` measurement (`:129`, "None of the four is on
-disk", naming the command and the fixture state that would restore it).
-
-**Justification.** A table written by hand is a table nobody can date, and the one measurement whose rule changed is
-the one nobody re-ran.
-
-**Success criterion.** The measured section regenerates between markers from the harness's output, with `--only
-workflow-run-artifact` covering the four-repository row separately; two runs on the same state produce byte-identical
-output; the section states `measured at <commit> on <date>` and the staleness condition — stale after the first rule
-change since that commit.
-
-**Trigger.** The first rule change that invalidates the measured section through the map.
-
-**Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
 
 ## B7 — Decide the product's emphasis, then carry it spec-first
 
@@ -189,7 +170,7 @@ and the set of rules that have one naming the set that does not.
 
 **Problem.** `odd/tasks/post-release-debt.md:216-217`: "Two of `T5b`'s findings carry a recorded decision and no commit
 yet: **#333**, whose cure is a paragraph in the report spec, and **#334**, whose cure is the skip message naming the
-exclusion." `docs/validation.md:237` still records `#333` as the open cure for the unserialized `quarantine` pass.
+exclusion." `docs/validation.md:259` still records `#333` as the open cure for the unserialized `quarantine` pass.
 
 **Justification.** This is the exact class the page exists for: decided, unexecuted, and forgotten the moment a batch
 closed.
@@ -446,7 +427,7 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
 - **The portfolio** — out of every batch by the owner's standing rule.
 - **The 183 older merged branches** — the owner's word was "LAS VIEJAS SE QUEDAN"; only a batch's own branches are
   pruned when they merge. (`repository-debts-closeout.md` `L17` carries the count as an erratum: `187 - 4`.)
-- **`docs/validation.md`'s clone rows** — a dated photo since 2026-12-08, declared as one; `B4b` replaces it.
+- **`docs/validation.md`'s clone rows** — the hand-written totals table and four-repository row were replaced by generated blocks between markers (`L51`).
 - **Seven claims in `repository-debts-closeout.md` `L15`** are `UNVERIFIED` by nature — wall-clock timings,
   pre-change outputs nobody re-ran, and facade metadata the tree cannot hold. They will never become checkable, and
   that is recorded rather than pending.
@@ -823,3 +804,12 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
   class is attributed inline in `docs/field-loop.md`, "Where the loop runs, and what it may read") — and S6 cites
   `:36`, the `B4a` index row removed with the row; `odd/tasks/field-harness-measurement.md` S1 cited `:129-130` (the
   staleness clause, now `:97-98`). The suite is green; no release.
+- L51 — the `B4b` row and section left the list (17 rows and 17 sections remain); the measured blocks are in
+  `docs/validation.md`, generated at `98e0720` and committed in `88380af` (`556a4a1`/`3bbddd4`/`10d038e`/`556093f`
+  code and corrections). The `docs/validation.md` citation in `docs/testing.md:173` was refreshed to `:264-273`, the
+  live `:237` citation in the `B12` section moved to `:259` and `:105` was verified unchanged; the closed records
+  `odd/tasks/field-harness.md` (`L9`) and `odd/tasks/field-harness-measurement.md` (`L8`) were appended to. The suite
+  and the home-path gate are green; no release.
+- L52 — J3 r1 on the B4b closeout found two closed records whose citations moved with `docs/validation.md:129`
+  and lacked move entries: `odd/tasks/release-0.13.0.md` (`L11`: `:133-136` → `:132-135`) and
+  `odd/tasks/field-loop-every-rule.md` (`L8`: `:167-179` → `:166-178`). Appended, never rewriting them; `L51` stands.

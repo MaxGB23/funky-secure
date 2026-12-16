@@ -268,3 +268,9 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `8d8e6a7`) and `odd/tasks/field-harness-measurement.md` S1 (`:129-130` → `:97-98`). The suite and the home-path
   gate are green. J3 r1 returned two rows (a duplicate `L7` entry and the `:112` misattribution), corrected here.
 - L8 — J3 r2 on the corrected record (`47707ae`) returned zero rows.
+- L9 — `S5`'s "is not scanned" outcome is superseded by `B4b`: a declared clone is now scanned when scan ids exist
+  (only command-only slices stay unscanned), because `--scope repo` sets `machine = null`; `gitArgs` now also passes
+  `-c core.longpaths=true` so the Windows checkout of `vercel/next.js` succeeds; the `docs/validation.md:129` citation
+  is gone with the Not verified row now regenerated under Totals (`docs/validation.md:229`); the rules-table range
+  `:49-63` keeps the same line numbers, with the `workflow-run-artifact` row at `:63` rewritten to point at the
+  generated Totals block.

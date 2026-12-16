@@ -129,3 +129,5 @@ satisfied. What remains is the release itself — last, and only with the owner'
   `Commit: —` while their commits were ancestors of the pull request. The tasks now name them, and T0 names
   its issue. A record that lands stale is worse than one that lands late, because the next reader treats it
   as current.
+
+- **L11** The B4b closeout removed `docs/validation.md:129` (the Not verified four-repository row) and shifted the lines this record cites at `docs/validation.md:133-136` to `:132-135`. This record is not rewritten; the citation is historical.
