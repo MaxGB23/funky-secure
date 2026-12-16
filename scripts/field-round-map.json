@@ -1,0 +1,728 @@
+{
+  "clones": {
+    "yarnpkg/berry": {
+      "remote": "https://github.com/yarnpkg/berry.git",
+      "pin": "86656ff3f69e57563886b0236b97d5ac4289a936",
+      "set": "measured"
+    },
+    "t3-oss/create-t3-app": {
+      "remote": "https://github.com/t3-oss/create-t3-app.git",
+      "pin": "4709861f7e67a15564c0460c13e7b4b6cfcae40d",
+      "set": "measured"
+    },
+    "vercel/nextjs-subscription-payments": {
+      "remote": "https://github.com/vercel/nextjs-subscription-payments.git",
+      "pin": "bdd0813206e47e6b218d42f15a7976c8a0d3c3eb",
+      "set": "measured"
+    },
+    "primefaces/primevue": {
+      "remote": "https://github.com/primefaces/primevue.git",
+      "pin": "9e17144e9e37bcdb8343f4b25d6a2bb521e64165",
+      "set": "measured"
+    },
+    "shadcn-ui/ui": {
+      "remote": "https://github.com/shadcn-ui/ui.git",
+      "pin": "e6e247e855b0a72d056db5645541a39399ddf6da",
+      "set": "measured"
+    },
+    "ts-safeql/safeql": {
+      "remote": "https://github.com/ts-safeql/safeql.git",
+      "pin": "d8749d96af55c9305c876d61084e86fc52efff38",
+      "set": "measured"
+    },
+    "cloud-bulldozer/benchmark-operator": {
+      "remote": "https://github.com/cloud-bulldozer/benchmark-operator.git",
+      "pin": "ff7d7afb8d90773d8e690dc3c2beefb69f22a57e",
+      "set": "measured"
+    },
+    "pnpm/pnpm": {
+      "remote": "https://github.com/pnpm/pnpm.git",
+      "pin": "9076832654677e5d3a439804ce0b6a9649240f9e",
+      "set": "workflow-run-artifact"
+    },
+    "nodejs/node": {
+      "remote": "https://github.com/nodejs/node.git",
+      "pin": "634383ca49ad10e0afea026914e00a6ba8da44db",
+      "set": "workflow-run-artifact"
+    },
+    "vercel/next.js": {
+      "remote": "https://github.com/vercel/next.js.git",
+      "pin": "469d2672ea46e864d12aa3ab4206c69144df41dd",
+      "set": "workflow-run-artifact"
+    },
+    "vitejs/vite": {
+      "remote": "https://github.com/vitejs/vite.git",
+      "pin": "c88b7c42d606c79af71a43bb9275f72fdd1145ab",
+      "set": "workflow-run-artifact"
+    }
+  },
+  "triggers": {
+    "package-manager-pin": {
+      "clones": [
+        "yarnpkg/berry",
+        "vercel/nextjs-subscription-payments",
+        "primefaces/primevue",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`package-manager-pin`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "The guard is read before the machine, and compared by name and by version"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`package-manager-pin`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "the `+sha512` hash left on the declared version"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Machine scope"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "An unreadable manifest"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`primefaces/primevue`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "lockfile-committed": {
+      "clones": [
+        "yarnpkg/berry",
+        "t3-oss/create-t3-app",
+        "vercel/nextjs-subscription-payments"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`lockfile-committed`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`lockfile-committed`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "`check-ignore` without `--no-index`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "repository facts read from the invocation directory"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        }
+      ]
+    },
+    "foreign-lockfile": {
+      "clones": [
+        "yarnpkg/berry",
+        "primefaces/primevue"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`foreign-lockfile`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`foreign-lockfile` passes on a repository with `pnpm-lock.yaml` and no foreign lockfile"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`actions-pinned-sha` passes on a repository whose every action is pinned to a full SHA"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "The remediation commands change a repository the way their text says"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`foreign-lockfile`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "`foreign-lockfile`'s passing side is narrower than the row above says"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "`verdict: pass` can sit beside a `fail` finding at `warn` severity"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`primefaces/primevue`"
+        }
+      ]
+    },
+    "quarantine": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`quarantine`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`quarantine`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Machine scope"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "`src/rules/quarantine.js:75` — a skip message"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "exact-versions": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "vercel/nextjs-subscription-payments",
+        "primefaces/primevue",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`exact-versions`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`exact-versions`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "An unreadable manifest"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`primefaces/primevue`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "env-not-tracked": {
+      "clones": [
+        "vercel/nextjs-subscription-payments"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`env-not-tracked`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`env-not-tracked`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        }
+      ]
+    },
+    "sensitive-ignored": {
+      "clones": [
+        "primefaces/primevue",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`sensitive-ignored`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`sensitive-ignored`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "`starter` running `sensitive-ignored`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`primefaces/primevue`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "actions-pinned-sha": {
+      "clones": [
+        "yarnpkg/berry",
+        "t3-oss/create-t3-app",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`actions-pinned-sha`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`actions-pinned-sha` passes on a repository whose every action is pinned to a full SHA"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`actions-pinned-sha`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "a docker tag split that ignores the registry slash"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "an existing docker digest not recognised"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "`actions-pinned-sha` passes here"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "no-bot-auto-merge": {
+      "clones": [
+        "yarnpkg/berry",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`no-bot-auto-merge`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`no-bot-auto-merge`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "ci-no-safety-overrides": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "shadcn-ui/ui",
+        "ts-safeql/safeql"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`ci-no-safety-overrides`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`ci-no-safety-overrides`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "pull-request-target": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "shadcn-ui/ui",
+        "cloud-bulldozer/benchmark-operator"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`pull-request-target`"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`pull-request-target`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "`github.event.pull_request.head.sha` no longer a head expression"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "workflow-permissions": {
+      "clones": [
+        "yarnpkg/berry",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`workflow-permissions`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`workflow-permissions` passes on a repository whose workflows all declare permissions"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`workflow-permissions`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "`workflow-permissions` warns on `repro-steps-indent`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "workflow-run-artifact": {
+      "clones": [
+        "pnpm/pnpm",
+        "nodejs/node",
+        "vercel/next.js",
+        "vitejs/vite"
+      ],
+      "rows": [
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`workflow-run-artifact`"
+        },
+        {
+          "heading": "## Not verified — deliberately, and why",
+          "cell": "The four-repository `workflow-run-artifact` field measurement"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`workflow-run-artifact`"
+        },
+        {
+          "heading": "### The mutation round that closed it",
+          "cell": "a missing producer name riding under the pass again"
+        }
+      ]
+    },
+    "explain": {
+      "clones": [],
+      "rows": [
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`explain` prints the state severity a rule declares, generated and not hardcoded"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Machine scope"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Every rule reachable"
+        },
+        {
+          "heading": "## The round at `6acd669`",
+          "cell": "`explain --list`"
+        }
+      ]
+    },
+    "init": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "vercel/nextjs-subscription-payments",
+        "shadcn-ui/ui"
+      ],
+      "rows": [
+        {
+          "heading": "## Read-only: nothing is written by a scan",
+          "cell": "`init`, `pin` and `migrate` write only through `validateWriteTarget`, only to the paths their plan printed"
+        },
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`quarantine`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`init --apply` is idempotent on a real workspace"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "The manifest writer loses nothing it was not asked to change, and withholds what it must"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "The writers' next steps and the path print one commit, from one constant"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`start`'s plan outside a repository is not the plan `init` applies inside one"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`init --apply` on a plan whose every item is a conflict refuses it"
+        },
+        {
+          "heading": "## Not verified — deliberately, and why",
+          "cell": "A field round outside a pnpm workspace"
+        },
+        {
+          "heading": "## The rule loop, one rule at a time",
+          "cell": "`sensitive-ignored`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Exit codes"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "The write paths"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "migrate": {
+      "clones": [
+        "vercel/nextjs-subscription-payments"
+      ],
+      "rows": [
+        {
+          "heading": "## Read-only: nothing is written by a scan",
+          "cell": "`init`, `pin` and `migrate` write only through `validateWriteTarget`, only to the paths their plan printed"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Exit codes"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "The write paths"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        }
+      ]
+    },
+    "pin": {
+      "clones": [
+        "t3-oss/create-t3-app",
+        "vercel/nextjs-subscription-payments"
+      ],
+      "rows": [
+        {
+          "heading": "## Read-only: nothing is written by a scan",
+          "cell": "`init`, `pin` and `migrate` write only through `validateWriteTarget`, only to the paths their plan printed"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "The write paths"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "A real workspace"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        }
+      ]
+    },
+    "scan": {
+      "clones": [
+        "yarnpkg/berry",
+        "t3-oss/create-t3-app",
+        "vercel/nextjs-subscription-payments",
+        "primefaces/primevue",
+        "shadcn-ui/ui",
+        "pnpm/pnpm",
+        "nodejs/node",
+        "vercel/next.js",
+        "vitejs/vite"
+      ],
+      "rows": [
+        {
+          "heading": "## Read-only: nothing is written by a scan",
+          "cell": "`scan` leaves the working tree byte-identical"
+        },
+        {
+          "heading": "## The rules, exercised against real code",
+          "cell": "`actions-pinned-sha`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`foreign-lockfile` passes on a repository with `pnpm-lock.yaml` and no foreign lockfile"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`actions-pinned-sha` passes on a repository whose every action is pinned to a full SHA"
+        },
+        {
+          "heading": "## Not verified — deliberately, and why",
+          "cell": "The four-repository `workflow-run-artifact` field measurement"
+        },
+        {
+          "heading": "## The round at `fc77fc2`",
+          "cell": "Every rule reachable"
+        },
+        {
+          "heading": "## The round at `0.13.0`, on both migration paths",
+          "cell": "`scan --preset starter`"
+        },
+        {
+          "heading": "## The round at `0.13.0`, on both migration paths",
+          "cell": "`scan --scope all`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`yarnpkg/berry`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`t3-oss/create-t3-app`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`vercel/nextjs-subscription-payments`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`primefaces/primevue`"
+        },
+        {
+          "heading": "## Totals, and the mistake this page made once",
+          "cell": "`shadcn-ui/ui`"
+        }
+      ]
+    },
+    "skill": {
+      "clones": [],
+      "rows": [
+        {
+          "heading": "## The learn-path gate, and its mutations",
+          "cell": "the `skill` row deleted from the when-not table (`05`)"
+        },
+        {
+          "heading": "## The learn-path gate, and its mutations",
+          "cell": "the `skill` row deleted **and** the command linked from prose elsewhere on the page"
+        }
+      ]
+    },
+    "start": {
+      "clones": [],
+      "rows": [
+        {
+          "heading": "## Read-only: nothing is written by a scan",
+          "cell": "The same holds for `--scope all`, `--scope machine`, `--scope repo` and `start`"
+        },
+        {
+          "heading": "## Behaviour that was measured rather than assumed",
+          "cell": "`start`'s plan outside a repository is not the plan `init` applies inside one"
+        },
+        {
+          "heading": "## Not verified — deliberately, and why",
+          "cell": "The three changes of the paths-and-guards release, as a fresh agent meets them"
+        },
+        {
+          "heading": "## Not verified — deliberately, and why",
+          "cell": "A field round outside a pnpm workspace"
+        }
+      ]
+    }
+  }
+}
