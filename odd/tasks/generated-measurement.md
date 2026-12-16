@@ -16,10 +16,12 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   > **Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
 
 - S2 — the generator command `scripts/gen-field-measurement.js`:
-  - usage `node scripts/gen-field-measurement.js [--check] [--doc <path>] [--harness <path>] [--help]`; defaults
-    `docs/validation.md` and `scripts/field-round.js`, both resolved from the script's own location (the repository
-    root is the parent of `scripts/`), never from the working directory; `--help` prints usage and exits 0;
-  - it runs the harness twice with `process.execPath`, from the repository root, with a bounded timeout: first
+  - usage `node scripts/gen-field-measurement.js [--check] [--doc <path>] [--harness <path>] [--help]`; the default
+    `--doc` is `docs/validation.md` and the default `--harness` is `scripts/field-round.js`, both resolved from the
+    script's own location, never from the working directory; the git repository root is found by
+    `git rev-parse --show-toplevel` run with the target document's directory as its cwd (the target document must lie
+    inside that root, or the generator exits 1 naming it); `--help` prints usage and exits 0;
+  - it runs the harness twice with `process.execPath`, from that repository root, with a bounded timeout: first
     `<harness> --format json`, then `<harness> --only workflow-run-artifact --format json`; each must exit 0 and parse
     as JSON, or the generator writes to stderr a message prefixed `gen-field-measurement: ` naming the failed run and
     exits 1 with the document untouched;
@@ -70,12 +72,13 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
 
 - S4 — the stamp and determinism:
   - `<short-sha>` is `git rev-parse --short HEAD` and `<YYYY-MM-DD>` is `git show -s --format=%cs HEAD` (the committer
-    date), both read with git in the repository root; no wall clock, no run timestamp, no random value enters the
-    output, so the same HEAD and the same harness JSON produce byte-identical blocks on any day;
+    date), both read with git in the repository root that contains the target document (S2); no wall clock, no run
+    timestamp, no random value enters the output, so the same HEAD and the same harness JSON produce byte-identical
+    blocks on any day;
   - before measuring, the generator refuses (exit 1, message naming each offending path, document untouched) when
-    `git status --porcelain --untracked-files=no` in the repository root reports any tracked path other than the
-    target document, so the stamped commit describes the code that produced the measurement; an untracked-only tree
-    does not block;
+    `git status --porcelain --untracked-files=no` in that root reports any tracked path other than the target
+    document's path relative to that root, so the stamped commit describes the code that produced the measurement; an
+    untracked-only tree does not block; a target document outside the root or not tracked in it is refused;
   - both blocks carry the same stamp line, so each marked region states `measured at <commit> on <date>` and the
     staleness condition.
 
@@ -86,12 +89,14 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
     (`scanIds` empty) still clones and names without a scan;
   - why: the only package-manager commands of `scan` are reached through machine facts (`src/lib/probes.js:16-17`,
     `:237`, `:258`; `src/lib/targets.js:301-304`), and `collectScan` sets `machine = null` for `--scope repo`
-    (`src/lib/scan.js:96`), the only scope the harness invokes; at their map pins `pnpm/pnpm`, `vercel/next.js` and
-    `vitejs/vite` declare pnpm and `nodejs/node` has no root manifest, so the old rule would leave the
-    `workflow-run-artifact` slice almost entirely unscanned and could not measure the four-repository class; this
-    supersedes only the "is not scanned" outcome of the B4a screen — declaration reading, recipe, hooks, pins, JSON
-    shape and exit codes are unchanged, and the feature record `odd/tasks/field-harness.md` is appended to, never
-    rewritten (S10);
+    (`src/lib/scan.js:96`), the only scope the harness invokes, so a repo-scope scan runs no package manager whatever
+    a clone declares; at their map pins an explorer reading raw.githubusercontent.com preliminarily reported that
+    `pnpm/pnpm`, `vercel/next.js` and `vitejs/vite` carry a pnpm declaration and `nodejs/node` no root manifest — not
+    a recorded measurement, settled by the live run's `declaration` fields — and if it holds the old rule would have
+    left the `workflow-run-artifact` slice almost entirely unscanned, unable to measure the four-repository class;
+    this supersedes only the "is not scanned" outcome of the B4a screen — declaration reading, recipe, hooks, pins,
+    JSON shape and exit codes are unchanged, and the feature record `odd/tasks/field-harness.md` is appended to,
+    never rewritten (S10);
   - the tests in `tests/field-round.test.js` that asserted a declared clone is left unscanned are updated to assert
     it is scanned with its declaration still reported; the stub scans stay offline.
 
@@ -117,33 +122,38 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
   - keep the existing historical prose and pins (`219608c`, `8f638c0`, `96da9cc`, `e923280`, `33c105a`) as the
     history they are; the generated blocks carry the current pins beside the table.
 
-- S7 — the trigger map and its anchor: after S6, `scripts/field-round-map.json` is updated so
-  `tests/field-round.test.js`'s derivation test (the map equals what the S7 parse/derivation of B4a reads from
-  `docs/validation.md`) passes: the two new totals rows under `## Totals, and the mistake this page made once` join
-  the rows of every trigger whose clones include `ts-safeql/safeql` or `cloud-bulldozer/benchmark-operator`, the
-  removed Not verified row leaves `workflow-run-artifact`'s rows, and the marker comments and the new `###`
-  subheading do not change any other derivation. No other map entry changes; the test is the authority on the exact
-  resulting object.
+- S7 — the trigger map and its anchor: after S6, `scripts/field-round-map.json` is updated to match exactly what
+  `deriveTriggerMap` in `tests/field-round.test.js` derives from the edited page; the anchor test is the authority
+  on every entry, never a hand-written delta. Expected consequences the update must follow wherever the derivation
+  takes them: the two new totals rows under `## Totals, and the mistake this page made once` join the rows of every
+  trigger whose clones include `ts-safeql/safeql` or `cloud-bulldozer/benchmark-operator`; the removed Not verified
+  row leaves `workflow-run-artifact`'s rows; the regenerated totals row for `vercel/nextjs-subscription-payments` no
+  longer carries the "specifiers `pin` can pin" cell, so the `pin` command stops naming it and may lose that clone;
+  the removed row carried `scan --scope repo --only workflow-run-artifact`, so the `scan` command's clones and rows
+  shrink; and rows appended per clone follow the clone order (e.g. `exact-versions`). No entry is excepted; the
+  marker comments and the new `###` subheading change no derivation.
 
 - S8 — tests (offline, no clock, no network, no new dependency):
   - new `tests/field-measurement.test.js` covers: the rendered `totals` and `workflow-run-artifact` blocks from fixed
     harness-shaped JSON (row order, total findings, distinct skipped rules, backticked slugs and pins, both closing
     lines, exact stamp sentence), two renders from the same input byte-identical, marker replacement leaves every
-    byte outside the markers alone, `--check` exits 0 on equal and 1 on drift without writing, a missing or
-    duplicated marker pair fails leaving the document untouched, a non-zero/unparseable/failed-clone harness result
+    byte outside the markers alone, `--check` exits 0 on equal and 1 on drift without writing, a missing, duplicated
+    or reversed marker pair fails leaving the document untouched, a non-zero/unparseable/failed-clone harness result
     fails leaving the document untouched, a dirty tracked path other than the document is refused, and the
     `--help`/usage exit codes; CLI cases run with `--doc` and `--harness` against a temporary git repository and a
     stub harness script inside a temp directory;
   - `tests/field-round.test.js` updates the screen cases for S5; the rest of the suite, `scripts/home-path.js` over
     the touched files, and the docs-contract test stay green.
 
-- S9 — live measurement and evidence: after the T1 code commit the working tree has no tracked modification, so
-  running `node scripts/gen-field-measurement.js` fills both blocks in `docs/validation.md` at that commit's short
-  sha and committer date, with the map's current pins and the actual counts of the seven `measured` clones and the
-  four `workflow-run-artifact` clones; a second immediate run is byte-identical (same file hash) and `--check` exits
-  0; the run's wall time and any clone failure are recorded in this Log, and a failed clone or unparseable output
-  stops T2 rather than writing a partial photo. No pin is refreshed by this feature: the table carries the map's
-  pins from B4a.
+- S9 — live measurement and evidence: after the T1 code commit, T2 first edits `docs/validation.md` in the working
+  tree — both marker pairs and the S6 prose edits — and leaves them uncommitted, so `HEAD` stays the T1 code commit
+  and the target document is the only modified tracked path (allowed by S4); running
+  `node scripts/gen-field-measurement.js` then fills both blocks at that T1 commit's short sha and committer date,
+  with the map's current pins and the actual counts of the seven `measured` clones and the four
+  `workflow-run-artifact` clones; a second immediate run is byte-identical (same file hash) and `--check` exits 0;
+  only after that does S7 update `scripts/field-round-map.json`, and the generator is not run again in T2; the run's
+  wall time and any clone failure are recorded in this Log, and a failed clone or unparseable output stops T2 rather
+  than writing a partial photo. No pin is refreshed by this feature: the table carries the map's pins from B4a.
 
 - S10 — boundaries and closeout: only `scripts/gen-field-measurement.js`, `scripts/field-round.js`,
   `scripts/field-round-map.json`, `tests/field-measurement.test.js`, `tests/field-round.test.js`,
@@ -159,11 +169,20 @@ measured-at/stale-after stamp. Taken now at the owner's instruction; B4b's own t
 ## Tasks
 
 - T1 — S2–S5, S8: `scripts/gen-field-measurement.js`, S5 change in `scripts/field-round.js`, generator tests, screen
-  test updates | inline | —
-- T2 — S6, S7, S9: live run, `docs/validation.md` marked blocks and edits, map update, anchor + full suite + home-path
-  green | inline | —
+  test updates | worker | —
+- T2 — S6, S7, S9: markers and prose first in the working tree, live run twice and `--check` at the T1 commit, then
+  map update, anchor + full suite + home-path green | inline | —
 - T3 — S10 closeout: citation sweep and Log entries, J2/J3, PR, merge, backlog row/section removal, memory | inline | —
 
 ## Log
 
 - L1 — the owner's request, verbatim: "continuemos con el sig, junto a jueces y rdd, misma estrategia"
+- L2 — J1 r1 (A `mxpfvqs8-p-2u9i`, B `mxpfvqsc-q-tvwk`) returned six rows, all confirmed and corrected in this
+  order: JD-B-001 (T2 ordering: the byte-identical rerun and `--check` run before the map update, never after, so
+  the dirty map cannot trip S4); JD-A-001 (S7 wrongly claimed only two triggers moved; the anchor derivation is the
+  authority and the expected consequences now name `pin`, `scan` and row order); JD-A-002 (the git root follows
+  `git rev-parse --show-toplevel` from the target document's directory, so temp-repo CLI tests and the real tree
+  share one rule); JD-A-003 (the four pins' pnpm declarations are an explorer's preliminary raw read, confirmed by
+  the live run's `declaration` fields, not a recorded measurement; the relaxation rests on `machine = null` at repo
+  scope); JD-A-004 (T2 edits the markers and prose uncommitted first, so the live run stamps the T1 code commit);
+  JD-A-005 (a reversed marker pair is a named S8 test). T1 is routed to a worker under the context backstop.
