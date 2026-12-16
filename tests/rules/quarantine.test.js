@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -712,5 +712,62 @@ test('the manual route is the one that works: init --apply leaves the hand-writt
   assert.deepEqual(after.report.findings[0].remediation, {
     kind: 'manual',
     command: OUTSIDE_GATE('set minimumReleaseAgeStrict: true'),
+  });
+});
+
+test('the sandbox redirect makes the probe read the global pnpm configuration it writes', async (t) => {
+  if (!(await pnpmAnswers(t))) return;
+
+  const configDir = join(SANDBOX, 'pnpm');
+  mkdirSync(configDir, { recursive: true });
+  t.after(() => rmSync(configDir, { recursive: true, force: true }));
+  // pnpm 12 and the measured 11 line read `config.yaml`; pnpm 10 and the earlier spelling read `rc`.
+  // The sandbox carries both names so the proof is not vacuous on whichever global file this major reads.
+  writeFileSync(
+    join(configDir, 'config.yaml'),
+    [
+      'minimumReleaseAge: 2160',
+      'minimumReleaseAgeStrict: true',
+      'minimumReleaseAgeExclude:',
+      '  - fixture-exemption@1.0.0',
+      '',
+    ].join('\n'),
+  );
+  writeFileSync(
+    join(configDir, 'rc'),
+    [
+      'minimum-release-age=2160',
+      'minimum-release-age-strict=true',
+      'minimum-release-age-exclude[]=fixture-exemption@1.0.0',
+      '',
+    ].join('\n'),
+  );
+
+  const dir = fixtureDir(t);
+  const { report } = await collectScan({
+    cwd: dir,
+    env: ISOLATED_ENV,
+    scope: 'machine',
+    only: ['quarantine'],
+    catalog: [rule],
+  });
+
+  const [finding] = report.findings;
+  assert.equal(finding.status, 'pass');
+  assert.equal(finding.message, 'quarantine is a 2160-minute strict gate (policy floor 1440)');
+  assert.deepEqual(finding.evidence, {
+    effective: 2160,
+    inherited: false,
+    strict: true,
+    policy: 1440,
+    exclusions: ['fixture-exemption@1.0.0'],
+  });
+  assert.deepEqual(report.summary, {
+    error: 0,
+    warn: 0,
+    info: 0,
+    pass: 1,
+    skip: 0,
+    verdict: 'pass',
   });
 });
