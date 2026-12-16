@@ -405,7 +405,7 @@ function oneCloneMap(remote, pin, slug = 'fixture/repo', set = 'measured') {
   };
 }
 
-test('the pnpm-declaration screen names each shape and screens before any scan', async (t) => {
+test('the pnpm-declaration screen names each shape and scans declared clones', async (t) => {
   const rootDir = scratch(t);
   const stub = writeStub(t, rootDir);
   const cases = [
@@ -413,7 +413,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
       name: 'packageManager pnpm@',
       files: { 'package.json': JSON.stringify({ name: 'fixture', packageManager: 'pnpm@10.1.0' }) },
       declaration: 'packageManager pnpm@10.1.0',
-      scanned: false,
     },
     {
       name: 'devEngines.packageManager string',
@@ -424,7 +423,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         }),
       },
       declaration: 'devEngines.packageManager pnpm@10.2.0',
-      scanned: false,
     },
     {
       name: 'devEngines.packageManager object without version',
@@ -435,7 +433,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         }),
       },
       declaration: 'devEngines.packageManager pnpm',
-      scanned: false,
     },
     {
       name: 'devEngines.packageManager object with version',
@@ -446,7 +443,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         }),
       },
       declaration: 'devEngines.packageManager pnpm@10.3.0',
-      scanned: false,
     },
     {
       name: 'devEngines.packageManager array',
@@ -459,7 +455,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         }),
       },
       declaration: 'devEngines.packageManager pnpm@10.4.0',
-      scanned: false,
     },
     {
       name: 'pmOnFail value',
@@ -468,7 +463,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         'pnpm-workspace.yaml': 'packages:\n  - a\npmOnFail: download\n',
       },
       declaration: 'pmOnFail download',
-      scanned: false,
     },
     {
       name: 'pmOnFail empty value',
@@ -477,50 +471,42 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         'pnpm-workspace.yaml': 'pmOnFail:\n',
       },
       declaration: 'pmOnFail',
-      scanned: false,
     },
     {
       name: 'packageManager yarn is not a pnpm declaration',
       files: { 'package.json': JSON.stringify({ name: 'fixture', packageManager: 'yarn@4.0.0' }) },
       declaration: null,
-      scanned: true,
     },
     {
       name: 'manifest with no declaration',
       files: { 'package.json': JSON.stringify({ name: 'fixture' }) },
       declaration: null,
-      scanned: true,
     },
     {
       name: 'missing package.json',
       files: { 'README.md': 'fixture\n' },
       declaration: null,
-      scanned: true,
     },
     {
       name: 'missing pnpm-workspace.yaml',
       files: { 'package.json': JSON.stringify({ name: 'fixture', workspaces: ['a'] }) },
       declaration: null,
-      scanned: true,
     },
     {
       name: 'malformed package.json',
       files: { 'package.json': '{ not valid json' },
       declaration: null,
-      scanned: true,
     },
     {
       name: 'read error on a directory named package.json',
       files: { 'package.json': { directory: { 'keep.txt': 'not a file' } } },
       declaration: null,
-      scanned: false,
       screenError: true,
     },
     {
       name: 'symlink named package.json is not followed',
       files: { 'README.md': 'fixture\n', 'link-target.txt': 'not json\n' },
       declaration: null,
-      scanned: false,
       screenError: true,
       symlinkPackageJson: 'link-target.txt',
       skipOnWindows: true,
@@ -559,9 +545,9 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
         assert.match(clone.error, /screen|package\.json|read/i);
         assert.equal(clone.scan, null);
         assert.deepEqual(readLog(logPath), []);
-      } else if (entry.scanned) {
+      } else {
         assert.equal(Object.hasOwn(clone, 'error'), false);
-        assert.ok(clone.scan, 'an unscreened clone is scanned');
+        assert.ok(clone.scan, 'a cloned clone is scanned whether or not it declares pnpm');
         assert.deepEqual(clone.scan.ids, ['foreign-lockfile']);
         assert.equal(clone.scan.exit, 0);
         assert.deepEqual(clone.scan.report, { summary: { verdict: 'pass' }, fixture: true });
@@ -576,10 +562,6 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
           '--format',
           'json',
         ]);
-      } else {
-        assert.equal(Object.hasOwn(clone, 'error'), false);
-        assert.equal(clone.scan, null);
-        assert.deepEqual(readLog(logPath), []);
       }
     });
   }
@@ -780,25 +762,28 @@ test('the default run selects only measured clones and scans the thirteen rules 
   assert.deepEqual(body.clones[0].scan.ids, RULE_IDS);
   assert.equal(body.clones[0].scan.exit, 0);
   assert.equal(body.clones[1].declaration, 'packageManager pnpm@10.8.0');
-  assert.equal(body.clones[1].scan, null);
+  assert.deepEqual(body.clones[1].scan.ids, RULE_IDS);
+  assert.equal(body.clones[1].scan.exit, 0);
   const calls = readLog(logPath);
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].argv, [
-    'scan',
-    '--scope',
-    'repo',
-    '--only',
-    RULE_IDS.join(','),
-    '--format',
-    'json',
-  ]);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.deepEqual(call.argv, [
+      'scan',
+      '--scope',
+      'repo',
+      '--only',
+      RULE_IDS.join(','),
+      '--format',
+      'json',
+    ]);
+  }
 });
 
 test('--only selects a slice by rule, command, comma list and emits rows in map order', async (t) => {
   const dir = scratch(t);
   const stub = writeStub(t, dir);
   const repo = createBareRepo(t, {
-    files: { 'package.json': JSON.stringify({ name: 'slice' }) },
+    files: { 'package.json': JSON.stringify({ name: 'slice', packageManager: 'pnpm@10.8.0' }) },
   });
   const sliceMap = writeMap(dir, 'slice-map.json', {
     clones: {
@@ -839,6 +824,7 @@ test('--only selects a slice by rule, command, comma list and emits rows in map 
       { key: 'foreign-lockfile', heading: '## Slice', cell: 'shared row' },
     ]);
     assert.equal(body.clones.length, 1);
+    assert.equal(body.clones[0].declaration, 'packageManager pnpm@10.8.0');
     assert.deepEqual(Object.keys(body.clones[0]).sort(), [
       'declaration',
       'pin',
@@ -874,7 +860,7 @@ test('--only selects a slice by rule, command, comma list and emits rows in map 
       { key: 'scan', heading: '## Slice', cell: '`scan` row' },
     ]);
     assert.equal(body.clones.length, 1);
-    assert.equal(body.clones[0].declaration, null);
+    assert.equal(body.clones[0].declaration, 'packageManager pnpm@10.8.0');
     assert.equal(body.clones[0].scan, null);
     assert.deepEqual(readLog(logPath), []);
   });

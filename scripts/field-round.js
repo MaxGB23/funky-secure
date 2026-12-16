@@ -16,8 +16,12 @@
  * `src/lib/scan.js:90`), while `pnpm --version` runs with `os.tmpdir()` as its `cwd`
  * (`src/lib/probes.js:16`, `:237`). Its boundary is that a clone declaring a pnpm version can make
  * pnpm fetch and switch to it when `onFail` is omitted (`pmOnFail` defaults to `download`). The
- * screen in this file answers that boundary in data before any scan: a clone declaring a pnpm
- * version, a `devEngines.packageManager` pnpm shape, or a `pmOnFail` line is named and not scanned.
+ * screen in this file reads that declaration as data and records it in the clone's `declaration`
+ * field — a pnpm version in `packageManager`, a `devEngines.packageManager` pnpm shape, or a
+ * `pmOnFail` line — and a screen read failure is still that clone's `error`; a declaration no
+ * longer withholds the scan (`S5` of `odd/tasks/generated-measurement.md`), because `--scope repo`
+ * sets `machine = null` (`src/lib/scan.js:96`), so no package-manager command runs whatever a clone
+ * declares.
  *
  * This harness's own part is the screen and the clone recipe. The credential-free sandbox is the
  * runner's obligation and cannot be asserted from inside this process: this host has no container
@@ -593,25 +597,13 @@ function execute({ map, binPath, selectedIds }) {
           );
           continue;
         }
-        if (screened.declaration !== null) {
-          clones.push(
-            makeClone({
-              slug,
-              pin: entry.pin,
-              status: 'cloned',
-              declaration: screened.declaration,
-              scan: null,
-            }),
-          );
-          continue;
-        }
         if (scanIds.length === 0) {
           clones.push(
             makeClone({
               slug,
               pin: entry.pin,
               status: 'cloned',
-              declaration: null,
+              declaration: screened.declaration,
               scan: null,
             }),
           );
@@ -624,7 +616,7 @@ function execute({ map, binPath, selectedIds }) {
             slug,
             pin: entry.pin,
             status: 'cloned',
-            declaration: null,
+            declaration: screened.declaration,
             scan,
           }),
         );
