@@ -162,8 +162,11 @@ trusted:
 `src/lib/scan.js:90`). It reads configuration and installs nothing — measured in
 `rfcs/0019-a-scan-never-writes/rfc.md:25`, guarded by the fixture at `tests/read-only.test.js:31-39`.
 The other package-manager probe in the closed list, `pnpm --version` (`src/lib/probes.js:16`), runs
-with `os.tmpdir()` as its working directory (`:237`), outside the scanned tree, for the reason the
-comment there records. That the exception is a single command is what keeps it one.
+with `os.tmpdir()` as its working directory (`:237`), outside the scanned tree, so it reads the `pnpm`
+on `PATH` — the binary the machine installed — and never the version a repository's `packageManager`
+or `devEngines` makes pnpm answer with inside the project; that PATH binary is the truth here because
+the probe reports a machine fact, and a version declared inside a repository describes that repository
+instead. That the exception is a single command is what keeps it one.
 
 The measurement has a boundary, and the rule states it with the measurement. "Reads configuration and
 installs nothing" holds on a repository that declares the machine's own pnpm. A clone that declares a

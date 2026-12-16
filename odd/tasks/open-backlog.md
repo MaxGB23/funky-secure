@@ -29,6 +29,9 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 - **Evidence carries an age.** Any row that generates a measurement states the commit and the date it was taken and
   the condition that makes it stale, because the failure this repository has already paid for twice is a table that
   nobody can tell is out of date.
+- **This list carries maintainer chores, not product defers** — the deferred rules live at `docs/spec/rules.md:588`
+  and the un-taken `I-94` decision in `docs/decisions.md`, so a reader who does not find their item here knows where
+  to look next.
 
 ## Index
 

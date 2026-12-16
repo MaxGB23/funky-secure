@@ -30,7 +30,7 @@ body:
     id: output
     attributes:
       label: Full output and exit code
-      description: Paste everything the command printed, both streams, and the exit code (0, 1 or 2).
+      description: Paste everything the command printed, both streams, and the exit code (0, 1 or 2). Write <user> for any account name in a pasted path.
       render: shell
     validations:
       required: true

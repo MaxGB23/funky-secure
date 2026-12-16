@@ -183,3 +183,5 @@ tests, 0 fail. T4 landed as #558
   into the successor `review-204277b81472f856`; the rest render `collect` with
   `recovery_target_unrepresentable`, their target diff now empty against the clean worktree. No agent clears
   them, nothing is disabled, and `review mode status` still reads `on`.
+- L10 — the 0041 errata was consciously dropped on 2026-12-16 after `docs/spec/report.md` §10.3 and `docs/cli.md`
+  were judged sufficient homes for S8's limit, so the CRITICAL `L8` records stops being silent here.

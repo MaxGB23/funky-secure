@@ -9,9 +9,9 @@
 that builds it — configured the way we recommend?**
 
 ```sh
-npx funky-secure start                  # Node 22 or newer and nothing else: that is the whole install
-pnpm dlx funky-secure@0.16.0 start      # the same command, in a repository already on pnpm
-npx funky-secure scan --preset starter  # past the start: the same rules as findings, each with a → command
+npx funky-secure@0.16.0 start           # Node 22 or newer and nothing else: that is the whole install
+pnpm dlx funky-secure start             # the same command, at the same version, in a repository already on pnpm
+npx funky-secure scan --preset starter  # past the start: the same six rules as findings, each with a → command
 ```
 
 ![Four numbered glass panels on a dark grid: what funky-secure reads, the stateless rules in four families, the verdict carrying PASS and FAIL, and the findings turned into a plan you apply, with the exit codes and the commands the plan prints](docs/images/diagram.jpg)
