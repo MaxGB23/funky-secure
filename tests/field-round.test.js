@@ -9,6 +9,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -293,6 +294,9 @@ function writeFiles(base, files) {
         mkdirSync(dirname(child), { recursive: true });
         writeFileSync(child, text);
       }
+    } else if (content !== null && typeof content === 'object' && content.symlink !== undefined) {
+      mkdirSync(dirname(full), { recursive: true });
+      symlinkSync(content.symlink, full);
     } else {
       mkdirSync(dirname(full), { recursive: true });
       writeFileSync(full, content);
@@ -300,13 +304,18 @@ function writeFiles(base, files) {
   }
 }
 
-function createBareRepo(t, { files, commits = 2 } = {}) {
+function createBareRepo(t, { files, symlink = {}, commits = 2 } = {}) {
   const base = scratch(t, 'funky-field-repo-');
   const env = fixtureEnv(base);
   const work = join(base, 'work');
   mkdirSync(work, { recursive: true });
   runGit(work, ['init', '-q', '-b', 'main'], env);
   writeFiles(work, files ?? { 'package.json': JSON.stringify({ name: 'fixture' }) });
+  for (const [relative, target] of Object.entries(symlink)) {
+    const full = join(work, relative);
+    mkdirSync(dirname(full), { recursive: true });
+    symlinkSync(target, full);
+  }
   const identity = [
     '-c',
     'user.name=fixture',
@@ -507,12 +516,30 @@ test('the pnpm-declaration screen names each shape and screens before any scan',
       scanned: false,
       screenError: true,
     },
+    {
+      name: 'symlink named package.json is not followed',
+      files: { 'README.md': 'fixture\n', 'link-target.txt': 'not json\n' },
+      declaration: null,
+      scanned: false,
+      screenError: true,
+      symlinkPackageJson: 'link-target.txt',
+      skipOnWindows: true,
+    },
   ];
 
   for (let index = 0; index < cases.length; index += 1) {
     const entry = cases[index];
     await t.test(entry.name, (st) => {
-      const repo = createBareRepo(st, { files: entry.files });
+      if (entry.skipOnWindows && process.platform === 'win32') {
+        st.skip('symlinks need a privilege Windows runners lack');
+        return;
+      }
+      const repo = createBareRepo(st, {
+        files: entry.files,
+        ...(entry.symlinkPackageJson === undefined
+          ? {}
+          : { symlink: { 'package.json': entry.symlinkPackageJson } }),
+      });
       const mapPath = writeMap(rootDir, `screen-map-${index}.json`, oneCloneMap(repo.remote, repo.pin));
       const logPath = join(rootDir, `screen-log-${index}.jsonl`);
       const result = runField(
@@ -1155,4 +1182,45 @@ test('the script header repeats the field-loop sandbox and clone rule', () => {
   assert.match(source, /pnpm config list --json/);
   assert.match(source, /os\.tmpdir\(\)/);
   assert.match(source, /pmOnFail/);
+});
+
+test('a git child that exceeds its timeout is a failed clone and exits 1', (t) => {
+  const rootDir = scratch(t);
+  const repo = createBareRepo(t, { files: { 'package.json': JSON.stringify({ name: 'fixture' }) } });
+  const stub = writeStub(t, rootDir);
+  const mapPath = writeMap(rootDir, 'git-timeout-map.json', oneCloneMap(repo.remote, repo.pin));
+  const result = runField(['--map-file', mapPath, '--bin', stub, '--format', 'json'], {
+    env: { FIELD_ROUND_GIT_TIMEOUT_MS: '1' },
+  });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  const body = JSON.parse(result.stdout);
+  const clone = body.clones[0];
+  assert.equal(clone.status, 'failed');
+  assert.match(clone.error, /clone fixture\/repo failed/);
+  assert.match(clone.error, /ETIMEDOUT|no exit|exited/i);
+  assert.equal(clone.scan, null);
+});
+
+test('a scan child that exceeds its timeout is a scan failure with a null exit and exits 1', (t) => {
+  const rootDir = scratch(t);
+  const repo = createBareRepo(t, { files: { 'package.json': JSON.stringify({ name: 'fixture' }) } });
+  const slow = join(rootDir, 'slow-stub.mjs');
+  writeFileSync(
+    slow,
+    "setTimeout(() => { process.stdout.write(JSON.stringify({ summary: { verdict: 'pass' } })); process.exit(0); }, 3000);\n",
+  );
+  const mapPath = writeMap(rootDir, 'scan-timeout-map.json', oneCloneMap(repo.remote, repo.pin));
+  const result = runField(['--map-file', mapPath, '--bin', slow, '--format', 'json'], {
+    env: { FIELD_ROUND_SCAN_TIMEOUT_MS: '200' },
+  });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  const body = JSON.parse(result.stdout);
+  const clone = body.clones[0];
+  assert.equal(clone.status, 'cloned');
+  assert.equal(clone.declaration, null);
+  assert.ok(clone.scan);
+  assert.equal(clone.scan.exit, null);
+  assert.equal(clone.scan.report, null);
+  assert.match(clone.scan.error, /did not exit/i);
+  assert.match(clone.scan.error, /ETIMEDOUT|signal/i);
 });

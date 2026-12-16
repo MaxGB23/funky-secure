@@ -28,6 +28,7 @@ import { spawnSync } from 'node:child_process';
 import {
   accessSync,
   constants,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -35,7 +36,7 @@ import {
   statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { catalog } from '../src/rules/index.js';
@@ -45,6 +46,13 @@ const DEFAULT_MAP_FILE = join(HERE, 'field-round-map.json');
 const DEFAULT_BIN = resolve(HERE, '..', 'bin', 'funky-secure.js');
 const RULE_IDS = catalog.map((rule) => rule.id);
 const FORMAT_VALUES = ['human', 'json'];
+const GIT_TIMEOUT_MS = 120_000;
+const SCAN_TIMEOUT_MS = 300_000;
+
+function timeoutMs(name, fallback) {
+  const raw = Number(process.env[name]);
+  return Number.isFinite(raw) && raw > 0 ? raw : fallback;
+}
 
 class UsageError extends Error {
   constructor(message) {
@@ -360,6 +368,7 @@ function cloneAtPin(slug, entry, root, noHooks) {
       cwd: cloneDir,
       encoding: 'utf8',
       env: gitEnvironment(),
+      timeout: timeoutMs('FIELD_ROUND_GIT_TIMEOUT_MS', GIT_TIMEOUT_MS),
     });
     const command = `git ${argv.join(' ')}`;
     const stderr = typeof result.stderr === 'string' ? result.stderr.trim() : '';
@@ -419,10 +428,22 @@ function cloneAtPin(slug, entry, root, noHooks) {
 }
 
 function readIfPresent(path) {
+  let stat;
+  try {
+    stat = lstatSync(path);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { ok: true, present: false, text: null };
+    return { ok: false, error };
+  }
+  if (!stat.isFile()) {
+    return {
+      ok: false,
+      error: new Error(`${basename(path)} is not a regular file; symlinks are not followed`),
+    };
+  }
   try {
     return { ok: true, present: true, text: readFileSync(path, 'utf8') };
   } catch (error) {
-    if (error?.code === 'ENOENT') return { ok: true, present: false, text: null };
     return { ok: false, error };
   }
 }
@@ -512,6 +533,7 @@ function runScan(binPath, cloneDir, scanIds) {
       cwd: cloneDir,
       encoding: 'utf8',
       env: { ...process.env },
+      timeout: timeoutMs('FIELD_ROUND_SCAN_TIMEOUT_MS', SCAN_TIMEOUT_MS),
     },
   );
   const classified = classifyScan(result);
