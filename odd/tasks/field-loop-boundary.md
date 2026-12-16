@@ -98,3 +98,8 @@ The `Commit` cells are a snapshot: each fills with the commit that lands its tas
   `:106` citation also pointed at a moved line (at `f39a6e8` it is the `## B4b` heading; `B4a`'s Docs line is
   `:104`), which `L7` had not listed; JD-A-002 — `L7` said `L44` removed the `B35` section, while `L44` is the
   Log bullet recording the batch and the removal is the closeout commit `d6dfd4a`.
+- L9 — the closeout of `B4a` (`odd/tasks/open-backlog.md` `L50`) removed the line S6 cites as `:36` (the `B4a`
+  index row, gone with the row). S4's `:112` citation for the Unit 42 class already pointed at the `B4a` pins
+  paragraph at `8d8e6a7` (it drifted earlier, when lines above moved); the class is attributed inline in
+  `docs/field-loop.md`, "Where the loop runs, and what it may read". This record is not rewritten; its citations
+  are historical.

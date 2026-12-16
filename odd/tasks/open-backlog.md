@@ -33,12 +33,11 @@ the criterion that closes it. Nothing here is a plan to execute all of it.
 | ID | Pending work | Blocked by | Trigger to act | Batch type |
 | --- | --- | --- | --- | --- |
 | `B1` | Ship the next release once the accumulated packed changes are worth a number | — | the owner's words, plus a batch worth a number | owner's |
-| `B4a` | The field harness: clone at pinned commits, `--only`, and the trigger map | — | a batch that changes a rule's detection | field |
-| `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | `B4a` | with `B4a` | field |
+| `B4b` | The generated measurement: both photo classes, byte-identical reruns, a stale-by stamp | — | the first rule change that invalidates the measured section through the map | field |
 | `B7` | Carry the decided emphasis — auditor first — spec-first, after the tag | `B1` (it edits packed text) | after the tag | owner's |
 | `B9` | Revisit `pack-smoke`'s pack-stage catch | — | a defect misreported from it | hardening |
 | `B10` | Fix the legend in `docs/guide.md:76` | — | the next `docs/guide.md` touch | docs |
-| `B11` | The per-rule in-depth loop, one document per rule | `B4a` | the first rule change after this list | rules |
+| `B11` | The per-rule in-depth loop, one document per rule | — | the first rule change after this list | rules |
 | `B12` | Land `#333` and `#334`, decided and unexecuted | — | the next `docs/spec/report.md` edit | report |
 | `B14` | Point at the product defers, or say this list never carries them | — | the next `docs/spec/rules.md` edit | spec |
 | `B15` | Reconcile the two binaries that answer to one `pnpm` name | — | the next measurement that trusts a `--version` | field |
@@ -84,37 +83,6 @@ Release for `v0.16.1`, whose notes come from the transient `RELEASE_NOTES.md` th
 not a path in this tree, so this row names the skill rather than inventing a file. `CHANGELOG.md` does not exist and
 this row does not create one.
 
-## B4a — The field harness
-
-**Problem.** `docs/validation.md:34` records the ten clones gone since 2026-12-08 (`ls -d M:/pruebas/real` answers
-`No such file or directory`, exit `2`) and `:129` states what restoring one measurement would take. Nothing in the
-tree can re-take the photo.
-
-**Justification.** Evidence that cannot be re-run decays into anecdote, and a rule change today cannot say which rows
-it invalidated.
-
-**Success criterion.** One command that clones repositories at pinned commits and runs `scan --only <ids>` against
-them, plus a **trigger map** — a table from a touched rule or command to the clones and rows it invalidates — plus a
-partial mode (`field-round --only <id>`) so a batch runs the slice its diff owes and never the whole set. The map is
-the deliverable the owner's "only when required" needs; prose is not a map.
-
-**Measured before it is written.** Taken at `126938a` on 2026-12-15 (the branch tip whose `bin/funky-secure.js` ran;
-`src/` is `main`'s at `d455ecd`), stale after the first rule change since that commit: **N = 7** repositories cloned
-depth 1 at their pins — the five `docs/validation.md` names among the ten plus `ts-safeql/safeql` and
-`cloud-bulldozer/benchmark-operator`; the ten cannot be restored (`repro-steps-indent` has no slug, the rest are
-unnamed) — **39.4 s** of cloning and **494 MiB** of disk (`du -sm`, MiB), plus the scans that ran under
-`docs/field-loop.md`'s boundary: this host has no container engine, so the host's credentials were reachable and that
-limit is recorded; 4 of the 7 carry a pnpm declaration (`t3` pnpm@10.8.0, `primevue` pnpm@9.6.0, `shadcn-ui/ui`
-pnpm@10.33.4, `safeql` pnpm@11.4.0) and were named, not scanned, and the other 3 (`yarnpkg/berry`,
-`vercel/nextjs-subscription-payments`, `cloud-bulldozer/benchmark-operator`) were scanned in **1.8 s** total (670,
-604 and 546 ms, exit 1 each). One full run: **about 41.2 s wall clock and 494 MiB**, pins `berry` `86656ff3…`, `t3`
-`4709861f…`, `vercel` `bdd08132…`, `primevue` `9e17144e…`, `shadcn` `e6e247e8…`, `safeql` `d8749d96…`,
-`benchmark-operator` `ff7d7afb…` (the older recorded pins were `berry` `8f638c0` and `shadcn` `96da9cc`).
-
-**Trigger.** A batch that changes a rule's detection, read through the map.
-
-**Docs.** Creates the harness under `scripts/`; its header repeats the rule of `docs/field-loop.md`, because the person running it reads the script, and this row does not rewrite the page.
-
 ## B4b — The generated measurement
 
 **Problem.** `docs/validation.md` holds two different photos and they age differently: the ten-clone totals table
@@ -124,12 +92,12 @@ disk", naming the command and the fixture state that would restore it).
 **Justification.** A table written by hand is a table nobody can date, and the one measurement whose rule changed is
 the one nobody re-ran.
 
-**Success criterion.** The measured section regenerates between markers from `B4a`'s output, with `--only
+**Success criterion.** The measured section regenerates between markers from the harness's output, with `--only
 workflow-run-artifact` covering the four-repository row separately; two runs on the same state produce byte-identical
 output; the section states `measured at <commit> on <date>` and the staleness condition — stale after the first rule
 change since that commit.
 
-**Trigger.** With `B4a`.
+**Trigger.** The first rule change that invalidates the measured section through the map.
 
 **Docs.** Modifies `docs/validation.md`, the measured section only, plus the pinned commits beside the table.
 
@@ -205,7 +173,7 @@ written for the reader who needs the legend most.
 **Problem.** `odd/tasks/post-release-debt.md` defers it explicitly — "each rule's four sides — fails, passes, skips for
 want of a fact, off by policy — with its own fixture, its own parity check and the truth of its remediation… its own
 feature with its own document, one task per rule" — "until this batch lands". The batch landed (`9bcb48b`). Nothing
-else carries it; `B4a` measures repositories, not rules.
+else carries it; the field harness measures repositories, not rules.
 
 **Justification.** A rule that has only been seen failing is half-tested, and the half nobody wrote is the one a
 release changes.
@@ -262,7 +230,7 @@ down.
 **Success criterion.** Either the two paths are reconciled into one answering version, recorded, or every place that
 reads a package manager's version states which binary it reads and why that one is the truth.
 
-**Trigger.** The next measurement that trusts a `--version` string; `B4a` is one.
+**Trigger.** The next measurement that trusts a `--version` string.
 
 **Docs.** Modifies `docs/validation.md` if its rows name a manager version, and `docs/field-loop.md` if the recipe must
 say which binary to trust.
@@ -845,3 +813,13 @@ measured cause; then either the workflow/disposition updated (`ci.yml`, `AGENTS.
 - L49 — the `B4a` cost measurement landed: `126938a`, 2026-12-15, 7 repositories cloned depth 1 at their pins at
   N = 7 (39.4 s, 494 MiB), 3 scanned (1.8 s) and 4 pnpm-declaring clones named and skipped on this host (the
   boundary limit: no container engine); the batch is `odd/tasks/field-harness-measurement.md`.
+- L50 — the `B4a` row and section left the list: the harness landed in PR #714 (merge `8d8e6a7`, issue #713;
+  `541cf90` the harness, trigger map and tests; `2bf6053` the bounded correction after the native review).
+  Live cells and sentences naming `B4a` were rewritten: `B4b` (`Blocked by` is `—`, its trigger is the first rule
+  change that invalidates the measured section through the map, its success criterion reads the harness's output),
+  `B11` (`Blocked by` is `—`, its Problem names the field harness), `B15` (its trigger no longer names `B4a`).
+  Citations recorded in the closed records' Logs: `odd/tasks/field-loop-boundary.md` S4 cites `:112` for the Unit 42
+  class, but at `8d8e6a7` that line is the `B4a` pins paragraph — the citation had drifted before this closeout (the
+  class is attributed inline in `docs/field-loop.md`, "Where the loop runs, and what it may read") — and S6 cites
+  `:36`, the `B4a` index row removed with the row; `odd/tasks/field-harness-measurement.md` S1 cited `:129-130` (the
+  staleness clause, now `:97-98`). The suite is green; no release.
