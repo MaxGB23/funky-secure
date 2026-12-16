@@ -19,12 +19,21 @@ the domain, and would have to be renamed again the moment `apply` ships:
 | `funky-checklist` | Accurate but reductive; it is a policy engine, not a list. |
 | `funky-hygiene` | Sounds like formatting; loses the supply-chain framing. |
 
-`funky-secure` reads correctly in both registers the product needs:
+`funky-secure` reads correctly in both registers the product speaks in:
 
 ```
 funky-secure scan                 # auditor: what is wrong
 funky-secure init --apply         # initializer: make it right
 ```
+
+**The auditor is the identity.** `funky-secure scan` is the audit the product is; `init --apply` and
+`start` are that same audit at step zero, the route in for a repository that is starting rather than a
+second identity. The product's self-description — the tagline `src/cli.js` prints for `--help`,
+`package.json`'s description, `docs/cli.md`'s opening, `docs/concept.md`'s opening and `README.md`'s
+opening — states the audit as what the product is and never calls the product an initializer. `start`
+stays the first of the seven commands in `--help` and in `docs/cli.md`, because being the entry point
+and being the identity are different things. A test pins the tagline so it cannot drift silently
+(0046, D-18).
 
 Forge has the same property: `funky-forge` does not mean "estimator", it names the workshop.
 `secure` names the workshop.
