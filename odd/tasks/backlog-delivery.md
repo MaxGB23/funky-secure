@@ -79,10 +79,10 @@ One wave lands every open backlog row that can be delivered before the next tag 
 ## Tasks
 
 - T1 | S2 | Rewrite `odd/tasks/open-backlog.md:17-18` to the no-judge strategy: strategic exploration, verifier for
-  code/high-risk, RDD always per candidate; keep the row rules intact | inline | —
+  code/high-risk, RDD always per candidate; keep the row rules intact | inline | `b7825ef`
 - T2 | S3 | Docs/mechanical slice: `B10`, `B29`, `B30`, `B14`, `B15`, `B18`, and `B9` accepted-risk decision row |
-  worker | —
-- T3 | S3 | `B27` quarantine redirect assertion test plus `docs/decisions.md` entry under `I-119` | worker | —
+  worker | `1043332`
+- T3 | S3 | `B27` quarantine redirect assertion test plus `docs/decisions.md` entry under `I-119` | worker | `754c482`
 - T4 | S4 | `B7` decision/spec slice: record the owner's decision and the identity emphasis in `docs/spec/` (own
   spec PR) | worker | —
 - T5 | S4 | `B7` carrying slice: tagline, `docs/concept.md` opening, `--help` order, `package.json`, `docs/cli.md:3`,
@@ -124,3 +124,9 @@ One wave lands every open backlog row that can be delivered before the next tag 
   no packed path is written between that word and the tag. `B19`, `B39` and `B40` depend on a measurable event or the
   owner's own machine/word; their tasks attempt the evidence and leave the row open unless it is produced or the
   owner retires it.
+- L6 — Issue #718 opened for the wave. T1 policy in `b7825ef` (`odd/tasks/open-backlog.md:17-19` + `L53`; doc
+  contract 22/22, home-path 0, assess passive). T2 docs/mechanical rows in `1043332` (`B9` as `I-131`, `B10`,
+  `B14`, `B15`, `B18` drop branch as `L10` in `odd/tasks/the-prefix-crosses-the-drive.md`, `B29`, `B30`;
+  docs-contract+drift 47/47, home-path 0, assess medium `reviewDue:false`). T3 `B27` in `754c482` (sandbox
+  redirect read-back test + `I-132` superseding `I-119`'s unasserted clause; quarantine 28/28, docs-contract 22/22,
+  home-path 0, assess medium `reviewDue:false`).
