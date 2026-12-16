@@ -37,7 +37,8 @@ fact the human rendering relies on: it states the directory rather than changing
 apart without parsing a message. Rule ids are the public contract (6.2); codes are too. `no-repo`
 means no repository facts in this scope: the scope excluded the repository, or nothing resolved one,
 and the rule's message names which of the two it was rather than asserting an absence it never
-measured.
+measured. The code stays `no-repo` for both causes: a caller that passed `--scope machine` already
+holds the exclusion.
 
 **What is serialized.** `findings[]` carries the `fail`, `skip` and `error` findings only. `pass`
 findings are counted in `summary.pass` and never listed: a repository with thirteen passing rules does
