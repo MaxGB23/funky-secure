@@ -34,7 +34,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -240,6 +240,23 @@ function assertContained(root, docPath) {
     isAbsolute(realRel)
   ) {
     throw new Error(`target document ${docPath} resolves outside the git repository root ${realRoot}`);
+  }
+  const relFromRoot = relative(root, resolve(docPath));
+  let current = realRoot;
+  for (const part of relFromRoot.split(/[\\/]/)) {
+    if (part === '' || part === '.') continue;
+    current = join(current, part);
+    let component;
+    try {
+      component = lstatSync(current);
+    } catch (error) {
+      throw new Error(`cannot inspect target document ${docPath}: ${error.message}`);
+    }
+    if (component.isSymbolicLink()) {
+      throw new Error(
+        `target document ${docPath} has a symbolic link component ${part}; refusing to follow it`,
+      );
+    }
   }
 }
 
@@ -504,7 +521,7 @@ export function main(argv, io = {}) {
     } catch (error) {
       throw new Error(`cannot read target document ${docPath}: ${error.message}`);
     }
-    const located = locateMarkers(document);
+    locateMarkers(document);
 
     const totalsRun = validateRun(runHarness(harnessPath, root, 'default'), {
       name: 'default',
@@ -521,8 +538,16 @@ export function main(argv, io = {}) {
       'workflow-run-artifact': renderBlock('workflow-run-artifact', stamp, sliceRun.clones),
     };
 
+    let freshDocument;
+    try {
+      freshDocument = readFileSync(docPath, 'utf8');
+    } catch (error) {
+      throw new Error(`cannot read target document ${docPath}: ${error.message}`);
+    }
+    const freshLocated = locateMarkers(freshDocument);
+
     if (options.check) {
-      const regions = regionsOf(document, located);
+      const regions = regionsOf(freshDocument, freshLocated);
       const differing = BLOCK_KINDS.filter((kind) => regions[kind] !== blocks[kind]);
       for (const kind of differing) {
         stderr.write(`gen-field-measurement: ${kind} block differs\n`);
@@ -530,7 +555,7 @@ export function main(argv, io = {}) {
       return differing.length === 0 ? 0 : 1;
     }
 
-    const updated = applyBlocks(document, blocks);
+    const updated = applyBlocks(freshDocument, blocks);
     const tempPath = `${docPath}.tmp-${process.pid}`;
     let tempFd = null;
     let tempOwned = false;
@@ -572,8 +597,17 @@ export function main(argv, io = {}) {
   }
 }
 
-const invokedAsScript =
-  process.argv[1] !== undefined && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
-if (invokedAsScript) {
+function isDirectExecution() {
+  if (process.argv[1] === undefined) return false;
+  try {
+    const entry = realpathSync(resolve(process.argv[1]));
+    const self = realpathSync(fileURLToPath(import.meta.url));
+    return pathToFileURL(entry).href === pathToFileURL(self).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectExecution()) {
   process.exitCode = main(process.argv.slice(2));
 }

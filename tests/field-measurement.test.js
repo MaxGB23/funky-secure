@@ -16,6 +16,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
   applyBlocks,
@@ -213,7 +214,7 @@ function createRepo(t, { files, commitDate = '2026-02-03T04:05:06+00:00', untrac
   return { base, repo, env, shortSha, date };
 }
 
-const STUB_SOURCE = `import { appendFileSync, readFileSync } from 'node:fs';
+const STUB_SOURCE = `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 if (process.env.FM_STUB_LOG) {
@@ -224,6 +225,14 @@ if (process.env.FM_STUB_LOG) {
 }
 const slice = args.includes('workflow-run-artifact');
 const prefix = slice ? 'FM_SLICE' : 'FM_DEFAULT';
+if (process.env.FM_MUTATE_DOC && !slice) {
+  const doc = process.env.FM_MUTATE_DOC;
+  if (process.env.FM_MUTATE_MODE === 'drop-marker') {
+    writeFileSync(doc, readFileSync(doc, 'utf8').replace('<!-- field-measurement:totals:end -->\\n', ''));
+  } else {
+    appendFileSync(doc, process.env.FM_MUTATE_APPEND ?? 'concurrent edit\\n');
+  }
+}
 if (process.env[prefix + '_STDERR']) process.stderr.write(process.env[prefix + '_STDERR']);
 if (process.env[prefix + '_RAW'] !== undefined) process.stdout.write(process.env[prefix + '_RAW']);
 else if (process.env[prefix + '_FILE']) process.stdout.write(readFileSync(process.env[prefix + '_FILE'], 'utf8'));
@@ -812,6 +821,89 @@ test('a symlink at the target document pointing outside is refused and leaves th
   assert.match(result.stderr, /^gen-field-measurement: /);
   assert.match(result.stderr, /symbolic link|symlink/i);
   assert.equal(readFileSync(outsideDoc, 'utf8'), outsideContent, 'outside file is byte-identical');
+});
+
+test('edits made to the document while the harness runs survive the rewrite', (t) => {
+  const docContent = documentWith('old totals', 'old workflow');
+  const repo = createRepo(t, { files: { 'docs/validation.md': docContent } });
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const docPath = join(repo.repo, 'docs', 'validation.md');
+  const env = {
+    ...repo.env,
+    ...normalHarnessEnv(fixtures),
+    FM_MUTATE_DOC: docPath,
+    FM_MUTATE_APPEND: 'concurrent edit\n',
+  };
+
+  const result = runGenerator(['--doc', docPath, '--harness', stub], { cwd: repo.repo, env });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(readFileSync(docPath, 'utf8'), `${expectedDocumentFor(repo)}concurrent edit\n`);
+
+  writeFileSync(docPath, docContent);
+  const broken = runGenerator(['--doc', docPath, '--harness', stub], {
+    cwd: repo.repo,
+    env: { ...env, FM_MUTATE_MODE: 'drop-marker' },
+  });
+  assert.equal(broken.status, 1, broken.stderr || broken.stdout);
+  assert.match(broken.stderr, /^gen-field-measurement: /);
+  assert.match(broken.stderr, /totals:end/);
+  assert.equal(
+    readFileSync(docPath, 'utf8'),
+    docContent.replace(`${TOTALS_END}\n`, ''),
+    'a fresh-read marker error writes nothing',
+  );
+  assert.deepEqual(readdirSync(dirname(docPath)), ['validation.md']);
+});
+
+test('a symlinked parent directory inside the repository is refused and leaves the target untouched', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('symlinks need a privilege Windows runners lack');
+    return;
+  }
+  const fixtures = scratch(t, 'funky-measurement-fixtures-');
+  const stub = writeStub(fixtures);
+  const docContent = documentWith('old totals', 'old workflow');
+  const repo = createRepo(t, { files: { 'real/validation.md': docContent } });
+  symlinkSync('real', join(repo.repo, 'alias'), 'dir');
+  const realDoc = join(repo.repo, 'real', 'validation.md');
+  const docPath = join(repo.repo, 'alias', 'validation.md');
+
+  const result = runGenerator(['--doc', docPath, '--harness', stub], {
+    cwd: repo.repo,
+    env: { ...repo.env, ...normalHarnessEnv(fixtures) },
+  });
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /^gen-field-measurement: /);
+  assert.match(result.stderr, /symbolic link/i);
+  assert.equal(readFileSync(realDoc, 'utf8'), docContent, 'real file is byte-identical');
+});
+
+test('--help works when the script is invoked through a symlink', (t) => {
+  if (process.platform === 'win32') {
+    t.skip('symlinks need a privilege Windows runners lack');
+    return;
+  }
+  const dir = scratch(t, 'funky-measurement-link-');
+  const link = join(dir, 'gen-link.js');
+  symlinkSync(SCRIPT_PATH, link);
+  const help = spawnSync(process.execPath, [link, '--help'], {
+    cwd: dir,
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  assert.equal(help.status, 0, help.stderr || help.stdout);
+  assert.match(help.stdout, /usage:/);
+
+  const importer = join(dir, 'importer.mjs');
+  writeFileSync(importer, `import ${JSON.stringify(pathToFileURL(SCRIPT_PATH).href)};\n`);
+  const nonEntry = spawnSync(process.execPath, [importer, '--help'], {
+    cwd: dir,
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  assert.equal(nonEntry.status, 0, nonEntry.stderr || nonEntry.stdout);
+  assert.equal(nonEntry.stdout, '', 'a non-matching entry does not run main');
 });
 
 test('a symlink directory component escaping the repository is refused and leaves the target untouched', (t) => {
